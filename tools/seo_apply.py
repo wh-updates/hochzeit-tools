@@ -13,6 +13,7 @@ ARTICLES = {"ratgeber/heiraten-auf-ruegen": "Heiraten auf Rügen", "ratgeber/str
 import sys
 sys.path.insert(0, str(R / "tools"))
 from content import ARTICLE_TITLES
+from content.clusters import TIER2
 import geo
 ARTICLES.update(ARTICLE_TITLES)
 try:
@@ -117,6 +118,7 @@ for rel in pages():
         s = s.replace('<main class="wrap">\n', '<main class="wrap">\n' + nav, 1) if '<main class="wrap">\n' in s else s.replace('<main class="wrap">', '<main class="wrap">\n' + nav, 1)
     s = s.replace("style.css?v=3", "style.css?v=4")
     p.write_text(s, encoding="utf-8")
+    if rel.replace('/index.html', '') in TIER2: continue   # zweite Reihe: nicht in der Sitemap
     sitemap.append((url, last, "1.0" if rel == "index.html" else ("0.9" if rel.split("/")[0] in TOOLS or rel.startswith("ratgeber/") else "0.8")))
 (R / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(f"<url><loc>{u}</loc><lastmod>{d}</lastmod></url>" for u, d, _ in sitemap) + "\n</urlset>\n", encoding="utf-8")
 bots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User", "Claude-SearchBot", "PerplexityBot", "Google-Extended", "Applebot-Extended", "CCBot", "Bingbot", "Googlebot"]

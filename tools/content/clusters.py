@@ -16,6 +16,12 @@ CLUSTERS={
  'danach':['hochzeitstag-rechner',R+'flitterwochen-budget',R+'hochzeitsgeschenke-wunschliste','packliste-hochzeit',R+'hochzeitsnacht-hotel-ruegen'],
  'orte':['hochzeitsfotograf/stralsund','hochzeitsfotograf/ruegen','hochzeitsfotograf/usedom','hochzeitsfotograf/darss-zingst','hochzeitsfotograf/greifswald','hochzeitsfotograf/rostock',R+'heiraten-stralsund',R+'heiraten-usedom',R+'heiraten-darss'],
 }
+# Seiten der zweiten Reihe: bleiben erreichbar und indexierbar, stehen aber nicht in der Sitemap und werden in "Mehr zum Thema" nach hinten sortiert.
+# Grund (2026-11-30): Google hat 69 von 79 Seiten nicht indexiert; weniger Seiten gezielt anbieten, bis die wichtigsten aufgenommen sind.
+TIER2={R+x for x in ('winterhochzeit-deko-licht','winterhochzeit-brautstrauss','winterhochzeit-menue-getraenke','winterhochzeit-zeitplan','winterhochzeit-gaeste-warm','winterhochzeit-brautstyling',
+ 'winterhochzeit-gastgeschenke','winterhochzeit-kinder','winterhochzeit-torte','winter-fotospots-ruegen','silvester-hochzeit','heiraten-weihnachten','heiraten-valentinstag',
+ 'heiraten-prora','heiraten-schloss-ranzow','heiraten-jagdschloss-granitz','heiraten-putbus','heiraten-hiddensee','heiraten-koenigsstuhl-kreidefelsen','heiraten-sellin-seebruecke',
+ 'heiraten-vju-hotel-goehren','hochzeitsfotos-stralsund-hafen','heiraten-usedom','heiraten-darss','heiraten-stralsund')}
 def related(key,n=7):
     out=[]
     for members in CLUSTERS.values():
@@ -23,4 +29,5 @@ def related(key,n=7):
             for m in members:
                 if m!=key and m not in out and m in TITLES: out.append(m)
     # Pillar-Seite zu Rügen soll von jeder Seite mit Rügen-Bezug erreichbar sein
+    out.sort(key=lambda m: m in TIER2)   # Seiten der ersten Reihe zuerst (stabil)
     return out[:n]
