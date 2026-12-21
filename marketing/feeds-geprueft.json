@@ -7,8 +7,8 @@
   "items": 10,
   "mit_bild": 9,
   "volltext": 10,
-  "neuester": "2026-11-02",
-  "alter_tage": 42
+  "neuester": "2026-12-21",
+  "alter_tage": 0
  },
  {
   "name": "Green Wedding Shoes",
@@ -18,8 +18,8 @@
   "items": 24,
   "mit_bild": 24,
   "volltext": 0,
-  "neuester": "2026-12-14",
-  "alter_tage": 0
+  "neuester": "2026-12-16",
+  "alter_tage": 4
  },
  {
   "name": "100 Layer Cake",
@@ -29,8 +29,8 @@
   "items": 10,
   "mit_bild": 10,
   "volltext": 10,
-  "neuester": "2026-12-14",
-  "alter_tage": 0
+  "neuester": "2026-12-16",
+  "alter_tage": 5
  },
  {
   "name": "Rock n Roll Bride",
@@ -40,7 +40,7 @@
   "items": 5,
   "mit_bild": 5,
   "volltext": 5,
-  "neuester": "2026-12-14",
+  "neuester": "2026-12-21",
   "alter_tage": 0
  }
 ]
