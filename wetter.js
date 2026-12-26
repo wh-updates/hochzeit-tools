@@ -16,7 +16,7 @@ WE===3?'float fr=smoothstep(.2,.9,Nw.y)*.55*smoothstep(.25,.7,wn);diffuseColor.r
 #endif
 `;S.lights_physical_fragment=wet+S.lights_physical_fragment;S.lights_lambert_fragment='float roughnessFactor=1.;\n'+wet+S.lights_lambert_fragment;S.lights_phong_fragment=W+'\n'+S.lights_phong_fragment;
 if(Q>0){const a=S.lights_fragment_begin,k='DirectionalLight directionalLight;',i=a.indexOf(k);let b=a.slice(i);b=b.replace('RE_Direct( ',`
-#if NUM_DIR_LIGHT_SHADOWS > 1
+#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 1
 {vec3 q0=vDirectionalShadowCoord[0].xyz/vDirectionalShadowCoord[0].w;vec2 e0=smoothstep(vec2(.5),vec2(.46),abs(q0.xy-.5));float nf=q0.z<1.?e0.x*e0.y:0.;directLight.color*=UNROLLED_LOOP_INDEX==0?nf:1.-nf;}
 #endif
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
