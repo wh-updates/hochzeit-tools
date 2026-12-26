@@ -1,9 +1,9 @@
 {
 "programm": "putbus3d",
-"version": "1.0.7",
+"version": "1.0.8",
 "dateien": {
 "auftraege.js": "0fb2d38e34cf58d2738773f75b8d6928d0042ec5ad1dab87a515ce6807d48d19",
-"boden.js": "8dae6c4cd8944c6162d8c7296c83ac88aecf648cf2b9a5c9d16c9a460c5592fb",
+"boden.js": "af485b26d47520e79e08b2e94a84ddddb285b7a7ab6c0baea6612b4609916d76",
 "feinhoehe.json": "d1a08f99acca9170d05144644f03fee1073579a9196120bff6f700c42bb2937a",
 "frau.json": "e0884e97bdc2164a79df3b0651e4208aabf43a95110b0bda3450e514fdcdea74",
 "himmelslicht.json": "bf2295b652c3dbfafba82928b9daa9c1078e88454a65024c9c964d97d0218245",
@@ -27,7 +27,7 @@
 "lib/addons/shaders/OutputShader.js": "53a52e430c27bc36ceaab8ae90a2b4af7b02672d7ee4b29d6ba3c28e09c92c2a",
 "lib/addons/shaders/PoissonDenoiseShader.js": "3dab419b23529f8fd59e2713458502f9f51d2dd3af3e1285dc671fcc451d49fb",
 "lib/three.module.min.js": "3e690ac7d180b0aadf0891bea39eec643e29e2d3e75c99b18689518665f69ba6",
-"main.js": "82b6c583dccec5db3177e4527fd238e96a3b117e0b4f5132ca189dba2189f09e",
+"main.js": "894fe20775945f14219ac25d6b2b2f2803051a043e6002ac9f46197dc75a80b9",
 "manifest.webmanifest": "4acdd859b40650633cd22ba4d34fe73c1dc1ed9dc54bb6da3d09247c3efe0518",
 "mensch.js": "4a7082d9feeea655d26eddfb4bea9924094659c0d4661266f4ac6480e29346f7",
 "mensch.json": "7ca5e093f257d2aece7ab8113be139f413b59ad6044adc39d5a7b5b038cf6665",
@@ -36,7 +36,7 @@
 "raster.json": "5649f457e19fed851a5f52f7f184b5f7fe90d7c9eddf494b3133240b0d17769c",
 "stadt.js": "5a171efd0c47eb648bebc445eadaf98ec4fa9599c834b89330cc75cf7f5bbdd4",
 "stadt.json": "a717ce48780fa37fe624e4ff19dde396b2772d2ff3e98e78aecd21729bdf4b33",
-"start.js": "45f0104bbf215e497b5b7642c7d0618ff0eeb8f511b4ed63a46816ff17a052c9",
+"start.js": "5dc0f186bbb8b6b2819f2ab27a7bab7b9d1edc69e26da2fed12c16e56679ebc5",
 "steuerung.js": "5608b763b7dd94aebda2ac7adde8189357c4c20684564ec5326964fb9a9be473",
 "stil.js": "220df68335a084f5004759b2951b13f8a87e802e3596e7094a74a2991f8a1808",
 "sw.js": "0f806a957ac0bab5b6b0f8689d3445dbbb0f0aafe3be82a3bca89b2d6094ec14",
@@ -268,8 +268,8 @@
 "tiles/9_6.png": "c89fc1854741104702501c8645364b037339af0f12d15de7216e8b44d2de3b6d",
 "tiles/9_7.jpg": "deeae297852d60aed746aa1fed7dd7091a19b2a62366f1d08d2e06683c247d4a",
 "tiles/9_7.png": "f3a1bc1f98c98badd95e7a434c2d8922ab5566d7536ef244f524abae9be19195",
-"update.php": "3ec5000b11d199f26c78f0dbe931b694dc9df5d6b90396db719cbdf0c394c7a4",
-"version.json": "5293d29528d113838cf98e2f92eb7688a7472004ea944340293cbeb0900222af",
+"update.php": "07bc1e18c5472939a2ff3a7f4af40ce3a2ede40d84eadb0c0257cb3560ebb6e8",
+"version.json": "4e2185633354139e8ca9ba2c6a30e1171ff455ebdeca1c6945be83c6fd60c61e",
 "wetter.js": "d11de7e87aa3ead18804776d4bf656ae4ded4b9235faac655b38e7222851ccdc"
 }
 }

@@ -10,6 +10,7 @@ $wurzel = __DIR__; $daten = $wurzel . '/daten'; $konfigDatei = $daten . '/konfig
 header('X-Frame-Options: DENY'); header('X-Content-Type-Options: nosniff'); header('Referrer-Policy: no-referrer'); header('Cache-Control: no-store');
 header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'");
 if (isset($_GET['auto'])) { selbst(); exit; }
+if (isset($_GET['bericht'])) { bericht(); exit; }
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
 session_name('putbus_update'); session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => $https]); session_start();
 $_SESSION['token'] ??= bin2hex(random_bytes(24));
@@ -47,6 +48,11 @@ function abgleich(string $quelle): array { global $wurzel;
     $z->addFromString('update.json', json_encode(['programm' => 'putbus3d', 'von' => '*', 'nach' => $n['version'], 'dateien' => $neu, 'loeschen' => $n['loeschen'] ?? []])); $z->close(); einspielen($t);
   } finally { @unlink($t); }
   return [true, $n['version']]; }
+/* Technische Kurzberichte des Spiels (Grafikchip, Stelle, Bildrate); keine Adressen, höchstens 40 Zeilen */
+function bericht(): void { global $daten; header('Content-Type: text/plain; charset=utf-8'); $f = "$daten/bericht.txt"; if (!is_dir($daten)) return;
+  if ($_SERVER['REQUEST_METHOD'] !== 'POST') { echo is_file($f) ? file_get_contents($f) : 'Noch keine Berichte.'; return; }
+  $t = trim((string)preg_replace('~[^\p{L}\p{N} .,:;·/()%_+-]~u', '', substr((string)file_get_contents('php://input', false, null, 0, 600), 0, 600))); $h = @fopen($f, 'c+'); if ($t === '' || !$h || !flock($h, LOCK_EX)) return;
+  if (time() - (int)@filemtime($f) < 2 && filesize($f)) return; $z = array_filter(explode("\n", (string)stream_get_contents($h))); $z[] = date('d.m. H:i:s') . ' ' . $t; rewind($h); ftruncate($h, 0); fwrite($h, implode("\n", array_slice($z, -40)) . "\n"); echo 'ok'; }
 /* Wird vom Spiel beim Start aufgerufen: ohne Anmeldung, aber nur von der fest eingestellten Abholstelle und höchstens einmal je Minute */
 function selbst(): void { global $daten; header('Content-Type: application/json'); $k = konfig(); $aus = ['neu' => false, 'version' => fassung()];
   if (empty($k['passwort']) || ($k['auto'] ?? true) === false) { echo json_encode($aus + ['aus' => true]); return; }

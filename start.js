@@ -11,14 +11,24 @@ export function einfach(sc,LI,truebe,karg,teile){
   alt.set(m,n);return n};
  const geh=(o,fig)=>{fig=fig||!!o.userData.figur;const m=o.material;if(m&&(Array.isArray(m)||m.isMeshStandardMaterial))o.material=Array.isArray(m)?m.map(x=>um(x,fig)):um(m,fig);for(const c of o.children)geh(c,fig)},alle=()=>geh(sc,false);alle();
  sc.environment=null;sc.add(new T.HemisphereLight([0xcfdcec,0xc9b4b4,0x27344e][LI],[0x7c7a6c,0x5e5550,0x10131c][LI],[truebe?3:2.6,1.7,1.1][LI]));return alle}
-/* teile: [[Name, erstes Kind, letztes Kind], …]; meldet jeden Schritt, damit ein Abbruch zugeordnet werden kann */
-export async function schonstart(ren,sc,cam,teile,step,schritt,bild){
- const gl=ren.getContext(),alle=[];sc.children.forEach((c,i)=>{const t=teile.find(t=>i>=t[1]&&i<t[2])?.[0]||'Himmel';c.traverse(o=>{if((o.isMesh||o.isPoints||o.isLine)&&o.layers.mask)alle.push([o,t,o.layers.mask])})});
- for(const a of alle)a[0].layers.mask=0;step(performance.now());
+/* Bilder ohne Umweg über den Grafikchip laden: Bildpunkte und alle Verkleinerungen werden hier berechnet */
+export function sicher(t,mitMips=true){const im=t?.image;if(!im||t.isDataTexture||t.isDataArrayTexture||t.isCubeTexture||t.isRenderTargetTexture||!(im.width>0))return t;const w=im.width,h=im.height,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});if(t.flipY){g.translate(0,h);g.scale(1,-1)}g.drawImage(im,0,0);let d=new Uint8Array(g.getImageData(0,0,w,h).data.buffer);
+ t.name=t.name||(im.src?im.src.split('/').pop():'gezeichnet '+w+'x'+h);const m=[{data:d,width:w,height:h}];if(mitMips&&t.generateMipmaps&&t.minFilter!==T.LinearFilter&&t.minFilter!==T.NearestFilter){let a=w,b=h;while(a>1||b>1){const u=Math.max(1,a>>1),v=Math.max(1,b>>1),n=new Uint8Array(u*v*4);for(let y=0,k=0;y<v;y++){const y0=Math.min(b-1,y*2)*a,y1=Math.min(b-1,y*2+1)*a;for(let x=0;x<u;x++){const x0=Math.min(a-1,x*2),x1=Math.min(a-1,x*2+1),p=(y0+x0)*4,q=(y0+x1)*4,r=(y1+x0)*4,s=(y1+x1)*4;for(let e=0;e<4;e++)n[k++]=d[p+e]+d[q+e]+d[r+e]+d[s+e]+2>>2}}m.push({data:n,width:u,height:v});d=n;a=u;b=v}}
+ t.isDataTexture=true;t.image={data:m[0].data,width:w,height:h};t.mipmaps=m.length>1?m:[];if(m.length===1&&t.minFilter!==T.NearestFilter)t.minFilter=T.LinearFilter;t.flipY=false;t.premultiplyAlpha=false;t.generateMipmaps=false;t.unpackAlignment=4;t.needsUpdate=true;t.onUpdate=()=>{t.image={data:null,width:w,height:h};t.mipmaps=[];t.onUpdate=null};return t}
+const FELDER=['map','alphaMap','normalMap','bumpMap','emissiveMap','roughnessMap','metalnessMap'];
+/* teile: [[Name, erstes Kind, letztes Kind], …]. Jeder Schritt wird gemeldet; was beim letzten Mal abgebrochen ist (meide), kommt in einfachster Form */
+export async function schonstart(ren,sc,cam,teile,step,schritt,bild,meide,laden){
+ const gl=ren.getContext(),alle=[],weg=()=>gl.isContextLost();await Promise.race([Promise.all(laden),warte(25000)]);
+ const tex=new Set();sc.traverse(o=>{for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)for(const f of FELDER)if(m[f]?.image)tex.add(m[f])});for(const t of tex)sicher(t);await warte(20);
+ sc.children.forEach((c,i)=>{const t=teile.find(t=>i>=t[1]&&i<t[2])?.[0]||'Himmel';c.traverse(o=>{if((o.isMesh||o.isPoints||o.isLine)&&o.layers.mask)alle.push([o,t,o.layers.mask])})});
+ const ruhe=async()=>{const s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();if(!s)return false;const t0=performance.now();do await warte(4);while(!weg()&&gl.getSyncParameter(s,gl.SYNC_STATUS)!==gl.SIGNALED&&performance.now()-t0<8000);gl.deleteSync(s);return!weg()};
+ for(const a of alle)a[0].layers.mask=0;schritt('L','Leeres Bild',0);step(performance.now());if(!await ruhe())return false;
  const gr=new Map();for(const a of alle){const m=Array.isArray(a[0].material)?a[0].material[0]:a[0].material;let l=gr.get(m);if(!l)gr.set(m,l=[]);l.push(a)}
- let n=0;for(const[m,l]of gr){n++;for(let i=0;i<l.length;i+=24){const p=l.slice(i,i+24),name=p[0][1]+' '+n+'/'+gr.size+(m.map?.image?.src?' '+m.map.image.src.split('/').pop():'');schritt(name,n/gr.size);if(gl.isContextLost())return false;
-   if(!i){await Promise.race([ren.compileAsync(p[0][0],cam,sc),warte(6000)])}
-   for(const a of p)a[0].layers.mask=a[2];bild();
-   const s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();if(!s)return false;const t0=performance.now();do await warte(4);while(!gl.isContextLost()&&gl.getSyncParameter(s,gl.SYNC_STATUS)!==gl.SIGNALED&&performance.now()-t0<8000);gl.deleteSync(s);for(const a of p)a[0].layers.mask=0;if(gl.isContextLost())return false}}
- for(const a of alle)a[0].layers.mask=a[2];schritt('Erstes Bild',1);bild();
- return true}
+ const fertig=new Set(),grau=new T.DataTexture(new Uint8Array([150,150,150,255]),1,1);grau.needsUpdate=true;let n=0;
+ for(let[m,l]of gr){n++;const name=l[0][1]+' '+n,f=n/gr.size;if(weg())return false;
+  if(meide.includes('P '+name)||m.userData.patch&&l[0][1]==='Boden'&&meide.some(x=>x.startsWith('P Boden'))){const b=new T.MeshBasicMaterial({color:m.color?.clone().multiplyScalar(.8)||0x999999,vertexColors:!!m.vertexColors&&!!l[0][0].geometry.attributes.color,map:m.map||null,side:m.side,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest});b.userData.istErsatz=true;for(const a of l){if(a[0].geometry.isInstancedBufferGeometry||a[0].isPoints)a[2]=0;else a[0].material=b}m=b}
+  if(meide.includes('W '+name)){for(const a of l)a[2]=0;continue}
+  for(const k of FELDER){const t=m[k];if(!t||fertig.has(t))continue;if(meide.includes('T '+t.name)){m[k]=k==='map'?grau:null;m.needsUpdate=true;continue}schritt('T',t.name,f);ren.initTexture(t);if(!await ruhe())return false;fertig.add(t)}
+  for(let i=0;i<l.length;i+=24){const p=l.slice(i,i+24);if(!i){schritt(m.userData.istErsatz?'W':'P',name,f,'übersetzen');await Promise.race([ren.compileAsync(p[0][0],cam,sc),warte(6000)]);if(weg())return false}
+   schritt(m.userData.istErsatz?'W':'P',name,f,'zeichnen '+(i/24+1));for(const a of p)a[0].layers.mask=a[2];bild();if(!await ruhe())return false;for(const a of p)a[0].layers.mask=0}}
+ for(const a of alle)a[0].layers.mask=a[2];schritt('E','Erstes Bild',1);bild();return ruhe()}
