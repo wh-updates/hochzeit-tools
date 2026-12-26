@@ -1,5 +1,5 @@
 /* Auto, Linienbus, Boot und Rasender Roland: fahren, mitfahren, tanken, Schäden, Blitzer */
-import {netz} from './stadt.js';
+import{lenkwert}from'./lenk.js';import {netz} from './stadt.js';
 import {ersatz} from './start.js';
 import {flaeche,dreh,radG,busG,lokG,achseG,kbWagenG,wagenG,BUSX,LOKX,LOKR,KBACHSEN} from './wagenbau.js';
 export function baueFahrzeuge(X,o){
@@ -51,7 +51,7 @@ kG0=achseG(T,{R:.36,z:.42,sp:0,k:0x2a2d30,kurbel:false}),wagen=k=>{const F=kbWag
 const teile=[{o:lok(),d:0,l:2.1},{o:wagen(0x8c2f26),d:8.1,l:2.4},{o:wagen(0x2f5a3a),d:16.7,l:2.4},...(X.mini?[]:[{o:wagen(0x8c2f26),d:25.3,l:2.4}])];for(const t of teile){sc.add(t.o);t.ex={i:-9,x:0,y:0,h:0,v:0,aus:true};VERK.extra.push(t.ex)}
 zug={art:'zug',teile,G,an,s:34,v:0,r:1,halt:45,ich:false,fuehrer:false,druck:.8,pf:0,rt:0,A:{name:'Rasender Roland',auge:[-1.6,2.1,-.5]}};zug.ort=()=>{const[x,y]=an(zug.s);return{x,y}}}
 const pfiff=lang=>ton([[880,0,lang?1.1:.35,.05],[1108,0,lang?1.1:.35,.045],[1318,0,lang?1.1:.35,.04]],'triangle');
-function zugTick(dt,p){if(!zug)return null;const Z=zug,E1=34,E2=Z.G-8;let stoss=null;
+function zugTick(dt,p){if(!zug)return null;const Z=zug,E1=34,E2=Z.G-8;if(X.nacht&&!Z.fuehrer&&Z.halt>0)Z.halt=Math.max(Z.halt,5);let stoss=null;
 if(Z.fuehrer){const k=p.key,g=k.ArrowUp?1:0,b=k.ArrowDown?1:0;const st=(H(...Z.an(Z.s+8))-H(...Z.an(Z.s-20)))/28;Z.v+=(g*Z.r*.42-9.81*st*.35-Math.sign(Z.v)*(.02+b*1.15)-Z.v*.032)*dt;if(b&&Math.abs(Z.v)<.12)Z.v=0;if(!g&&Math.abs(Z.v)<.06)Z.v=0;Z.v=kl(-7,11,Z.v)}
 else if(Z.halt>0){Z.halt-=dt;Z.v*=Math.exp(-dt*2);if(Z.halt<=0)pfiff(true)}else{const ziel=Z.r>0?E2:E1,d=Math.abs(ziel-Z.s),so=Math.min(8.2,Math.sqrt(2*.35*d)+.15)*Z.r;Z.v+=kl(-.7*dt,.4*dt,so-Z.v);if(d<1.2){Z.v=0;Z.halt=40;Z.r*=-1}}
 const s0=Z.s;Z.s=kl(E1-2,E2+2,Z.s+Z.v*dt);if(Z.s===E1-2||Z.s===E2+2)Z.v*=.3;const lx=p.px,ly=p.py,[zx,zy]=Z.an(Z.s),da=Math.hypot(zx-lx,zy-ly)<(Q?420:300)&&!p.over;
@@ -69,7 +69,7 @@ const UM=new Set(['lampe','s_give','s_30','s_park','s_stop','bus','bin']),rand_=
 const treffer=(w,x,y,h)=>{const c=Math.cos(h),s=Math.sin(h),A=w.A;let n=0,nx=0,ny=0;if(A.wasser){for(const[u,q]of P_){const a=u>0?u*A.vo:u*A.hi,b=q*A.b,X_=x+c*a-s*b,Y_=y+s*a+c*b;if(!wz(X_,Y_)){n++;nx+=x-X_;ny+=y-Y_}}}else{for(const[a,b]of rand_(A)){const X_=x+c*a-s*b,Y_=y+s*a+c*b,z=zelle(X_,Y_);if((z&7)===6&&!(z&80)){n++;nx+=x-X_;ny+=y-Y_}else if(X.HI.anteil(X_,Y_,true)>.48){n++;const g=X.HI.weg(X_,Y_,0,true),l=Math.hypot(...g);if(l>.01){nx+=g[0]/l;ny+=g[1]/l}else{const d=Math.hypot(x-X_,y-Y_)||1;nx+=(x-X_)/d;ny+=(y-Y_)/d}}}
 X.HI.imKasten(x,y,h,...A.eng,(f,u,q)=>{if(UM.has(f.art))return;n+=2;if(f.l!==undefined){const l=Math.hypot(f.x-x,f.y-y)||1;nx+=(x-f.x)/l*2;ny+=(y-f.y)/l*2;return}const l=Math.hypot(u,q)||1;nx-=(c*u-s*q)/l*2;ny-=(s*u+c*q)/l*2})}const l=Math.hypot(nx,ny)||1;return{n,nx:nx/l,ny:ny/l}};
 function lenken(w,dt,k,p){/* festgefahren: kurz von selbst zurücksetzen */if(w.frei>0){w.frei-=dt;const L=w.A.L;w.d+=kl(-2.4*dt,2.4*dt,w.freiS*w.A.lenk*.8-w.d);w.v+=(-1.7-w.v)*Math.min(1,dt*5);const h=w.h+w.v/L*Math.tan(w.d)*dt,x=w.x+Math.cos(h)*w.v*dt,y=w.y+Math.sin(h)*w.v*dt;const n0=treffer(w,w.x,w.y,w.h).n;if(k.ArrowDown)w.frei=0;else if(treffer(w,x,y,h).n<=n0){w.x=x;w.y=y;w.h=h}else{const g=w.x+Math.cos(w.h)*w.v*dt,q=w.y+Math.sin(w.h)*w.v*dt;if(treffer(w,g,q,w.h).n<=n0){w.x=g;w.y=q;w.d*=.8}else w.frei=0}if(w.frei<=0)w.v=0;setzen(w,dt);return 0}
-const A=w.A,st=(k.ArrowLeft?1:0)-(k.ArrowRight?1:0),av=Math.abs(w.v),nass=X.NASS.value>.4?.8:1,dm=Math.min(A.lenk,Math.atan(A.L*7*nass/Math.max(1,w.v*w.v)));w.d+=kl(-(1.5+av*.02)*dt,(1.5+av*.02)*dt,st*dm-w.d);
+const A=w.A,st=(k.ArrowLeft?1:0)-(k.ArrowRight?1:0),av=Math.abs(w.v),nass=X.NASS.value>.4?.8:1,dm=Math.min(A.lenk,Math.atan(A.L*7*nass/Math.max(1,w.v*w.v)));const lr=(w.art==='bus'?2.4:4.5)*dt;w.d+=kl(-lr,lr,lenkwert(k,dt)*dm-w.d);
 const g=zelle(w.x,w.y)&7,wd=A.wasser?0:g<3?1:0,leer=w.art==='auto'&&P.auto.tank<=0,kap=w.art==='auto'?P.auto.schaden:0,vm=A.vmax*(1-(kap>=1?.62:.4*kap))*(wd?.5:1);const c=Math.cos(w.h),s=Math.sin(w.h),kn=A.L*.6,steig=A.wasser?0:kl(-.2,.2,(H(w.x+c*kn,w.y+s*kn)-H(w.x-c*kn,w.y-s*kn))/(2*kn)),zug_=1+1.5*Math.max(0,1-Math.abs(w.v)/6);
 let a=-9.81*steig-Math.sign(w.v)*(A.wasser?.05:.12+wd*.35)-w.v*(A.wasser?.16:.012);w.br=false;if(k.ArrowUp){const A_=A.acc*(leer?.3:1)*zug_,vm_=leer?2.2:vm;if(w.v<-.3){a+=A.bremse;w.br=true}else a+=A_*Math.max(0,1-(w.v/vm_)**2)}if(k.ArrowDown){if(w.v>.3){a-=A.bremse*nass;w.br=true}else a-=A.acc*.6*zug_*Math.max(0,1+w.v/4)}const v0=w.v;w.v+=a*dt;if(!k.ArrowUp&&!k.ArrowDown&&(v0*w.v<0||Math.abs(w.v)<.08))w.v=0;
 /* gedreht wird nur beim Rollen */
