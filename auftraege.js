@@ -9,12 +9,12 @@ const A=[
 {id:'einkauf',t:'Einkaufen bei Netto',g:6,s:[{o:'netto',t:'Milch, Brot, Äpfel, Kaffee: ab zu Netto',k:'Einkaufen',l:'einkauf'},{o:'heim',t:'Bring den Einkauf nach Hause',k:'Ausladen',l:0}]},
 {id:'brot',t:'Brötchen fürs Hotel',g:7,z:300,s:[{o:'baecker',t:'Hol frische Brötchen bei Kruse',k:'Brötchen einladen',l:'brot'},{o:'park',t:'Frühstück im Hotel Koos, beeil dich',k:'Brötchen abgeben',l:0,p:1}]},
 {id:'medizin',t:'Medikamente ausliefern',g:14,s:[{o:'apotheke',t:'Hol die Tüte in der Park-Apotheke',k:'Tüte einladen',l:'medizin'},{o:'vilm',t:'Herr Peters wartet in der Vilmstraße in Lauterbach',k:'Übergeben',l:0,p:1}]},
-{id:'hochzeit',t:'Hochzeitsfotos',g:25,s:[{o:'orangerie',t:'Fotografier das Brautpaar an der Orangerie',k:'Foto machen',f:'foto',p:2},{o:'theater',t:'Nächstes Motiv: Theater',k:'Foto machen',f:'foto',p:2},{o:'kirche',t:'Letztes Motiv: Schlosskirche',k:'Foto machen',f:'foto',p:2}]},
+{id:'hochzeit',t:'Hochzeitsfotos',g:25,s:[{o:'orangerie',t:'Fotografier das Brautpaar an der Orangerie',k:'Kamera zücken',f:'foto',p:2},{o:'theater',t:'Nächstes Motiv: Theater',k:'Kamera zücken',f:'foto',p:2},{o:'kirche',t:'Letztes Motiv: Schlosskirche',k:'Kamera zücken',f:'foto',p:2}]},
 {id:'blumen',t:'Brautstrauß liefern',g:9,s:[{o:'blume',t:'Hol den Strauß bei De Blomenpott',k:'Strauß einladen',l:'blumen'},{o:'orangerie',t:'Die Braut wartet an der Orangerie',k:'Strauß übergeben',l:0,p:2}]},
 {id:'eis',t:'Eis, bevor es schmilzt',g:11,z:260,s:[{o:'eis',t:'Hol das Eis am Hafen in Lauterbach',k:'Eis einladen',l:'eis'},{o:'rad',t:'Schnell zur Werkstatt Deutschmann',k:'Eis abgeben',l:0,p:1}]},
 {id:'zug',t:'Koffer zum Rasenden Roland',g:9,z:240,s:[{o:'theater',t:'Hol den Koffer vom Gast am Theater',k:'Koffer einladen',l:'koffer',p:1},{o:'bahnhof',t:'Der Zug wartet nicht: zum Bahnhof',k:'Koffer abgeben',l:0,p:1}]},
 {id:'muell',t:'Schlosspark aufräumen',g:10,s:[{o:'schwan',t:'Fahr zum Schwanenteich im Schlosspark',k:'Loslegen'},{f:'sammeln',n:6,t:'Sammle den Müll auf den Parkwegen ein'}]},
-{id:'schwan',t:'Schwäne fotografieren',g:6,s:[{o:'schwan',t:'Halte am Schwanenteich',k:'Foto machen',f:'foto'}]},
+{id:'schwan',t:'Schwäne fotografieren',g:6,s:[{o:'schwan',t:'Fotografier die Schwäne auf dem Schwanenteich',k:'Kamera zücken',f:'foto'}]},
 {id:'fund',t:'Geldbörse gefunden',g:8,s:[{o:'affen',t:'Am Affenhaus liegt eine Geldbörse',k:'Aufheben',l:'boerse'},{o:'rathaus',t:'Bring sie ins Fundbüro im Rathaus',k:'Abgeben',l:0}]},
 {id:'pausenbrot',t:'Vergessenes Pausenbrot',g:7,z:260,s:[{o:'heim',t:'Hol die Brotdose von zu Hause',k:'Einpacken',l:'brot'},{o:'schule',t:'Zur Grundschule, gleich klingelt es',k:'Übergeben',l:0,p:1}]},
 {id:'werkstatt',t:'Rad durchsehen lassen',g:0,s:[{o:'rad',t:'Fahr zu Zweirad Deutschmann in Lauterbach',k:'Rad reparieren',f:'werkstatt'}]}];
@@ -89,8 +89,11 @@ function start(id){ende();st.id=id;st.schritt=0;letztP=null;rest=0;setzeSchritt(
 function ende(){for(const t of teile)sc.remove(t.o);teile=[];st.id=null;st.schritt=0;geh=null;zielP=null;weg=[];rest=0;fuettert=0;laden(null);leuteStellen(0);sichern()}
 function weiter(){const a=auf(),s=sch();if('l' in s)laden(s.l||null);if(a.z&&s.l)rest=a.z;st.schritt++;if(st.schritt>=a.s.length){st.geld+=a.g;st.fertig[a.id]=(st.fertig[a.id]||0)+1;ende();toast(a.g?`Geschafft! ${a.t}: +${euro(a.g)}`:'Dein Rad ist wieder wie neu',4200);ton([[523,0,.2],[659,.12,.2],[784,.24,.2],[1047,.36,.5]])}else{setzeSchritt();ton([[659,0,.15],[880,.1,.25]])}}
 function blitz(){const d=document.createElement('div');d.id='blitz';document.body.append(d);setTimeout(()=>d.remove(),420);ton([[2400,0,.03,.09],[1500,.05,.05,.09]],'square')}
-let bereit=false;function handeln(){if(!bereit)return;const s=sch();if(s.f==='reh'){if(fuettert)return;fuettert=1;gefressen=0;laden(null);toast('Leise … die Rehe kommen');tat.hidden=true;return}if(s.f==='foto')blitz();if(s.f==='werkstatt')tun.reparieren();weiter()}
+let bereit=false;function handeln(){if(!bereit)return;const s=sch();if(s.f==='reh'){if(fuettert)return;fuettert=1;gefressen=0;laden(null);toast('Leise … die Rehe kommen');tat.hidden=true;return}if(s.f==='foto'){tun.kamera(motiv());return}if(s.f==='werkstatt')tun.reparieren();weiter()}
 tat.onclick=e=>{e.stopPropagation();handeln()};
+/* Fotoauftrag: Das Motiv muss im Sucher sein */
+const motiv=()=>{const s=sch();if(!s||s.f!=='foto')return null;if(wer.length)return[wer[0].x,wer[0].y,H(wer[0].x,wer[0].y)+1.1,24];return[-228,-425,H(-266,-393)+.2,90]};
+const mp=new T.Vector3();function imBild(cam){const m=motiv();if(!m)return null;mp.set(m[0],m[2],-m[1]);const d=mp.distanceTo(cam.position);mp.project(cam);return d<m[3]&&mp.z<1&&Math.abs(mp.x)<.8&&Math.abs(mp.y)<.85}
 /* nach Neustart weitermachen */
 if(auf()){const l=[...auf().s.slice(0,st.schritt)].reverse().find(s=>'l' in s);if(auf().z&&l?.l)rest=auf().z;laden(l?.l||null);setzeSchritt()}else{st.id=null;st.schritt=0}
 let bn=1e9;
@@ -105,5 +108,5 @@ if(now-wegT>450){wegT=now;route(px,py);const m=strecke;kD.textContent=(m>950?(m/
 let zx=zielP?.[0]??px,zy=zielP?.[1]??py;for(const p of weg)if(Math.hypot(p[0]-px,p[1]-py)>18){zx=p[0];zy=p[1];break}pfeil.style.transform=`rotate(${-(Math.atan2(zy-py,zx-px)-hd)*180/Math.PI}deg)`;
 const b=!!geh&&d<(s.f==='reh'?6.5:5.2)&&Math.abs(v)<.7&&!over&&!sturz&&!fuettert;if(b!==bereit||b&&tat.textContent!==s.k){bereit=b;tat.hidden=!b;tat.textContent=s.k||''}
 for(const w of wer){const e=Math.hypot(w.x-px,w.y-py);w.g.visible=!over&&e<90;if(!w.g.visible)continue;const h=Math.atan2(py-w.y,px-w.x);w.g.position.set(w.x,H(w.x,w.y),-w.y);w.g.rotation.y=h;const wk=e<16&&e>5&&!w.ph;w.m.gehen(0,0,Math.sin(now*.0007+w.ph)*.12,wk?{R:V(.16,1.86+Math.sin(now*.009)*.03,.36+Math.sin(now*.009)*.1)}:null);w.m.fertig()}}
-return{tick,handeln,liste:()=>zeigen(liste.classList.contains('zu')),zu:()=>zeigen(false),weg:()=>weg,ziel:()=>s2(),start,stand:()=>({...st,ziel:zielP,strecke,bereit,rest,rehe:rehe.filter(r=>r.da).length,teile:teile.map(t=>[t.x,t.y])}),orte:O,alle:A}
+return{motiv,imBild,fotoFertig:()=>{if(sch()?.f==='foto')weiter()},toast,tick,handeln,liste:()=>zeigen(liste.classList.contains('zu')),zu:()=>zeigen(false),weg:()=>weg,ziel:()=>s2(),start,stand:()=>({...st,ziel:zielP,strecke,bereit,rest,rehe:rehe.filter(r=>r.da).length,teile:teile.map(t=>[t.x,t.y])}),orte:O,alle:A}
 function s2(){return zielP}}
