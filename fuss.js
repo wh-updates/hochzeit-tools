@@ -5,7 +5,7 @@ import {bild} from './steuerung.js';
 export function baueFuss(X,{ME,RAD,melden}){
 const {T,sc,D,H,zelle,Q,JZ,WE,S,ren,stil}=X,V=(x,y,z)=>new T.Vector3(x,y,z),kalt=JZ===0||WE>1,warm=JZ===2&&!WE,lack=S.lack;
 /* ---------- Figur ---------- */
-const m=baueMensch(X,ME,{kalt,warm,jacke:kalt?0x27435c:warm?0xd8d2c4:0x2c4a63,hose:warm?0x4a5560:0x33363d,haar:0x3a2a1e}),g=new T.Group();g.userData.figur=true;g.add(m.mensch);g.visible=false;sc.add(g);
+const m=baueMensch(X,ME,{kalt,warm,jacke:kalt?0x27435c:warm?0xd8d2c4:0x2c4a63,hose:warm?0x4a5560:0x33363d,haar:0x3a2a1e,...X.figur}),g=new T.Group();g.userData.figur=true;g.add(m.mensch);g.visible=false;sc.add(g);
 const dran=(b,o)=>{o.matrixAutoUpdate=false;o.castShadow=Q>0;o.frustumCulled=false;m.mensch.add(o);m.saum.push([b,o]);return o};
 {const kl=stil===2,rx=kl?.15:.142,rz=kl?.215:.2,pt=[];for(let i=0;i<34;i++){const a=i/34*6.2832,z=-Math.cos(a)*rz*(kl?1:.93+.1*Math.cos(a)),x=Math.sin(a)*(!kl&&Math.sin(a)>0?.186:rx),y=1.235+Math.cos(a)*(kl?.275:.255);pt.push(V(x,y,z))}const gurt=new T.TubeGeometry(new T.CatmullRomCurve3(pt,true),68,.0135,5,true);dran('chest',new T.Mesh(gurt,new T.MeshStandardMaterial({color:0x17191c,roughness:.8})));
 const t=netz(T),q=.235;t.box(-.02,.935,q,.31,.22,.15,0x1d2125).box(-.02,1.05,q+.012,.325,.035,.175,0x2a3036).box(-.02,.985,q+.083,.325,.12,.012,0x2a3036).box(-.02,.945,q+.092,.045,.05,.008,0xc9a04a).box(.142,.92,q,.03,.15,.11,0x262b30).box(-.182,.92,q,.03,.15,.11,0x262b30).box(-.02,.835,q,.315,.012,.155,0x111315);dran('hip',new T.Mesh(t.bau(),lack({roughness:.75})));
