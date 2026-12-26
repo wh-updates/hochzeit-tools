@@ -1,6 +1,7 @@
 /* Häuser, Fenster, Schilder, Laternen, Autos */
 import {wand,fensterFlach} from './stil.js';
 import {wagenG,radG,mitRaedern} from './wagenbau.js';
+import {wahrzeichen,WZ,WZ_FARBE} from './wahrzeichen.js';
 export function netz(T){ /* sammelt einfache Formen mit Farbe zu einem Netz; kompakte Zahlenfelder sparen Speicher */
 let N=96,z=0,p=new Float32Array(N*3),n=new Int8Array(N*3),c=new Uint8Array(N*3),u=new Float32Array(N*2);const K=new T.Color(),a=new T.Vector3(),b=new T.Vector3(),d=new T.Vector3(),B_=v=>v<0?0:v>1?255:v*255+.5|0;
 const platz=m=>{if(z+m<=N)return;while(N<z+m)N=Math.ceil(N*1.7);const w=(A,C,k)=>{const q=new C(N*k);q.set(A);return q};p=w(p,Float32Array,3);n=w(n,Int8Array,3);c=w(c,Uint8Array,3);u=w(u,Float32Array,2)};
@@ -31,9 +32,10 @@ const flach=meter('asphalt',4,`diffuseColor.rgb*=mt/.24;`,{roughness:.95});
 const KP=['#e6d3a3','#d9c0a0','#c9d2c4','#e8e2d4','#d8b79a','#cfd6da','#efe6cf','#c98f6c'].map(FC),HB=['#8a6b4d','#6f6a62','#a08a6c','#d8d4c8'].map(FC),NB=['#f2f1ed','#dcdad4','#b9b6b0','#e9e4da'].map(FC),WEI=FC('#ffffff');
 const wc=['#efece2','#f3f1ea','#e9e3d2','#eeeae0','#e2d5b8','#e8dcc8','#d9cdb5'].map(FC),grau=FC('#6d6b66');
 D.B.forEach((bd,bi)=>{const x0=bd[0][1][0][0]/10,y0=bd[0][1][0][1]/10,w=Math.hypot(x0,y0)<250?wc[bi%4]:wc[bi%7],dach=new T.Color().setHex(D.RC[bi],T.SRGBColorSpace),hl=dach.getHSL({});{const bl=hl.h>.24&&hl.h<.75;dach.setHSL(bl?.6:hl.h,bl?hl.s*.18:hl.s,Math.max(.1,bl?hl.l*.8:hl.l))}const z0=D.BZ[bi],ty=D.TY[bi],h7=(bi*7919)%101/101,wm_=ty===0?(h7<.45?brett:h7<.6?back:putz):ty===1?(h7<.7?back:altputz):ty===4?platte:ty===3&&h7<.16?back:h7>.93&&ty<4?altputz:putz,wf_=wm_===back?WEI:wm_===brett?HB[bi%4]:ty===3||ty===0?KP[bi%8]:ty===5?NB[bi%4]:ty===4?NB[1+bi%3]:w;
+const wz=WZ_FARBE[WZ[bi]];if(wz){if(wz[1])dach.set(wz[1]);else dach.set('#66696e')}
 for(const[t,R_]of bd){const rs=R_.map(r=>{const a=[];for(let i=0;i<r.length;i+=3)a.push(V(r[i]/10,r[i+1]/10,z0+(r[i+2]<3?-2:r[i+2]/10)));return a}),o=rs[0];if(o.length<3)continue;
 const n=new T.Vector3();o.forEach((a,i)=>{const b=o[(i+1)%o.length];n.x+=(a.y-b.y)*(a.z+b.z);n.y+=(a.z-b.z)*(a.x+b.x);n.z+=(a.x-b.x)*(a.y+b.y)});n.normalize();if(t==='R'&&n.y<0){n.negate();rs.forEach(r=>r.reverse())}
-const u=Y.clone().cross(n);if(u.lengthSq()<1e-4)u.set(1,0,0);u.normalize();const v=n.clone().cross(u),pr=r=>r.map(p=>new T.Vector2(p.dot(u),p.dot(v))),all=rs.flat(),fl=t==='R'&&Math.abs(n.y)>.99,m=t==='W'?wm_:fl?flach:ziegel,k=t==='W'?wf_:fl?grau:dach,f=feld(m,x0,y0);
+const u=Y.clone().cross(n);if(u.lengthSq()<1e-4)u.set(1,0,0);u.normalize();const v=n.clone().cross(u),pr=r=>r.map(p=>new T.Vector2(p.dot(u),p.dot(v))),all=rs.flat(),fl=t==='R'&&Math.abs(n.y)>.99,m=t==='W'?(wz?(WZ[bi]==='marstall'||WZ[bi]==='bahnhof'?back:putz):wm_):fl?flach:ziegel,k=t==='W'?(wz?(WZ[bi]==='marstall'||WZ[bi]==='bahnhof'?WEI:FC(wz[0])):wf_):fl?grau:dach,f=feld(m,x0,y0);
 for(const tr of T.ShapeUtils.triangulateShape(pr(o),rs.slice(1).map(pr)))f.tri(...tr.map(i=>all[i]),k,tr.map(i=>{const p=all[i];return t==='W'?[p.dot(u),p.y-z0]:[p.dot(u),p.dot(v)]}))}});
 /* Rinnen und Fallrohre */
 const zink=lack({roughness:.45,metalness:.5});const GU=new Float32Array(buf(RA.GU));
@@ -78,6 +80,7 @@ const gast=/cafe|restaurant|pub|ice|fast|bakery|confec/.test(ty),shop=!/hotel|mu
 if(gast&&br>2.4){const f=feld(laden,x,y),nS=8,wd=Math.min(br,4.4);for(let k=0;k<nS;k++){const o0=-wd/2+wd*k/nS,o1=o0+wd/nS,kf=FC(k%2?0xf0ebe0:[0x8c2f2f,0x2f5a45,0x2f4a72][i%3]),a1=P(o0,z-.28,.1),b1=P(o1,z-.28,.1),c1=P(o1,z-.75,1.25),d1=P(o0,z-.75,1.25);f.tri(d1,c1,b1,kf);f.tri(d1,b1,a1,kf);const e=P(o0,z-.95,1.25),g1=P(o1,z-.95,1.25);f.tri(e,g1,c1,kf);f.tri(e,c1,d1,kf)}
 if(JZ)for(const o of[-1.5,1.5]){const qx=x+tx*o+c*2.3,qy=y+ty_*o+s*2.3;if((zelle(qx,qy)&16)||[3,4].includes(zelle(qx,qy)&7))continue;const h0=H(qx,qy);f.rohr([qx,h0,-qy],[qx,h0+.72,-qy],.03,0x333333).geo(new T.CylinderGeometry(.36,.36,.03,14),new T.Matrix4().makeTranslation(qx,h0+.73,-qy),0x8a6a48);for(const d of[-.62,.62]){const sx=qx+tx*d,sy=qy+ty_*d;f.box(sx,h0+.45,-sy,.4,.04,.4,0x6d5138,a).box(sx+tx*Math.sign(d)*.19,h0+.7,-(sy+ty_*Math.sign(d)*.19),.4,.45,.03,0x6d5138,a+Math.PI/2);for(const[p,r]of[[-.17,-.17],[.17,.17],[-.17,.17],[.17,-.17]])f.box(sx+p,h0+.22,-(sy+r),.03,.45,.03,0x3a3a3a)}}}});
 const schM=new T.Mesh(sch.bau(),new T.MeshStandardMaterial({map:schT,roughness:.6,emissiveMap:schT,emissive:0xffffff,emissiveIntensity:LI?.35:0}));sc.add(schM);X.leucht.push([schM.material,0,.55]);
+const nahWZ=wahrzeichen(X,netz,glas);for(let i=WI.length-1;i>=0;i--)if(nahWZ(WI[i][0],WI[i][1]))WI.splice(i,1);
 /* Fenster als Instanzen je Feld, nahe Fenster bekommen echte Rahmen */
 const dm=new T.Object3D(),wf=new Map(),ebene=new T.PlaneGeometry(1,1);
 WI.forEach(w=>{const k=Math.floor(w[0]/200)+'|'+Math.floor(w[1]/200);let f=wf.get(k);if(!f)wf.set(k,f=[]);f.push(w)});
