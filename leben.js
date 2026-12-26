@@ -47,7 +47,7 @@ const alt=Math.floor(p.ph/Math.PI);p.ph+=p.vi*dt*4.25/p.z;if(d<35&&Math.floor(p.
 p.g.position.set(p.x,H(p.x,p.y),-p.y);p.g.rotation.y=p.h;if(d<70||(spz+leute.indexOf(p))%3===0){p.m.gehen(p.ph,p.vi,p.blick);p.m.fertig()}
 if(kalt&&d<25&&(p.atem-=dt)<0){p.atem=2.6+Math.random();const k=P(p.x+Math.cos(p.h+p.blick)*.14,p.y+Math.sin(p.h+p.blick)*.14,p.g.position.y+1.55*p.z);for(let i=0;i<4;i++)puff(k,[Math.cos(p.h)*.4+r2(-.08,.08),r2(.02,.12),-Math.sin(p.h)*.4+r2(-.08,.08)],{l:1.1,s:.05,w:.22,a:.13,c:[.95,.96,1]})}}
 start=false;spz++}
-function leuteNah(px,py,hd,v){let f=1;for(const p of leute){if(p.aus||p.bank)continue;for(const o of[0,1.2]){const dx=p.x-(px+Math.cos(hd)*o),dy=p.y-(py+Math.sin(hd)*o),d=Math.hypot(dx,dy);if(d<.75){p.x+=dx/(d||1)*(.78-d);p.y+=dy/(d||1)*(.78-d);p.quer+=.05*Math.sign(-dx*Math.sin(p.h)+dy*Math.cos(p.h)||1);p.bt=1.5;if(Math.abs(v)>1)f=.88}}}return f}
+function leuteNah(px,py,hd,v){let f=1;for(const p of leute){if(p.aus||p.bank)continue;for(const o of[0,1.2]){const dx=p.x-(px+Math.cos(hd)*o),dy=p.y-(py+Math.sin(hd)*o),d=Math.hypot(dx,dy);if(d<.75){p.x+=dx/(d||1)*(.78-d);p.y+=dy/(d||1)*(.78-d);p.quer+=.05*Math.sign(-dx*Math.sin(p.h)+dy*Math.cos(p.h)||1);p.bt=1.5;if(Math.abs(v)>1){f=.88;if(Math.abs(v)>2.4)X.vorfall?.('person',v)}}}}return f}
 /* ---------- Klingel ---------- */
 let ac=null;function klingel(px,py){try{ac=ac||new AudioContext();for(const[f,t]of[[2100,0],[2640,0],[2100,.16],[2640,.16]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.09,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.0005,ac.currentTime+t+.9);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+1)}}catch{}for(const p of leute)if(!p.aus&&Math.hypot(p.x-px,p.y-py)<22)p.bt=2.6;schreck(px,py,20)}
 /* ---------- Vögel ---------- */
@@ -144,4 +144,4 @@ const av=Math.abs(v),hx=px-Math.cos(hd)*.55,hy=py-Math.sin(hd)*.55;if(av>1.8&&!s
 const weich=!schieb&&(WE===2||g<3||WE===1&&g<3||Math.abs(o.rutsch)>.08);if(Math.abs(strecke-ls)>.45){const n={x:hx,y:hy};if(lp&&weich&&Math.hypot(n.x-lp.x,n.y-lp.y)<1.6)streifen(lp,n,.055,WE===2?.75:Math.abs(o.rutsch)>.08&&g>2?.55:.28);lp=n;ls=strecke}
 if(schieb&&Math.abs(v)>.2&&Math.abs(strecke-lw)>.72){lw=strecke;const s=Math.round(strecke/.72)%2?.1:-.1;abdruck(px-Math.sin(hd)*s,py+Math.cos(hd)*s,hd)}
 teilchen(dt)}
-return{wind,leute:leuteNah,klingel,bank,setzeDich,bankblick,lod,tick,menschen:leute,boote,tore}}
+return{schreck,wind,leute:leuteNah,klingel,bank,setzeDich,bankblick,lod,tick,menschen:leute,boote,tore}}
