@@ -1,0 +1,30 @@
+/* Zufällige Mini-Missionen und Gespräche mit Passanten */
+export function baueMini({T,sc,H,P,LEB,AUF,W,UI}){
+const R=a=>a[Math.random()*a.length|0],box=document.createElement('div');box.id='mini';box.hidden=true;document.body.append(box);
+const css=document.createElement('style');css.textContent='#mini{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:2;display:flex;gap:10px;align-items:center;background:#0b0f13d9;color:#fff;border:2px solid #ffc21a;border-radius:22px;padding:8px 14px;font:600 15px system-ui;max-width:56vw}#mini[hidden]{display:none}#mini button{border:0;border-radius:16px;padding:8px 14px;font:700 14px system-ui;background:#ffc21a;color:#0b0f13}#mini button+button{background:#ffffff26;color:#fff}#mini button:active{transform:scale(.92)}.imraum #mini,.foto #mini,.ueber #mini,.redet #mini{display:none}';document.head.append(css);
+const mast=new T.Mesh(new T.CylinderGeometry(.5,.5,30,12,1,true),new T.MeshBasicMaterial({color:0xffc21a,transparent:true,opacity:.35,depthWrite:false,side:T.DoubleSide,fog:false}));mast.visible=false;mast.userData.ohneAO=true;sc.add(mast);
+let m=null,angebot=null,warte=40+Math.random()*50,gilt=0,alt='',pos=[0,0];
+const zeig=(text,knoepfe=[])=>{const k=text+knoepfe.length;if(k===alt)return;alt=k;box.textContent='';const s=document.createElement('span');s.textContent=text;box.append(s);for(const[t,f]of knoepfe){const b=document.createElement('button');b.textContent=t;b.onclick=f;box.append(b)}box.hidden=false},aus=()=>{box.hidden=true;alt='';mast.visible=false};
+const punkt=(px,py,a,b)=>{const w=Math.random()*6.283,d=a+Math.random()*(b-a);return W.stelle(px+Math.cos(w)*d,py+Math.sin(w)*d,6)};
+const orte=()=>Object.values(AUF.orte).filter(o=>o[2]);
+const DINGE=['den vergessenen Schirm','eine Tüte Brötchen','den verlorenen Schlüssel','ein eiliges Päckchen','die Lesebrille','einen Blumenstrauß'];
+function neu(px,py){const art=R(['bring','bring','suche','gruss','klingel']);
+if(art==='bring'){const l=orte().filter(o=>{const d=Math.hypot(o[0]-px,o[1]-py);return d>80&&d<600});if(!l.length)return null;const o=R(l),d=Math.hypot(o[0]-px,o[1]-py);return{art,t:`Bring ${R(DINGE)}: ${o[2]}`,x:o[0],y:o[1],zeit:40+d/2.5,lohn:4+Math.round(d/60),n:1}}
+if(art==='suche')return{art,t:'Drei Zettel sind weggeweht. Sammle sie ein',zeit:150,lohn:9,n:3,...(([x,y])=>({x,y}))(punkt(px,py,25,70))};
+if(art==='gruss')return{art,t:'Sprich drei Leute an (zu Fuß)',zeit:240,lohn:6,n:3};
+return{art,t:'Grüße drei Leute mit der Klingel',zeit:200,lohn:6,n:3}}
+const fertig=()=>{AUF.plus(m.lohn);AUF.ton([[660,0,.12],[880,.12,.12],[1320,.24,.3]]);AUF.toast(`Geschafft: +${m.lohn} €`);m=null;aus()};
+const zaehl=art=>{if(!m||m.art!==art)return;if(--m.n<=0)fertig()};
+function tick(dt,px,py,ruhe){pos=[px,py];
+if(m){m.zeit-=dt;if(m.zeit<=0){AUF.toast('Zu spät. Vielleicht nächstes Mal');m=null;aus();return}let t=m.t;
+if(m.x!==undefined){const d=Math.hypot(m.x-px,m.y-py);mast.visible=true;mast.position.set(m.x,H(m.x,m.y)+15,-m.y);t+=` · ${Math.round(d)} m`;if(d<4){if(m.art==='suche'){if(--m.n<=0)return fertig();AUF.ton([[880,0,.1],[1100,.08,.15]]);[m.x,m.y]=punkt(px,py,25,70)}else return fertig()}}
+if(m.n>1||m.art!=='bring')t+=` · noch ${m.n}`;if(alt!=='lauf'){zeig('',[['✕',()=>{m=null;aus()}]]);alt='lauf'}box.firstChild.textContent=`${t} · ${Math.ceil(m.zeit)} s`;return}
+if(angebot){gilt-=dt;if(gilt<=0||!ruhe){angebot=null;aus()}return}
+if(!ruhe)return;warte-=dt;if(warte>0)return;warte=90+Math.random()*120;const a=neu(px,py);if(!a)return;angebot=a;gilt=18;AUF.ton([[740,0,.1],[990,.1,.2]]);zeig(`${a.t} (+${a.lohn} €)`,[['Los',()=>{m=angebot;angebot=null;alt=''}],['Nein',()=>{angebot=null;aus()}]])}
+/* Gespräche */
+const WER=['Spaziergängerin','Spaziergänger'],SATZ=['Na, auch unterwegs?','Schöner Tag, um durch Putbus zu laufen.','Haben Sie den Rasenden Roland gehört? Der pfeift bis hierher.','Die Rosen an den Häusern sind hier das Beste.','Ich such seit zehn Minuten meine Brille. Sie sitzt auf meinem Kopf, oder?','Im Park wohnt ein Eichhörnchen, das Kekse klaut.'];
+const HOEFLICH=['Danke, das ist aber nett!','Ach, hören Sie auf … na gut, weiter.','Sie haben aber gute Laune!'];
+function ansprechen(px,py,fuss){if(!fuss)return null;const p=LEB.nah(px,py,2.3);if(!p||p.bank)return null;return{t:'Ansprechen',f:()=>{p.steh=6;const n=WER[p.ph%2?0:1],o=orte().map(o=>[Math.hypot(o[0]-px,o[1]-py),o]).filter(a=>a[0]>60).sort((a,b)=>a[0]-b[0]),z=R(o.slice(0,5));
+const himmel=(x,y)=>['Osten','Nordosten','Norden','Nordwesten','Westen','Südwesten','Süden','Südosten'][(Math.round(Math.atan2(y,x)/(Math.PI/4))+8)%8];
+UI.rede([[n,R(SATZ),[['Nett plaudern',null,[[n,R(HOEFLICH)]]],['Nach dem Weg fragen',null,[[n,z?`Kennen Sie schon: ${z[1][2]}? Etwa ${Math.round(z[0]/10)*10} Meter Richtung ${himmel(z[1][0]-px,z[1][1]-py)}.`:'Immer der Nase nach.']]],['Tschüss sagen',null]]]],()=>{p.steh=1;zaehl('gruss')})}}}
+return{tick,ansprechen,klingel:()=>{if(m?.art==='klingel'&&LEB.nah(pos[0],pos[1],10))zaehl('klingel')},laeuft:()=>!!m}}

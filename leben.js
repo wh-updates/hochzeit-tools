@@ -35,7 +35,8 @@ function setzeB(p,px,py){const l=baenke.filter(b=>{const e=Math.hypot(b[1]-px,b[
 let start=true,spz=0;
 function gehtAlle(o){const{dt,now,px,py,hd,v}=o;for(const p of leute){if(p.aus){if((p.w8=(p.w8||0)-dt)<=0||start){if(!(p===leute[NP-1]&&NP>1&&setzeB(p,px,py)))setzeP(p,px,py,start);p.w8=2+Math.random()*9}continue}
 const d=Math.hypot(p.x-px,p.y-py);if(d>125){p.aus=true;p.g.visible=false;continue}
-p.bt-=dt;const zu=Math.atan2(py-p.y,px-p.x);let rel=Math.atan2(Math.sin(zu-p.h),Math.cos(zu-p.h));const zb=p.bt>0?Math.max(-1.15,Math.min(1.15,rel)):d<7&&Math.abs(rel)<1.6?rel*.6:Math.sin(now*.0004+p.ph)*.12;p.blick+=(zb-p.blick)*Math.min(1,dt*5);
+p.bt-=dt;if(p.steh>0&&!p.bank){p.steh-=dt;p.h=Math.atan2(py-p.y,px-p.x);p.g.position.set(p.x,H(p.x,p.y),-p.y);p.g.rotation.y=p.h;if(d<40){p.m.gehen(p.ph,0,0,null);p.m.fertig()}continue}
+const zu=Math.atan2(py-p.y,px-p.x);let rel=Math.atan2(Math.sin(zu-p.h),Math.cos(zu-p.h));const zb=p.bt>0?Math.max(-1.15,Math.min(1.15,rel)):d<7&&Math.abs(rel)<1.6?rel*.6:Math.sin(now*.0004+p.ph)*.12;p.blick+=(zb-p.blick)*Math.min(1,dt*5);
 if(p.bank){p.bz-=dt;if(p.bz<0&&d>30){p.aus=true;p.g.visible=false;continue}p.g.position.set(p.x+Math.cos(p.h)*.05,H(p.x,p.y),-(p.y+Math.sin(p.h)*.05));p.g.rotation.y=p.h;if(d<60){p.m.sitzen(now*.001,p.blick);p.m.fertig()}continue}
 /* ausweichen, wenn das Rad direkt darauf zufährt */
 const vx=Math.cos(hd),vy=Math.sin(hd),lx=(p.x-px)*vx+(p.y-py)*vy,ly=-(p.x-px)*vy+(p.y-py)*vx,gef=lx>-1&&lx<4+Math.abs(v)*(p.bt>0?2.2:.9)&&Math.abs(ly)<1.5&&v>.6;const sq=gef?(-Math.sin(p.h)*-vy+Math.cos(p.h)*vx)*Math.sign(ly||1)>0?1:-1:0;p.quer+=((gef?sq*1.1:0)-p.quer)*Math.min(1,dt*2.4);
@@ -144,4 +145,5 @@ const av=Math.abs(v),hx=px-Math.cos(hd)*.55,hy=py-Math.sin(hd)*.55;if(av>1.8&&!s
 const weich=!schieb&&(WE===2||g<3||X.regen>.3&&g<3||Math.abs(o.rutsch)>.08);if(Math.abs(strecke-ls)>.45){const n={x:hx,y:hy};if(lp&&weich&&Math.hypot(n.x-lp.x,n.y-lp.y)<1.6)streifen(lp,n,.055,WE===2?.75:Math.abs(o.rutsch)>.08&&g>2?.55:.28);lp=n;ls=strecke}
 if(schieb&&Math.abs(v)>.2&&Math.abs(strecke-lw)>.72){lw=strecke;const s=Math.round(strecke/.72)%2?.1:-.1;abdruck(px-Math.sin(hd)*s,py+Math.cos(hd)*s,hd)}
 teilchen(dt)}
-return{puff,schreck,wind,leute:leuteNah,klingel,bank,setzeDich,bankblick,lod,tick,menschen:leute,boote,tore}}
+const nah=(x,y,r)=>{let b=null;for(const p of leute){if(p.aus)continue;const d=Math.hypot(p.x-x,p.y-y);if(d<r){r=d;b=p}}return b};
+return{nah,puff,schreck,wind,leute:leuteNah,klingel,bank,setzeDich,bankblick,lod,tick,menschen:leute,boote,tore}}
