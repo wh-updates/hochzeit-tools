@@ -1,6 +1,6 @@
 {
 "programm": "putbus3d",
-"version": "1.0.6",
+"version": "1.0.7",
 "dateien": {
 "auftraege.js": "0fb2d38e34cf58d2738773f75b8d6928d0042ec5ad1dab87a515ce6807d48d19",
 "boden.js": "8dae6c4cd8944c6162d8c7296c83ac88aecf648cf2b9a5c9d16c9a460c5592fb",
@@ -27,7 +27,7 @@
 "lib/addons/shaders/OutputShader.js": "53a52e430c27bc36ceaab8ae90a2b4af7b02672d7ee4b29d6ba3c28e09c92c2a",
 "lib/addons/shaders/PoissonDenoiseShader.js": "3dab419b23529f8fd59e2713458502f9f51d2dd3af3e1285dc671fcc451d49fb",
 "lib/three.module.min.js": "3e690ac7d180b0aadf0891bea39eec643e29e2d3e75c99b18689518665f69ba6",
-"main.js": "747a89263665b3d33e926967c28186c664b65de4f4173abf9b7923cc46b7f6fe",
+"main.js": "82b6c583dccec5db3177e4527fd238e96a3b117e0b4f5132ca189dba2189f09e",
 "manifest.webmanifest": "4acdd859b40650633cd22ba4d34fe73c1dc1ed9dc54bb6da3d09247c3efe0518",
 "mensch.js": "4a7082d9feeea655d26eddfb4bea9924094659c0d4661266f4ac6480e29346f7",
 "mensch.json": "7ca5e093f257d2aece7ab8113be139f413b59ad6044adc39d5a7b5b038cf6665",
@@ -269,7 +269,7 @@
 "tiles/9_7.jpg": "deeae297852d60aed746aa1fed7dd7091a19b2a62366f1d08d2e06683c247d4a",
 "tiles/9_7.png": "f3a1bc1f98c98badd95e7a434c2d8922ab5566d7536ef244f524abae9be19195",
 "update.php": "3ec5000b11d199f26c78f0dbe931b694dc9df5d6b90396db719cbdf0c394c7a4",
-"version.json": "32ee44b19e1a978c4b6150b0613b94042f5276550e681a5d490c94c394924709",
+"version.json": "5293d29528d113838cf98e2f92eb7688a7472004ea944340293cbeb0900222af",
 "wetter.js": "d11de7e87aa3ead18804776d4bf656ae4ded4b9235faac655b38e7222851ccdc"
 }
 }

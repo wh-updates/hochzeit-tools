@@ -34,7 +34,7 @@ const q=[{px:STIL?1.5:NOT>1?.8:mini?1:1.15,tex:256,weit:mini?STIL?340:240:380,fe
 {px:2,tex:1024,weit:1500,fein:520,schatten:4096,baum:85,cap:110,hecke:120,gras:26,fenster:120,kachel:420,imp:512,post:2}][Q];
 if(STIL)q.post=0;const pxMax=Math.min(devicePixelRatio,STIL?2:Q?q.px:1.5),pxMin=Math.min(1,devicePixelRatio),pk='px'+Q+NOT+STIL;if(AUTO)q.px=Math.min(pxMax,Math.max(pxMin,lade(pk,q.px)));
 const melde=(t,ms)=>{const d=document.createElement('div');d.className='msg';d.textContent=t;document.body.append(d);if(ms)setTimeout(()=>d.remove(),ms);return d};
-addEventListener('error',e=>{if(e.message)melde('Fehler: '+e.message)});addEventListener('unhandledrejection',e=>melde('Fehler: '+(e.reason?.message||e.reason)));
+addEventListener('error',e=>{try{if(gl?.[1].isContextLost())return}catch{}if(e.message)melde('Fehler: '+e.message)});addEventListener('unhandledrejection',e=>melde('Fehler: '+(e.reason?.message||e.reason)));
 let ladeNr=0,ende=false;const fort=async t=>{if(ende)await new Promise(()=>{});stelle=t;$('lt').textContent=t;$('lb').style.width=Math.min(100,++ladeNr*10)+'%';await new Promise(r=>setTimeout(r,20))};
 
 /* Eigener Webspace: beim Start nach einer neuen Fassung sehen und sie gleich einspielen */
