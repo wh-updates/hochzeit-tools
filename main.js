@@ -3,6 +3,7 @@ import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {wetter,sonne,NASS} from './wetter.js';
 import {baueTag} from './tag.js';
 import {boden} from './boden.js';
+import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js';
 import {baueStadt} from './stadt.js';
 import {baueNatur} from './natur.js';
 import {baueRad} from './rad.js';
@@ -111,6 +112,8 @@ function H5(x,y){const a=Math.max(0,Math.min(759.999,(x+1900)/5)),b=Math.max(0,M
 const zelle=(x,y)=>{const i=Math.floor(x+1900),j=Math.floor(y+2100);return i<0||j<0||i>=3800||j>=3600?0:GR[j*3800+i]};
 const H=(x,y)=>{const z=zelle(x,y);return z&64?Math.max(H0(x,y),1.05-D.Z0):H0(x,y)+(Q>0&&z&128?.1:0)};
 const X={NASS,regen:0,sturm:0,dunkel:0,leucht:[],beiLicht:[],bodenEinfach:MEIDE.some(x=>x.startsWith('P Boden')),rohbild,sicher,vorsicht:lade('schlicht',false),stil:STIL,schlicht:!!NOT,mini,T,H0,WE,eg,sd,FR,sun,zp,truebe,sc,ren,cam,D,RA,H,zelle,GR,q,Q,JZ,LI,jpg,TL,buf,fort,nebel,coarse};
+/* Bodenbilder bleiben auch auf der Grafikkarte komprimiert */
+{const k=new KTX2Loader().setTranscoderPath('./lib/addons/libs/basis/').detectSupport(ren);X.ktx=u=>k.loadAsync(u)}
 const teile=[],ab=n=>{const l=teile.at(-1);if(l)l[2]=sc.children.length;teile.push([n,sc.children.length,1e9])};ab('Boden');const B=await boden(X);await fort('Häuser werden gebaut …');ab('Häuser');const S=baueStadt(X);await fort('Bäume wachsen …');ab('Bäume');const N=baueNatur(X);await fort('Das Lastenrad wird montiert …');ab('Rad');const RAD=baueRad(X,ME);X.setz=(x,y,an)=>{const i=Math.floor(x+1900),j=Math.floor(y+2100);if(i<0||j<0||i>=3800||j>=3600)return;GR[j*3800+i]=an?GR[j*3800+i]|16:GR[j*3800+i]&~16};X.S=S;X.B=B;await fort('Leute kommen auf die Straße …');ab('Leute');const LEB=baueLeben(X,ME);const HI=X.HI=baueHindernisse(X,{baeume:(()=>{const a=new Int16Array(buf(RA.TR)),l=[];for(let i=0;i<a.length;i+=4)l.push([a[i]/10,a[i+1]/10,Math.max(.12,Math.min(.4,a[i+2]*.0013))]);return l})()});const VERK=baueVerkehr(X),FUSS=baueFuss(X,{ME,RAD,melden:t=>melde(t,2600)}),STURZ=baueSturz(X,RAD),nach=f=>STURZ.nach(f,dtB);let dtB=0,kv=[0,0],POL=null;const P=neuesProfil();P.frei={auto:1,bus:1,zug:1,boot:1};let FZ=null,W=null,RM=null,ST=null,UI=null,wagen=null,schwimm=false,lupe=0,kraft=0,griff=0,ladT=0;
 
 /* ---------- Bedienung ---------- */
