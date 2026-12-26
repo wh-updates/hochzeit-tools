@@ -1,0 +1,24 @@
+/* Wetter, Wolkenschatten und zweistufige Sonnenschatten: wird vor dem Anlegen der Materialien in die Standardbeleuchtung eingesetzt */
+export function wetter(T,WE,Q){const S=T.ShaderChunk;
+S.lights_pars_begin+=`
+float wH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float wN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wH(i),wH(i+vec2(1,0)),f.x),mix(wH(i+vec2(0,1)),wH(i+vec2(1,1)),f.x),f.y);}`;
+const W='vec3 wPw=cameraPosition+(vec4(-vViewPosition,0.)*viewMatrix).xyz;';
+const wet=`${W}
+#ifndef OHNE_WETTER
+{vec3 Nw=inverseTransformDirection(normal,viewMatrix);float wn=wN(wPw.xz*2.3+wPw.y);
+${WE===1?'float up=smoothstep(.1,.8,Nw.y);diffuseColor.rgb*=mix(.86,.58,up);roughnessFactor=mix(roughnessFactor*.85,.24,up*.8);':
+WE===2?'float sn=smoothstep(.42,.72,Nw.y+(wn-.5)*.3);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),sn*.96);roughnessFactor=mix(roughnessFactor,.88,sn);':
+WE===3?'float fr=smoothstep(.2,.9,Nw.y)*.55*smoothstep(.25,.7,wn);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.77,.82),fr);':''}}
+#endif
+`;S.lights_physical_fragment=wet+S.lights_physical_fragment;S.lights_lambert_fragment='float roughnessFactor=1.;\n'+wet+S.lights_lambert_fragment;S.lights_phong_fragment=W+'\n'+S.lights_phong_fragment;
+if(Q>0){const a=S.lights_fragment_begin,k='DirectionalLight directionalLight;',i=a.indexOf(k);let b=a.slice(i);b=b.replace('RE_Direct( ',`
+#if NUM_DIR_LIGHT_SHADOWS > 1
+{vec3 q0=vDirectionalShadowCoord[0].xyz/vDirectionalShadowCoord[0].w;vec2 e0=smoothstep(vec2(.5),vec2(.46),abs(q0.xy-.5));float nf=q0.z<1.?e0.x*e0.y:0.;directLight.color*=UNROLLED_LOOP_INDEX==0?nf:1.-nf;}
+#endif
+#if NUM_DIR_LIGHT_SHADOWS > 0
+${WE===1||WE===2?'':`directLight.color*=1.-.72*smoothstep(.52,.7,wN(wPw.xz/190.+directionalLightShadows[0].shadowRadius*vec2(.021,.012))*.7+.3*wN(wPw.xz/61.+directionalLightShadows[0].shadowRadius*vec2(.03,.02)));`}
+#endif
+RE_Direct( `);S.lights_fragment_begin=a.slice(0,i)+b}}
+/* Sonnenstand für Putbus */
+export function sonne(d){const lat=54.352*Math.PI/180,lon=13.473,t=d.getTime()/864e5-10957.5,r=Math.PI/180,g=(357.529+.98560028*t)*r,q=280.459+.98564736*t,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*r,e=23.439*r,de=Math.asin(Math.sin(e)*Math.sin(L)),ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),st=(280.46062+360.98564737*t+lon)*r,h=st-ra,el=Math.asin(Math.sin(lat)*Math.sin(de)+Math.cos(lat)*Math.cos(de)*Math.cos(h)),az=Math.atan2(-Math.sin(h),Math.tan(de)*Math.cos(lat)-Math.sin(lat)*Math.cos(h));return{el,az}}
