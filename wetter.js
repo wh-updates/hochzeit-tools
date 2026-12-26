@@ -19,8 +19,15 @@ if(Q>0){const a=S.lights_fragment_begin,k='DirectionalLight directionalLight;',i
 #if NUM_DIR_LIGHT_SHADOWS > 1
 {vec3 q0=vDirectionalShadowCoord[0].xyz/vDirectionalShadowCoord[0].w;vec2 e0=smoothstep(vec2(.5),vec2(.46),abs(q0.xy-.5));float nf=q0.z<1.?e0.x*e0.y:0.;directLight.color*=UNROLLED_LOOP_INDEX==0?nf:1.-nf;}
 #endif
-#if NUM_DIR_LIGHT_SHADOWS > 0
-${WE===1||WE===2?'':`directLight.color*=1.-.72*smoothstep(.52,.7,wN(wPw.xz/190.+directionalLightShadows[0].shadowRadius*vec2(.021,.012))*.7+.3*wN(wPw.xz/61.+directionalLightShadows[0].shadowRadius*vec2(.03,.02)));`}
+#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+${WE===1||WE===2?'':`
+{
+#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+float wo_=directionalLightShadows[0].shadowRadius;
+#else
+float wo_=0.;
+#endif
+directLight.color*=1.-.72*smoothstep(.52,.7,wN(wPw.xz/190.+wo_*vec2(.021,.012))*.7+.3*wN(wPw.xz/61.+wo_*vec2(.03,.02)));}`}
 #endif
 RE_Direct( `);S.lights_fragment_begin=a.slice(0,i)+b}}
 /* Sonnenstand für Putbus */
