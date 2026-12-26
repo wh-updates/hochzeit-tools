@@ -2,9 +2,10 @@
 import * as T from 'three';
 const hat=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),warte=ms=>new Promise(r=>setTimeout(r,ms));
 /* Notstufe: einfache Beleuchtung mit deutlich kleineren Grafikprogrammen */
+export const ersatz=new Map();
 export function einfach(sc,LI,truebe,karg,teile){
  if(karg){const l=teile.find(t=>t[0]==='Leute');sc.children.forEach((c,i)=>{if(i>=l[1]&&i<l[2])c.traverse(o=>{if(o.isMesh||o.isPoints)o.layers.mask=0})});sc.traverse(o=>{if(o.geometry?.isInstancedBufferGeometry)o.layers.mask=0})}
- const alt=new Map(),um=(m,fig)=>{if(!m||!m.isMeshStandardMaterial)return m;if(alt.has(m))return alt.get(m);/* Fahrer und Leute behalten Glanz und Stoffstruktur */const n=fig?new T.MeshPhongMaterial():new T.MeshLambertMaterial();
+ const alt=ersatz,um=(m,fig)=>{if(!m||!m.isMeshStandardMaterial)return m;if(alt.has(m))return alt.get(m);/* Fahrer und Leute behalten Glanz und Stoffstruktur */const n=fig?new T.MeshPhongMaterial():new T.MeshLambertMaterial();
   for(const k of['name','map','alphaMap','alphaTest','alphaHash','transparent','opacity','side','vertexColors','depthWrite','depthTest','emissiveMap','emissiveIntensity','fog','polygonOffset','polygonOffsetFactor','polygonOffsetUnits','visible','forceSinglePass','blending','toneMapped'])if(m[k]!==undefined)n[k]=m[k];
   n.color=m.color;if(fig){n.bumpMap=m.bumpMap;n.bumpScale=(m.bumpScale||0)*2;const gl=1-(m.roughness??1);n.shininess=8+gl*gl*140;n.specular=new T.Color().setScalar(.04+gl*gl*.75+(m.metalness||0)*.25)}n.emissive=m.emissive;n.userData=m.userData;const d={...m.defines};delete d.STANDARD;delete d.PHYSICAL;if(Object.keys(d).length)n.defines=d;
   if((!karg||fig||m.userData.patch)&&hat(m,'onBeforeCompile')){n.onBeforeCompile=m.onBeforeCompile;const ck=hat(m,'customProgramCacheKey')?m.customProgramCacheKey.call(m):m.onBeforeCompile.toString();n.customProgramCacheKey=()=>(fig?'P':'L')+ck}

@@ -11,6 +11,7 @@ header('X-Frame-Options: DENY'); header('X-Content-Type-Options: nosniff'); head
 header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'");
 if (isset($_GET['auto'])) { selbst(); exit; }
 if (isset($_GET['bericht'])) { bericht(); exit; }
+if (isset($_GET['stand'])) { stand(); exit; }
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
 session_name('putbus_update'); session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => $https]); session_start();
 $_SESSION['token'] ??= bin2hex(random_bytes(24));
@@ -53,6 +54,17 @@ function bericht(): void { global $daten; header('Content-Type: text/plain; char
   if ($_SERVER['REQUEST_METHOD'] !== 'POST') { echo is_file($f) ? file_get_contents($f) : 'Noch keine Berichte.'; return; }
   $t = trim((string)preg_replace('~[^\p{L}\p{N} .,:;·/()%_+-]~u', '', substr((string)file_get_contents('php://input', false, null, 0, 600), 0, 600))); $h = @fopen($f, 'c+'); if ($t === '' || !$h || !flock($h, LOCK_EX)) return;
   if (time() - (int)@filemtime($f) < 2 && filesize($f)) return; $z = array_filter(explode("\n", (string)stream_get_contents($h))); $z[] = date('d.m. H:i:s') . ' ' . $t; rewind($h); ftruncate($h, 0); fwrite($h, implode("\n", array_slice($z, -40)) . "\n"); echo 'ok'; }
+/* Spielstände: Zugriff nur mit dem zufälligen Code, gespeichert werden nur geprüfte Spielwerte */
+function stand(): void { global $daten; header('Content-Type: application/json; charset=utf-8'); $aus = function (int $s, array $a) { http_response_code($s); echo json_encode($a, JSON_UNESCAPED_UNICODE); };
+  $o = "$daten/staende"; $c = strtoupper((string)preg_replace('~[^A-Za-z0-9]~', '', (string)$_GET['stand'])); $gut = preg_match('~^[A-HJ-NP-Z2-9]{12}$~', $c) === 1; $pfad = fn($c) => $o . '/' . hash('sha256', 'putbus3d' . $c) . '.json';
+  if (!is_dir($daten)) { $aus(503, ['fehler' => 'nicht eingerichtet']); return; } if (!is_dir($o) && !@mkdir($o, 0755)) { $aus(500, ['fehler' => 'kein Schreibrecht']); return; } if (!is_file("$o/index.html")) @file_put_contents("$o/index.html", '');
+  /* Bremse gegen Ausprobieren und Vollschreiben */
+  $t = @fopen("$o/takt", 'c+'); if ($t && flock($t, LOCK_EX)) { [$m, $n] = array_pad(array_map('intval', explode(' ', (string)stream_get_contents($t))), 2, 0); $j = intdiv(time(), 60); $n = $m === $j ? $n + 1 : 1; rewind($t); ftruncate($t, 0); fwrite($t, "$j $n"); flock($t, LOCK_UN); if ($n > 40) { $aus(429, ['fehler' => 'zu viele Anfragen']); return; } }
+  if ($_SERVER['REQUEST_METHOD'] !== 'POST') { $f = $gut ? $pfad($c) : ''; if (!$gut || !is_file($f)) { $aus(404, ['fehler' => 'unbekannt']); return; } echo (string)file_get_contents($f); return; }
+  $r = (string)file_get_contents('php://input', false, null, 0, 90001); $d = strlen($r) > 90000 ? null : json_decode($r, true, 12); if (!is_array($d) || !is_array($d['P'] ?? null) || !is_array($d['auf'] ?? null)) { $aus(400, ['fehler' => 'ungültig']); return; }
+  $d = array_intersect_key($d, array_flip(['v', 'P', 'auf', 'pos', 'zeit', 'rad', 'bild', 'wann'])); if (!is_string($d['bild'] ?? null) || !preg_match('~^data:image/jpeg;base64,[A-Za-z0-9+/=]+$~', $d['bild'])) $d['bild'] = null;
+  if (!$gut || !is_file($pfad($c))) { $alle = glob("$o/*.json") ?: []; if (count($alle) >= 400) { usort($alle, fn($a, $b) => filemtime($a) <=> filemtime($b)); foreach (array_slice($alle, 0, count($alle) - 399) as $x) @unlink($x); } $z = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; do { $c = ''; for ($i = 0; $i < 12; $i++) $c .= $z[random_int(0, 31)]; } while (is_file($pfad($c))); }
+  if (file_put_contents($pfad($c), json_encode($d, JSON_UNESCAPED_UNICODE), LOCK_EX) === false) { $aus(500, ['fehler' => 'kein Platz']); return; } $aus(200, ['code' => implode('-', str_split($c, 4))]); }
 /* Wird vom Spiel beim Start aufgerufen: ohne Anmeldung, aber nur von der fest eingestellten Abholstelle und höchstens einmal je Minute */
 function selbst(): void { global $daten; header('Content-Type: application/json'); $k = konfig(); $aus = ['neu' => false, 'version' => fassung()];
   if (empty($k['passwort']) || ($k['auto'] ?? true) === false) { echo json_encode($aus + ['aus' => true]); return; }

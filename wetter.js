@@ -1,13 +1,16 @@
 /* Wetter, Wolkenschatten und zweistufige Sonnenschatten: wird vor dem Anlegen der Materialien in die Standardbeleuchtung eingesetzt */
+export const NASS={value:0};
 export function wetter(T,WE,Q){const S=T.ShaderChunk;
+const UL=T.ShaderLib;for(const k of['lambert','phong','standard','physical'])UL[k].uniforms.nass={value:0};const kl=T.UniformsUtils.clone;T.UniformsUtils.clone=u=>{const r=kl(u);if(r.nass)r.nass=NASS;return r};
 S.lights_pars_begin+=`
+uniform float nass;
 float wH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float wN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wH(i),wH(i+vec2(1,0)),f.x),mix(wH(i+vec2(0,1)),wH(i+vec2(1,1)),f.x),f.y);}`;
 const W='vec3 wPw=cameraPosition+(vec4(-vViewPosition,0.)*viewMatrix).xyz;';
 const wet=`${W}
 #ifndef OHNE_WETTER
 {vec3 Nw=inverseTransformDirection(normal,viewMatrix);float wn=wN(wPw.xz*2.3+wPw.y);
-${WE===1?'float up=smoothstep(.1,.8,Nw.y);diffuseColor.rgb*=mix(.86,.58,up);roughnessFactor=mix(roughnessFactor*.85,.24,up*.8);':
+${WE===0?'float up=smoothstep(.1,.8,Nw.y)*nass;diffuseColor.rgb*=mix(1.,mix(.88,.62,up),nass);roughnessFactor=mix(roughnessFactor,.24,up*.8);':
 WE===2?'float sn=smoothstep(.42,.72,Nw.y+(wn-.5)*.3);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),sn*.96);roughnessFactor=mix(roughnessFactor,.88,sn);':
 WE===3?'float fr=smoothstep(.2,.9,Nw.y)*.55*smoothstep(.25,.7,wn);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.77,.82),fr);':''}}
 #endif

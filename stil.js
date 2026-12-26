@@ -25,8 +25,8 @@ vec3 A=texture2D(map,vMapUv).rgb;float gg=A.g-.5*(A.r+A.b),lu=dot(A,vec3(.33));c
 #endif
 #if WETTER==2
 col=mix(col,vec3(.82,.87,.95),strasse>.5?mix(.5,.95,smoothstep(.0,.12,abs(fract(cuS(P))-.5)-.2)):.96);
-#elif WETTER==1
-col*=mix(.8,.62,fest);
+#elif WETTER==0
+col*=mix(1.,mix(.84,.62,fest),nass);
 #elif WETTER==3
 col=mix(col,vec3(.72,.79,.86),.42*(1.-fest*.7));
 #endif
@@ -50,10 +50,10 @@ export function flachbaum(T,art,v,stil,JZ,schnee){const kahl=JZ===0&&art<3,P=[],
  else{const b=art===2?.82:1;for(const[x,y,z,r]of v?[[0,6.9,0,2.75],[1.35,6.1,.8,1.8],[-1.3,6.3,-.9,1.85],[.2,9.4,.2,2.05],[-.5,8.2,1.4,1.6]]:[[0,7.3,0,2.7],[-1.4,6.2,.7,1.8],[1.2,6.4,-1.1,1.75],[-.1,9.6,-.2,1.95]]){const g=new T.IcosahedronGeometry(1,1),q=g.attributes.position;for(let i=0;i<q.count;i++){const X=q.getX(i),Y=q.getY(i),Z=q.getZ(i),f=1+.1*Math.sin(X*5+x*3)*Math.cos(Z*6+Y*4+y);q.setXYZ(i,X*f,Y*f,Z*f)}dazu(g,M(x*b,y,z*b,r*b,r*.92,r*b),laub,p2,n2,c2,1)}}
  return[G(P,N,C),G(p2,n2,c2)]}
 /* Himmel ohne Foto, dazu einfache Wolken */
-export function himmel(T,stil,LI,truebe,nebel,B0){const oben=new T.Color(truebe?[0x93a3b0,0x6d7590,0x070b14][LI]:[0x3d9bf0,0x5b6bb0,0x081226][LI]).multiplyScalar(1/B0),m=new T.MeshBasicMaterial({side:T.DoubleSide,fog:false,depthWrite:false});m.onBeforeCompile=s=>{s.uniforms.nb={value:new T.Color(nebel).multiplyScalar(1/B0)};s.uniforms.ob={value:oben};s.vertexShader='varying float vH;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvH=position.y;');s.fragmentShader='varying float vH;uniform vec3 nb,ob;\n'+s.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=mix(nb,ob,smoothstep(.0,.62,vH));')};
+export function himmel(T,stil,LI,truebe,nebel,B0){const oben=new T.Color(truebe?[0x93a3b0,0x6d7590,0x070b14][LI]:[0x3d9bf0,0x5b6bb0,0x081226][LI]).multiplyScalar(1/B0),m=new T.MeshBasicMaterial({side:T.DoubleSide,fog:false,depthWrite:false});const teilF={oben,unten:new T.Color(nebel).multiplyScalar(1/B0),wolke:null};m.onBeforeCompile=s=>{s.uniforms.nb={value:teilF.unten};s.uniforms.ob={value:oben};s.vertexShader='varying float vH;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvH=position.y;');s.fragmentShader='varying float vH;uniform vec3 nb,ob;\n'+s.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=mix(nb,ob,smoothstep(.0,.62,vH));')};
  const g=new T.Group();if(!truebe){const wm=new T.MeshBasicMaterial({vertexColors:true,fog:false,depthWrite:true,color:new T.Color([0xffffff,0xffc9a0,0x1b2740][LI]).multiplyScalar(1/B0)}),P=[],C=[];for(let i=0;i<15;i++){const a=i*2.399+.4,e=.16+(i*37%11)/11*.42,r=.9,cx=Math.cos(a)*Math.cos(e)*r,cy=Math.sin(e)*r,cz=Math.sin(a)*Math.cos(e)*r,s=.045+(i*53%7)/7*.05;for(let k=0;k<5;k++){const o=(k-2)*s*.95,h=[.5,.85,1,.75,.45][k]*s,b=stil===2?new T.BoxGeometry(s*1.15,h,s):new T.IcosahedronGeometry(h*.95,1),q=(b.index?b.toNonIndexed():b).attributes.position;for(let j=0;j<q.count;j++){const x=q.getX(j)+o,y=(stil===2?q.getY(j)+h/2:Math.max(q.getY(j),-h*.22))*(stil===2?1:.8),z=q.getZ(j);P.push(cx-Math.sin(a)*x+Math.cos(a)*z,cy+y,cz+Math.cos(a)*x+Math.sin(a)*z);const l=.86+.14*Math.min(1,Math.max(0,y/s+.25));C.push(l*.985,l*.99,l)}}}
- const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('color',new T.Float32BufferAttribute(C,3));const w=new T.Mesh(G,wm);w.frustumCulled=false;w.renderOrder=-8;w.material.side=T.DoubleSide;g.add(w)}
- return[m,g]}
+ const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('color',new T.Float32BufferAttribute(C,3));teilF.wolke=wm.color;const w=new T.Mesh(G,wm);w.frustumCulled=false;w.renderOrder=-8;w.material.side=T.DoubleSide;g.add(w)}
+ return[m,g,teilF]}
 /* Klötzchenfigur: abgerundete Quader an denselben Gelenken, dadurch bleiben Treten, Gehen und Lenken erhalten */
 export function klotzfigur(T,K,o,fest){const V=(x,y,z)=>new T.Vector3(x,y,z),st=k=>new T.MeshStandardMaterial({color:k,roughness:.8}),haut=st(o.haut||0xe8b38f),ja=st(!o.helm?o.jacke||0x2f6fb0:o.kalt?0x2468b8:o.warm?0xf0b429:0xcf4436),ho=st(o.hose||0x33363d),sc=st(0x24262a),sohle=st(0xeceae4),haar=st(o.haar||0x3a2a1e),hand=o.kalt?sc:haut;
  const q=(b,m,p,s,r=.03,w)=>{const g=new RoundedBoxGeometry(s[0],s[1],s[2],3,Math.min(r,Math.min(...s)*.45));if(w)g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,1,0),w.clone().normalize()));g.translate(p.x,p.y,p.z);const n=new T.Mesh(g,m);n.castShadow=n.receiveShadow=true;n.frustumCulled=false;return fest(b,n)},
