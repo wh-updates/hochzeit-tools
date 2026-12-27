@@ -39,7 +39,8 @@ const hz=R.hoehe?R.hoehe(rx,ry):0;cam.position.y+=hz;
 if(l>.08&&!sitz&&Math.sin(rh)<-.5&&Math.abs(rx)<(da.k==='treppe'?1.6:.8)&&ry<-R.b+.42){tuerRaus();return{x:rx,y:ry,h:rh,v:0,z:Z}}
 if(R.oben&&hz>R.oben.h-.05&&Math.abs(rx-R.oben.x)<.6&&ry>R.b-.5&&Math.sin(rh)>.3&&l>.08)wechsle('wohnung');
 return{x:rx,y:ry,h:rh,v:rv,z:Z+hz}}
-function tuerRaus(){if(da.k==='wohnung'){wechsle('treppe',true);return}raus()}
+function tuerRaus(){if(o.tuerSzene?.(da.R,tuerGeht))return;tuerGeht()}
+function tuerGeht(){if(!da)return;if(da.k==='wohnung'){wechsle('treppe',true);return}raus()}
 function wechsle(k,oben){const R=RA[k],n=netz(T),h=R.bau(n,k);sc.remove(da.m);da.m.geometry.dispose();for(const f of da.f)sc.remove(f.g);for(const b of da.bilder){sc.remove(b);b.material.map.dispose()}const m=new T.Mesh(back(n.bau()),hellM);m.frustumCulled=false;sc.add(m);da={k,art:k,R,m,h,pkt:[],f:[],bilder:[]};if(oben){rx=R.oben.x;ry=R.b-1;rh=-Math.PI/2}else{rx=R.start?.x??0;ry=R.start?.y??-R.b+1;rh=Math.PI/2}platz();rv=0;if(k==='wohnung'){bilder();o.drin(k)}else o.sicht(rh);ton([[520,0,.1,.06]])}
 function aktion(){if(!da)return null;if(traegt&&da.k==='wohnung')return{t:'Hier abstellen',f:abstellen};let b=null,bd=1e9;for(const p of da.R.pkt(da.k)){const d=Math.hypot(p.x-rx,p.y-ry);if(d<p.r&&d<bd){bd=d;b=p}}return b&&{t:b.t,f:b.f}}
 return{hinein,raus,tick,aktion,da:()=>da,Z,neu:neu_,setz:(x,y,h)=>{rx=x;ry=y;if(h!==undefined)rh=h}}}
