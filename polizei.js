@@ -1,3 +1,4 @@
+import {autoG} from './autos.js';
 /* Polizei: Streife, Verfolgung auf dem Straßennetz, Beamte zu Fuß. Wagen kommen nicht über Parkwege, so entkommt man über Schleichwege */
 import {netz} from './stadt.js';
 import {baueMensch} from './mensch.js';
@@ -5,7 +6,7 @@ export function bauePolizei(X,{ME,VERK,toast,zahle,gefasst}){
 const {T,sc,D,H,zelle,Q,LI,WE,S,JZ}=X,V=(x,y,z)=>new T.Vector3(x,y,z),{kn}=VERK,win=a=>Math.atan2(Math.sin(a),Math.cos(a)),RT=(a,b)=>a+(b-a)*Math.random();
 const kl=(a,b,x)=>Math.max(a,Math.min(b,x));
 /* ---------- Modell ---------- */
-const TK=S.typen[3];let wagen=null,leute=null;
+const TK=autoG(T,3,1);let wagen=null,leute=null;
 const tafel=(t,b,h,hg,vg,px)=>{const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');if(hg){g.fillStyle=hg;g.fillRect(0,0,256,64)}g.fillStyle=vg;g.font=`800 ${px}px Arial,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(t,128,35);const x=new T.CanvasTexture(c);x.colorSpace=T.SRGBColorSpace;return new T.Mesh(new T.PlaneGeometry(b,h),new T.MeshBasicMaterial({map:x,transparent:!hg,color:0xe4e8ee}))};
 /* Folierung: liegt als Band genau auf der Karosserie */
 let folG=null;

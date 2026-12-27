@@ -1,4 +1,5 @@
 import{ORT,PFAD,FERTIG,ortName,reise}from'./ortk.js';import{lenkwert}from'./lenk.js';import*as KLANG from'./klang.js';import{baueExtra}from'./extra.js';import{baueKulisse}from'./kulisse.js';import{baueRoland}from'./roland.js';import * as T from 'three';
+import {setzeModelle} from './autos.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {wetter,sonne,NASS} from './wetter.js';
 import {baueTag} from './tag.js';
@@ -106,7 +107,7 @@ const scheibe=new T.Mesh(new T.CircleGeometry(q.weit*.012,24),new T.MeshBasicMat
 /* ---------- Daten ---------- */
 await fort('Karten werden geladen …');
 const holJson=async n=>{const r=await fetch('./'+n);if(!r.ok)throw Error(n+' '+r.status);return r.json()};
-const [D,RA,ME,HL,FR,FEIN]=await Promise.all([holJson(PFAD+'stadt.json'),holJson(PFAD+'raster.json'),holJson('mensch.json'),holJson('himmelslicht.json'),holJson('frau.json'),Q>0?holJson(PFAD+'feinhoehe.json'):null]);
+const [D,RA,ME,,HL,FR,FEIN]=await Promise.all([holJson(PFAD+'stadt.json'),holJson(PFAD+'raster.json'),holJson('mensch.json'),holJson('autos.json').then(setzeModelle),holJson('himmelslicht.json'),holJson('frau.json'),Q>0?holJson(PFAD+'feinhoehe.json'):null]);
 const rolle=(e,u)=>{const w=e.width,s=Math.round(u*w),d=new e.data.constructor(e.data.length);for(let y=0;y<e.height;y++)for(let x=0;x<w;x++)for(let c=0;c<4;c++)d[(y*w+((x+s)%w+w)%w)*4+c]=e.data[(y*w+x)*4+c];return d};
 const ed=new RGBELoader().parse(Uint8Array.from(atob(HL[['tag','abend','nacht'][LI]]),c=>c.charCodeAt(0)).buffer),envT=new T.DataTexture(rolle(ed,su-bk),ed.width,ed.height,T.RGBAFormat,ed.type);envT.minFilter=envT.magFilter=T.LinearFilter;envT.flipY=true;envT.needsUpdate=true;
 if(!NOT){envT.mapping=T.EquirectangularReflectionMapping;const pm=new T.PMREMGenerator(ren);sc.environment=pm.fromEquirectangular(envT).texture;pm.dispose()}envT.dispose();

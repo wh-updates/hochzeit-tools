@@ -96,3 +96,25 @@ const haut=F.haut,quer=x=>{const q=[];for(let i=0;i<9;i++)q.push(haut(x,i/8*1.57
 const r=d.r??.34,rx=d.rx??[-1.35,1.35],out={kar:kar.bau(),rest:rest.bau(),st:st.bau(),br:br.bau(),bl:bl.map(q=>q.bau()),quer,haut,rad:{x:[rx[1],rx[0]],y:r,z:d.w-.13,s:r/.315},laenge:F.xe-F.xa,kz:{v:[vx+.04,vy],h:[F.xa-.001,hy-.14]},o:F.o,farbe:d.farbe};
 cache.set(key,out);return out}
 export function mitRaedern(T,n,rG,rad){const e=new T.Vector3(),q=new T.Quaternion();for(const x of rad.x)for(const s of[1,-1]){q.setFromAxisAngle(e.set(0,1,0),s>0?0:Math.PI);n.geo(rG,new T.Matrix4().compose(new T.Vector3(x,rad.y,s*rad.z),q,new T.Vector3(rad.s,rad.s,rad.s)),0xffffff)}return n}
+
+/* ---------- 34 zivile Modelle von grab3d.com (CC0 1.0), umgewandelt nach autos.json ---------- */
+let MD=null;const mc=new Map();
+export function setzeModelle(d){MD=d}
+const b64=(s,K)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new K(u.buffer)};
+export const modellNr=n=>MD.findIndex(m=>m.name===n);
+/* parken duerfen nur Wagen, die in eine Parkluecke passen */
+const PARK_NEIN=/race-car|dune-buggy/;
+export function parkbar(){return MD.map((m,i)=>i).filter(i=>MD[i].laenge<5.05&&!PARK_NEIN.test(MD[i].name))}
+/* gemischte Reihenfolge, je Startwert anders */
+export function mische(l,s){const a=l.slice();let z=(s>>>0)||1;for(let i=a.length-1;i>0;i--){z=(Math.imul(z,1664525)+1013904223)>>>0;const j=(z>>>8)%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+export const anzahl=()=>MD.length;
+export function modell(T,i,fein=1){const L=fein>=1?0:fein===0?1:2,key=i+'/'+L;if(mc.has(key))return mc.get(key);const m=MD[i],d=m.lods[L];
+const v=b64(d.v,Int16Array),no=b64(d.n,Int8Array),ix=b64(d.i,Uint16Array),gr=b64(d.g,Uint8Array),ci=b64(d.c,Uint8Array);
+const teile=[0,1,2,3,4,5].map(()=>({p:[],n:[],c:[]})),fest={0:[255,255,255],2:[204,213,216],3:[65,2,2],4:[82,26,2],5:[82,26,2]};
+for(let t=0;t<gr.length;t++){const g=gr[t],q=teile[g],f=fest[g]||m.pal.slice(ci[t]*3,ci[t]*3+3);for(let e=0;e<3;e++){const a=ix[t*3+e]*3;q.p.push(v[a]/1000,v[a+1]/1000,v[a+2]/1000);q.n.push(no[a],no[a+1],no[a+2]);q.c.push(f[0],f[1],f[2])}}
+/* fehlen Scheinwerfer oder Ruecklichter, kommen kleine Leuchten dazu */
+const kiste=(q,x,y,z,f)=>{const b=new T.BoxGeometry(.04,.08,.2).toNonIndexed(),P=b.attributes.position,N=b.attributes.normal;for(let k=0;k<P.count;k++){q.p.push(P.getX(k)+x,P.getY(k)+y,P.getZ(k)+z);q.n.push(N.getX(k)*127,N.getY(k)*127,N.getZ(k)*127);q.c.push(...f)}};
+for(const s of[-1,1]){const z=s*m.breite*.3;if(teile[2].p.length<60)kiste(teile[2],m.kz.v[0]-.04,.68,z,fest[2]);if(teile[3].p.length<60)kiste(teile[3],m.kz.h[0]+.04,.78,z,fest[3]);if(teile[s<0?4:5].p.length<30)kiste(teile[s<0?4:5],m.kz.h[0]+.04,.68,z,fest[4])}
+const geo=q=>{const g=new T.BufferGeometry(),n=q.p.length/3;g.setAttribute('position',new T.Float32BufferAttribute(q.p,3));g.setAttribute('normal',new T.BufferAttribute(Int8Array.from(q.n),3,true));g.setAttribute('color',new T.BufferAttribute(Uint8Array.from(q.c),3,true));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(n*2),2));g.computeBoundingSphere();return g};
+const out={kar:geo(teile[0]),rest:geo(teile[1]),st:geo(teile[2]),br:geo(teile[3]),bl:[geo(teile[4]),geo(teile[5])],rad:m.rad,laenge:m.laenge,kz:m.kz,farbe:m.farbe,name:m.name,offen:/convertible|dune-buggy/.test(m.name)};
+mc.set(key,out);return out}
