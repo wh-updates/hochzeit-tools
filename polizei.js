@@ -59,14 +59,34 @@ const hud=document.getElementById('hud'),el=document.createElement('div');el.id=
 let ac=null,ho=null;function horn(d,now){try{if(d>140||!st||kon||!navigator.userActivation?.hasBeenActive&&navigator.userActivation){if(ho)ho.g.gain.setTargetAtTime(0,ac.currentTime,.1);return}if(!ho){ac=new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),p=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';p.type='square';f.type='lowpass';f.frequency.value=1500;g.gain.value=0;o.connect(f);p.connect(f);f.connect(g).connect(ac.destination);o.start();p.start();ho={o,p,g}}if(document.hidden){ho.g.gain.value=0;return}const t=now%1500<750?435:580;ho.o.frequency.setTargetAtTime(t,ac.currentTime,.008);ho.p.frequency.setTargetAtTime(t*1.005,ac.currentTime,.008);ho.g.gain.setTargetAtTime(.045/(1+(d/22)**2),ac.currentTime,.12)}catch{}}
 document.addEventListener('visibilitychange',()=>{try{if(ho&&document.hidden)ho.g.gain.value=0}catch{}});
 /* ---------- Verstöße, die nur eine Streife sieht ---------- */
-function beobachten(o,dt){const{px,py,hd,v,fuss}=o;if(AUS||fuss||st||!gesehen||gnade>0){leicht=Math.max(0,leicht-dt*.5);return}const g=zelle(px,py)&7;let k=null;if(g===5&&v>4.4)k='gehweg';else if(v>(o.pb?16:9.2))k='rasen';else if(g===3&&v>3){let b=null,bd=16;for(const e of VERK.kanten){if(!e.haupt)continue;const A=kn[e.a],B=kn[e.b],l=e.l,cx=(B.x-A.x)/l,cy=(B.y-A.y)/l,t=(px-A.x)*cx+(py-A.y)*cy;if(t<0||t>l)continue;const q=(px-A.x)*cy-(py-A.y)*cx;if(q*q<bd){bd=q*q;const r=Math.cos(hd)*cx+Math.sin(hd)*cy;b=Math.abs(r)>.8?q*Math.sign(r):0}}if(b!==null&&b<-1.1)k='links'}
+function beobachten(o,dt){const{px,py,hd,v,fuss}=o;if(AUS||fuss||st||!gesehen||gnade>0){leicht=Math.max(0,leicht-dt*.5);return}const g=zelle(px,py)&7;let k=null;if(g===5&&v>4.4)k='gehweg';else if(v>(o.kfz?(tempo(px,py)+10)/3.6:o.pb?16:9.2))k='rasen';else if(g===3&&v>3){let b=null,bd=16;for(const e of VERK.kanten){if(!e.haupt)continue;const A=kn[e.a],B=kn[e.b],l=e.l,cx=(B.x-A.x)/l,cy=(B.y-A.y)/l,t=(px-A.x)*cx+(py-A.y)*cy;if(t<0||t>l)continue;const q=(px-A.x)*cy-(py-A.y)*cx;if(q*q<bd){bd=q*q;const r=Math.cos(hd)*cx+Math.sin(hd)*cy;b=Math.abs(r)>.8?q*Math.sign(r):0}}if(b!==null&&b<-1.1)k='links'}
 if(!k){leicht=Math.max(0,leicht-dt*.6);return}const a=leicht;leicht+=dt;if(a<.8&&leicht>=.8){toast('Streife sieht dich: '+VERST[k][1],2600)}if(leicht>4.2){leicht=0;auff=Math.max(auff,.5);letzte[k]=-1e9;melde(k)}}
+/* ---------- Laserkontrolle am Straßenrand ---------- */
+const TL=D.TL||[],tempo=(x,y)=>{let b=81,v=50;for(const[ax,ay,bx,by,l]of TL){const dx=bx-ax,dy=by-ay,t=kl(0,1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)),q=(x-ax-dx*t)**2+(y-ay-dy*t)**2;if(q<b){b=q;v=l}}return v};
+let lz=null,lzT=RT(40,90),pistole=null;
+function lzAus(){if(!lz)return;lz=null;lzT=RT(90,180);if(pistole)pistole.visible=false;leute[1].g.visible=false}
+function lzWeg(){if(!lz)return;lz.w.aus=true;lz.w.g.visible=false;lz.w.halt=false;lzAus()}
+function lzHin(px,py,hd){bauen();const w=wagen[0];if(!w.aus||leute[1].an)return false;const c=Math.cos(hd),s=Math.sin(hd);
+for(let t=0;t<500;t++){const i=Math.random()*N|0,k=kn[i];const d=Math.hypot(k.x-px,k.y-py);if(d<90||d>190||((k.x-px)*c+(k.y-py)*s)/d<.8)continue;
+for(const[j,e]of k.n){if(!e.haupt||e.l<9)continue;let dx=(kn[j].x-k.x)/e.l,dy=(kn[j].y-k.y)/e.l,von=i,zu=j;if(dx*c+dy*s<0){dx=-dx;dy=-dy;von=j;zu=i}if(dx*c+dy*s<.75)continue;
+const mx=(k.x+kn[j].x)/2,my=(k.y+kn[j].y)/2,r=e.w/2,wx=mx+dy*(r+.9),wy=my-dx*(r+.9),bx=mx-dx*3.6+dy*(r+.45),by=my-dy*3.6-dx*(r+.45);
+if(![[0,0],[2,0],[-2,0]].every(([a])=>geht(wx+dx*a,wy+dy*a))||!geht(bx,by))continue;
+Object.assign(w,{von,zu,x:wx,y:wy,h:Math.atan2(dy,dx),v:0,aus:false,halt:true,besatz:true,sieht:false,z:undefined,ende:false,st:0,r:{},off:r+.9});
+w.g.position.set(wx,H(wx,wy),-wy);w.g.rotation.set(0,w.h,0);
+const b=leute[1];b.x=bx;b.y=by;b.h=Math.atan2(-dy,-dx);b.v=0;b.ph=0;lz={w,b,t:0};
+if(!pistole){pistole=new T.Group();const m=new T.MeshStandardMaterial({color:0x16181b,roughness:.5});const k1=new T.Mesh(new T.BoxGeometry(.2,.09,.08),m),k2=new T.Mesh(new T.BoxGeometry(.045,.11,.05),m),l=new T.Mesh(new T.CircleGeometry(.025,10),new T.MeshBasicMaterial({color:0xff3b30}));k2.position.set(-.04,-.08,0);l.position.x=.102;l.rotation.y=Math.PI/2;pistole.add(k1,k2,l);pistole.position.set(.3,1.64,.13);b.g.add(pistole)}pistole.visible=true;return true}}return false}
+function lasern(o){const{px,py,hd,v,dt,kfz}=o;if(AUS||st||kon){if(lz)lzAus();return}
+if(!lz){if(!kfz||v<3)return;lzT-=dt;if(lzT<0&&!lzHin(px,py,hd))lzT=4;return}
+const{b,w}=lz;lz.t+=dt;const d=Math.hypot(b.x-px,b.y-py);if(d>230||lz.t>150&&d>60){lzWeg();return}
+b.g.visible=true;zeig(b,dt,true);
+if(kfz&&gnade<=0&&d<55&&d>6&&(b.x-px)*Math.cos(hd)+(b.y-py)*Math.sin(hd)>d*.8&&frei(b.x,b.y,px,py,60)){const km=Math.round(v*3.6),lim=tempo(px,py);if(km>lim+7){toast(`Gelasert: ${km} statt ${lim} km/h! Die Polizei folgt dir`,4500);w.halt=false;w.sieht=true;zx=px;zy=py;fang=0;suchT=0;lzAus();fahndung(1);feld(knoten(px,py))}}}
 /* ---------- Ablauf ---------- */
 function anhalten(){let w=wagen.find(w=>!w.aus),b=leute.find(b=>b.an);kon={t:0,w,b,st,da:false};if(!b){b=kon.b=leute[0];raus(w,b)}fang=0;}
 function ruhe(){auff=0;st=0;weg=0;fang=0;feldZ=-1;for(const b of leute||[])if(b.an)b.zur=true;for(const w of wagen||[])w.r={};streife=RT(45,90)}
 function tick(o){const{px,py,hd,v,dt,now,over,fuss,sturz,cam}=o;stoss=null;gnade=Math.max(0,gnade-dt);if(!st)auff=Math.max(0,auff-dt*.012);
 if(over){for(const w of wagen||[])w.g.visible=false;for(const b of leute||[])b.g.visible=false;el.hidden=true;horn(1e9,now);return null}
-if(!st&&!kon){streife-=dt;if(streife<0){bauen();const w=wagen[0];if(w.aus){streife=hinstellen(w,px,py,cam,95,190)?RT(70,110):4;w.r={}}else if(Math.hypot(w.x-px,w.y-py)>90&&!w.sieht){w.aus=true;w.g.visible=false;streife=RT(35,70)}else streife=8}}
+lasern(o);
+if(!st&&!kon&&!lz){streife-=dt;if(streife<0){bauen();const w=wagen[0];if(w.aus){streife=hinstellen(w,px,py,cam,95,190)?RT(70,110):4;w.r={}}else if(Math.hypot(w.x-px,w.y-py)>90&&!w.sieht){w.aus=true;w.g.visible=false;streife=RT(35,70)}else streife=8}}
 if(st)bauen();if(!wagen){el.hidden=true;return null}
 /* Sicht fünfmal je Sekunde */
 tS-=dt;if(tS<0){tS=.2;gesehen=false;for(const w of wagen){w.sieht=!w.aus&&w.besatz!==false&&frei(w.x,w.y,px,py,X.dunkel>.5?55:78);if(w.sieht&&!st){const r=Math.cos(Math.atan2(py-w.y,px-w.x)-w.h);if(r<-.2&&Math.hypot(px-w.x,py-w.y)>14)w.sieht=false}gesehen=gesehen||w.sieht}for(const b of leute)if(b.an&&!b.zur&&frei(b.x,b.y,px,py,45))gesehen=true}
@@ -74,17 +94,17 @@ beobachten(o,dt);
 if(st&&!kon){if(gesehen){zx=px;zy=py;weg=0;suchT=0;feld(knoten(px,py))}else{weg+=dt;suchT-=dt;if(suchT<0){suchT=9;if(weg<1&&!zx){zx=px;zy=py}const a=Math.random()*6.28,r=weg<6?0:RT(30,95);if(weg<1&&fang===0&&!wagen.some(w=>!w.aus)){zx=px;zy=py}feld(knoten(zx+Math.cos(a)*r,zy+Math.sin(a)*r))}
 if(!wagen.some(w=>!w.aus&&Math.hypot(w.x-px,w.y-py)<170))weg-=dt*.4;{if(weg>(7+st*5)*DAU){toast('Abgehängt! Die Polizei hat dich verloren',3600);const n=st;ruhe();gnade=10;abge+=n;X.vorfall?.('flucht')}}}
 neuT-=dt;if(neuT<0){neuT=1.2;const soll=st>1?2:1;let n=wagen.filter(w=>!w.aus).length;for(const w of wagen)if(w.aus&&n<soll){if(feldZ<0)feld(knoten(px,py));if(hinstellen(w,px,py,cam,80,170)){n++}}}}
-for(const w of wagen){if(w.aus){w.g.visible=false;continue}w.g.visible=true;fahren(w,dt,now,o);if(!w.aus)licht(w,now)}
+for(const w of wagen){if(w.aus){w.g.visible=false;continue}w.g.visible=true;if(lz&&lz.w===w){licht(w,now);continue}fahren(w,dt,now,o);if(!w.aus)licht(w,now)}
 /* Beamte steigen aus, wenn der Wagen nicht weiterkommt */
 if(st&&!kon)for(const w of wagen){if(w.aus||w.halt)continue;const d=Math.hypot(px-w.x,py-w.y);w.fest=w.sieht&&d<38&&!bahn(w.x,w.y,px,py)&&(w.ende||dist[w.zu]<14||d<20)?(w.fest||0)+dt:0;if(w.fest>.9&&w.v<9){const b=leute.find(b=>!b.an);if(b){raus(w,b);w.fest=0}}}
 let nah=1e9;for(const w of wagen)if(!w.aus)nah=Math.min(nah,Math.hypot(px-w.x,py-w.y));horn(nah,now);
 for(const b of leute){if(!b.an){b.g.visible=false;continue}b.t+=dt;const w=b.w;if(kon&&kon.b===b){if(!kon.seite)kon.seite=Math.sin(Math.atan2(b.y-py,b.x-px)-hd)>0?1:-1;const a=hd+kon.seite*(Math.PI/2+.25),d=laufen(b,dt,px+Math.cos(a)*1.5,py+Math.sin(a)*1.5,3.4,.2);if(Math.hypot(b.x-px,b.y-py)<2&&b.v<1||kon.t>9){b.h+=win(Math.atan2(py-b.y,px-b.x)-b.h)*Math.min(1,dt*9);kon.da=true}zeig(b,dt,kon.da&&kon.t2>.2&&kon.t2<1.5);continue}
 if(!b.zur){const d=laufen(b,dt,gesehen?px:zx,gesehen?py:zy,WE===2?4.4:5.3,1.1);if(!st||b.t>15||d>42||!gesehen&&d<2.5)b.zur=true}else{const d=laufen(b,dt,w.x-Math.sin(w.h)*1.3,w.y+Math.cos(w.h)*1.3,3.2,.2);if(d<.9||w.aus||b.t>34){b.an=false;b.g.visible=false;w.halt=leute.some(q=>q.an&&q.w===w);continue}}
-nah=Math.min(nah,Math.hypot(b.x-px,b.y-py)*2.6);zeig(b,dt,false)}
+nah=Math.min(nah,Math.hypot(b.x-px,b.y-py)*2.6);zeig(b,dt,false)}if(lz){lz.b.g.visible=true;zeig(lz.b,0,true)}
 /* Zugriff */
 if(st&&!kon){const r=gesehen&&nah<8.5?(Math.abs(v)<1.6?.6:.09+.03*st)*STU:-.3;fang=kl(0,1,fang+r*dt);if(fang>=1&&!sturz&&wagen.some(w=>!w.aus))anhalten()}
 if(kon){kon.t+=dt;if(kon.da){kon.t2=(kon.t2||0)+dt;if(kon.t2>1.7&&!kon.gez){kon.gez=true;gefasst?.();const b=zahle(40*kon.st);toast(b?`Angehalten: ${b} € Verwarnungsgeld`:'Angehalten: Diesmal bleibt es bei einer Verwarnung',4200)}if(kon.t2>3){kon.b.zur=true;kon.b.t=0;kon=null;ruhe();gnade=22}}else kon.t2=0}
 el.hidden=!st&&!kon;if(!el.hidden){const n=kon?kon.st:st;sterne.forEach((s,i)=>s.classList.toggle('an',i<n));const t=kon?'Angehalten':gesehen?(nah<8.5?'Gleich haben sie dich':'Sie sehen dich'):`Außer Sicht · ${Math.max(0,Math.ceil((7+st*5)*DAU-weg))} s`;if(txt.textContent!==t)txt.textContent=t;el.classList.toggle('weg',!gesehen&&!kon);bal.style.width=(kon?100:gesehen||fang>0?fang*100:Math.min(100,weg/(7+st*5)/DAU*100))+'%'}
 return stoss}
 let abge=0;
-return{bauen,tick,melde,fahndung,haelt:()=>!!kon,stand:()=>({st,auff,fang,weg,gesehen,kon:!!kon,gnade,abge,wagen:(wagen||[]).filter(w=>!w.aus).map(w=>[w.x,w.y,w.v,w.sieht,!!w.halt]),leute:(leute||[]).filter(b=>b.an).map(b=>[b.x,b.y,b.v,b.zur])}),punkte:()=>[...(wagen||[]).filter(w=>!w.aus),...(leute||[]).filter(b=>b.an)],aktiv:()=>st>0,abgehaengt:()=>abge,ruhe:()=>{kon=null;ruhe();for(const w of wagen||[]){w.aus=true;w.g.visible=false;w.halt=false}for(const b of leute||[]){b.an=false;b.g.visible=false}},gnade:s=>gnade=s,stufe:n=>{AUS=!n;STU=[1,.6,1,1.45][n];DAU=[1,.7,1,1.4][n]},jetztStreife:()=>streife=-1}}
+return{bauen,tick,melde,fahndung,haelt:()=>!!kon,stand:()=>({lz:lz&&[lz.b.x,lz.b.y,lz.w.h],tempo,lzJetzt:()=>lzT=0,st,auff,fang,weg,gesehen,kon:!!kon,gnade,abge,wagen:(wagen||[]).filter(w=>!w.aus).map(w=>[w.x,w.y,w.v,w.sieht,!!w.halt]),leute:(leute||[]).filter(b=>b.an).map(b=>[b.x,b.y,b.v,b.zur])}),punkte:()=>[...(wagen||[]).filter(w=>!w.aus),...(leute||[]).filter(b=>b.an)],aktiv:()=>st>0,abgehaengt:()=>abge,ruhe:()=>{kon=null;lzWeg();ruhe();for(const w of wagen||[]){w.aus=true;w.g.visible=false;w.halt=false}for(const b of leute||[]){b.an=false;b.g.visible=false}},gnade:s=>gnade=s,stufe:n=>{AUS=!n;STU=[1,.6,1,1.45][n];DAU=[1,.7,1,1.4][n]},jetztStreife:()=>streife=-1}}
