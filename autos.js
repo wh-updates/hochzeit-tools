@@ -93,6 +93,6 @@ const hx=F.xa+.1,hy=F.o(hx)-.26;for(const[i,s]of[[0,-1],[1,1]]){const e=new T.Bo
 const vy=Math.min(.43,F.o(F.xe-.1)-.12),vx=F.vorn(vy,0),kz=(x,y,dx)=>{rest.geo(new T.BoxGeometry(.03,.12,.52),new T.Matrix4().makeTranslation(x,y,0),0xf4f4f0);rest.geo(new T.BoxGeometry(.032,.11,.05),new T.Matrix4().makeTranslation(x,y,-dx*.235),0x2146a8)};
 kz(vx+.02,vy,-1);kz(F.xa+.02,hy-.14,1);
 const haut=F.haut,quer=x=>{const q=[];for(let i=0;i<9;i++)q.push(haut(x,i/8*1.5708));q[6]=haut(x,.72);q[7]=haut(x,1.12);return q};
-const r=d.r??.34,rx=d.rx??[-1.35,1.35],out={kar:kar.bau(),rest:rest.bau(),st:st.bau(),br:br.bau(),bl:bl.map(q=>q.bau()),quer,rad:{x:[rx[1],rx[0]],y:r,z:d.w-.13,s:r/.315},laenge:F.xe-F.xa,kz:{v:[vx+.04,vy],h:[F.xa-.001,hy-.14]},o:F.o,farbe:d.farbe};
+const r=d.r??.34,rx=d.rx??[-1.35,1.35],out={kar:kar.bau(),rest:rest.bau(),st:st.bau(),br:br.bau(),bl:bl.map(q=>q.bau()),quer,haut,rad:{x:[rx[1],rx[0]],y:r,z:d.w-.13,s:r/.315},laenge:F.xe-F.xa,kz:{v:[vx+.04,vy],h:[F.xa-.001,hy-.14]},o:F.o,farbe:d.farbe};
 cache.set(key,out);return out}
 export function mitRaedern(T,n,rG,rad){const e=new T.Vector3(),q=new T.Quaternion();for(const x of rad.x)for(const s of[1,-1]){q.setFromAxisAngle(e.set(0,1,0),s>0?0:Math.PI);n.geo(rG,new T.Matrix4().compose(new T.Vector3(x,rad.y,s*rad.z),q,new T.Vector3(rad.s,rad.s,rad.s)),0xffffff)}return n}

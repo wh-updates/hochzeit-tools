@@ -1,4 +1,5 @@
 /* Fahren: Blinker, Rettungseinsatz (Platz machen), Waschanlage, Fähre nach Wittow */
+import {einsatzwagen} from './einsatz.js';
 import {netz} from './stadt.js';
 import {ORT,reise} from './ortk.js';
 export function baueFahren(X,o){
@@ -17,8 +18,7 @@ function vorweg(x,y,h,laenge){const l=[[x,y]];let rest=laenge;for(let n=0;n<60&&
  if(!b||bw>1.9)break;h=Math.atan2(b[1]-y,b[0]-x);rest-=Math.hypot(b[0]-x,b[1]-y);[x,y]=b;l.push([x,y])}return l}
 /* ---------- Feuerwehr und Rettung ---------- */
 const spurt=[];let einsatz=null,naechst=150+R()*240,ton=null;
-const wagenBild=feuer=>{const g=new T.Group(),f=feuer?0xc4221c:0xf2f1ec;g.add(new T.Mesh(form(b=>{b(-.5,1.3,0,3,1.55,1.9,f);b(1.55,1.05,0,1.1,1.2,1.9,f);b(1.62,1.35,0,1,.45,1.92,0x20303a);b(-.5,.95,0,3.02,.18,1.92,feuer?0xf4f2ea:0xc4221c);for(const x of[1.4,-1.3])for(const z of[-.9,.9])b(x,.38,z,.74,.74,.3,0x17181a);if(feuer){b(-.5,2.2,.35,3.1,.08,.08,0xc9cdd0);b(-.5,2.2,-.35,3.1,.08,.08,0xc9cdd0);for(let i=0;i<9;i++)b(-1.9+i*.35,2.2,0,.07,.06,.7,0xc9cdd0)}}),mat));
- const blau=[-.55,.55].map(z=>{const m=new T.Mesh(new T.BoxGeometry(.28,.2,.34),new T.MeshBasicMaterial({color:0x2a6bff}));m.position.set(1.55,1.77,z);g.add(m);return m});g.userData.blau=blau;sc.add(g);g.visible=false;return g},autos=[wagenBild(true),wagenBild(false)];
+const wagenBild=feuer=>{const g=einsatzwagen(T,feuer);sc.add(g);g.visible=false;return g},autos=[wagenBild(true),wagenBild(false)];
 function klang(an,d){try{if(!ton){if(!an)return;const a=new(window.AudioContext||window.webkitAudioContext)(),os=a.createOscillator(),g=a.createGain();os.type='square';g.gain.value=0;os.connect(g).connect(a.destination);os.start();ton={a,os,g}}ton.os.frequency.value=(performance.now()%1400<700)?435:580;ton.g.gain.value=an?Math.max(0,.05*(1-d/130)):0;if(an&&ton.a.state==='suspended')ton.a.resume()}catch{}}
 function starte(){const feuer=R()<.5,i=feuer?0:1,weg=spurt.slice(-70);if(weg.length<28)return false;einsatz={g:autos[i],feuer,weg:weg.map(p=>[p[0],p[1]]),s:0,x:weg[0][0],y:weg[0][1],h:0,warte:0,vorbei:false};o.toast(feuer?'Feuerwehr im Einsatz hinter dir':'Rettungswagen hinter dir',2600);return true}
 function fahre(dt,now,px,py,hd,v,kfz){const e=einsatz,g=e.g,abst=Math.hypot(e.x-px,e.y-py);let tempo=15;
