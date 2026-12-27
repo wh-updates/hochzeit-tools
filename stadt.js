@@ -101,6 +101,8 @@ if(gast&&br>2.4){const f=feld(laden,x,y),nS=8,wd=Math.min(br,4.4);for(let k=0;k<
 if(JZ)for(const o of[-1.5,1.5]){const qx=x+tx*o+c*2.3,qy=y+ty_*o+s*2.3;if((zelle(qx,qy)&16)||[3,4].includes(zelle(qx,qy)&7))continue;const h0=H(qx,qy);f.rohr([qx,h0,-qy],[qx,h0+.72,-qy],.03,0x333333).geo(new T.CylinderGeometry(.36,.36,.03,14),new T.Matrix4().makeTranslation(qx,h0+.73,-qy),0x8a6a48);for(const d of[-.62,.62]){const sx=qx+tx*d,sy=qy+ty_*d;f.box(sx,h0+.45,-sy,.4,.04,.4,0x6d5138,a).box(sx+tx*Math.sign(d)*.19,h0+.7,-(sy+ty_*Math.sign(d)*.19),.4,.45,.03,0x6d5138,a+Math.PI/2);for(const[p,r]of[[-.17,-.17],[.17,.17],[-.17,.17],[.17,-.17]])f.box(sx+p,h0+.22,-(sy+r),.03,.45,.03,0x3a3a3a)}}}});
 const schM=new T.Mesh(sch.bau(),new T.MeshStandardMaterial({map:schT,roughness:.6,emissiveMap:schT,emissive:0xffffff,emissiveIntensity:LI?.35:0}));sc.add(schM);X.leucht.push([schM.material,0,.55]);
 const nahWZ=wahrzeichen(X,netz,glas);for(let i=WI.length-1;i>=0;i--)if(nahWZ(WI[i][0],WI[i][1])||TANKE.innen(WI[i][0],WI[i][1]))WI.splice(i,1);
+/* gemalte Haustüren nie zur Fahrbahn oder in ein Nachbarhaus: dort wird ein Fenster daraus */
+for(const w of WI){if(w[4]!==1)continue;const c=Math.cos(w[3]),s=Math.sin(w[3]);if([.4,.9,1.3].some(v=>X.WAND.nass(w[0]+c*v,w[1]+s*v)||X.WAND.innen(w[0]+c*v,w[1]+s*v)))w[4]=0}
 /* Fenster als Instanzen je Feld, nahe Fenster bekommen echte Rahmen */
 const dm=new T.Object3D(),wf=new Map(),ebene=new T.PlaneGeometry(1,1);
 WI.forEach(w=>{const k=Math.floor(w[0]/200)+'|'+Math.floor(w[1]/200);let f=wf.get(k);if(!f)wf.set(k,f=[]);f.push(w)});

@@ -1,11 +1,11 @@
 import{ORT}from'./ortk.js';
 /* Mietwohnungen in den Ortsteilen: Tür, Schild, anmieten, alte behalten oder freigeben */
 export const ORTE_WG=ORT?{}:{wg_lb:{n:'Lauterbach',preis:360,p:[1458.5,-1269.8],a:2.814},wg_pa:{n:'Pastitz',preis:260,p:[193.4,1080.3],a:-.186},wg_nd:{n:'Neuendorf',preis:280,p:[-1206.2,-1700.5],a:1.258}};
-export function baueWg(X,{P,W,UI,AUF,RM,fassade,betreten}){const{T,sc,H}=X;
+export function baueWg(X,{P,W,UI,AUF,RM,ansetzen,betreten}){const{T,sc,H}=X;
 const miete=()=>Object.keys(P.wg||{}).reduce((s,k)=>s+(ORTE_WG[k]?.preis||0),0);
 const tafel=(txt,w,h,bg,fg)=>{const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);g.fillStyle=fg;g.font=`700 ${c.height*.42}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';const z=txt.split('|');z.forEach((t,i)=>g.fillText(t,256,c.height*(i+.5)/z.length,490));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return new T.MeshStandardMaterial({map:t})};
 const schilder={},zeig=()=>{for(const k in schilder){const m=!!P.wg?.[k];schilder[k][0].visible=!m;schilder[k][1].visible=m}};
-for(const[k,o]of Object.entries(ORTE_WG)){W.tuer(k,`Wohnung ${o.n}`,...o.p);const f=fassade(...o.p),g=new T.Group(),z=H(...o.p);g.position.set(f.x,z,-f.y);g.rotation.y=f.n+Math.PI/2;
+for(const[k,o]of Object.entries(ORTE_WG)){W.tuer(k,`Wohnung ${o.n}`,...o.p);const q=W.tueren.at(-1),f=ansetzen(q);o.p=[q.x,q.y];const g=new T.Group(),z=H(...o.p);g.position.set(f.x,z,-f.y);g.rotation.y=f.n+Math.PI/2;
 
 const frei=new T.Mesh(new T.PlaneGeometry(1.2,.7),tafel(`Zu vermieten|${o.preis} € im Monat`,1.2,.7,'#f4f1e4','#8a1f1f')),meins=new T.Mesh(new T.PlaneGeometry(1,.3),tafel('Krüger',1,.3,'#c9a04a','#1c1a16'));frei.position.set(1.55,2.55,.3);meins.position.set(0,2.45,.07);g.add(frei,meins);sc.add(g);schilder[k]=[frei,meins]}
 zeig();

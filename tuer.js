@@ -24,7 +24,7 @@ return{tick(dt,px,py,hd,v,fuss){let rein=null;for(const q of liste()){const nah=
  if(!d){const f=fassade(q.x,q.y),art=q.k==='netto'||q.k==='tanke'?'glas':'haus',b=q.k==='netto'?1.9:1.15,t=tuerModell(T,art,b,2.25);t.g.position.set(f.x,H(q.x,q.y),-f.y);t.g.rotation.y=f.n+Math.PI/2;sc.add(t.g);d={t,f,b};da.set(q,d)}
  const{f,t}=d,ax=px-f.x,ay=py-f.y,c=Math.cos(f.n),s=Math.sin(f.n),vor=ax*c+ay*s,quer=-ax*s+ay*c,offen=fuss&&!sperrt(q.k)&&Math.hypot(ax,ay)<2.8;
  t.auf(Math.max(0,Math.min(1,t.k+(offen?dt*2.6:-dt*1.8))));
- const hinein=fuss&&v>.2&&vor<.7&&vor>-.6&&Math.abs(quer)<d.b/2+.25&&Math.cos(hd-f.n)<-.35;if(hinein&&(t.k>.6||sperrt(q.k)))rein=q}return rein}}}
+ const hinein=fuss&&v>.2&&vor<.85&&vor>-.6&&Math.abs(quer)<d.b/2+.25&&Math.cos(hd-f.n)<-.35;if(hinein&&(t.k>.6||sperrt(q.k)))rein=q}return rein}}}
 export function baueTuerSzene(X){const{T,sc}=X,dunkel=new T.MeshBasicMaterial({color:0x101114}),
 m=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.5,...o}),holz=m(0x6d4429),rahmen=m(0xe9e4d8),griff=m(0xd8c08a,{metalness:.7,roughness:.3}),glas=m(0x8fb4c4,{transparent:true,opacity:.55,roughness:.1,metalness:.4}),metall=m(0x9aa0a6,{metalness:.6}),busblau=m(0x1c5c96),rot=m(0x8c2f26);
 const quader=(g,x,y,z,sx,sy,sz,mat)=>{const q=new T.Mesh(new T.BoxGeometry(sx,sy,sz),mat);q.position.set(x,y,z);g.add(q);return q};
