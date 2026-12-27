@@ -16,7 +16,9 @@ box(w,u,h+hh/2,.06,.06,hh,.04,rahmen);for(let k=1;k<=Math.floor((hh-r)/.9);k++)b
 const reihe=(w,abst,f,rand=.8)=>{const n=Math.floor((w.b-2*rand)/abst);for(let i=0;i<n;i++)f(w.b/2+(i-(n-1)/2)*abst,i,n)};
 const sims=(w,h,t,k=0xf6f4ee,hh=.25)=>box(w,w.b/2,h,t/2,w.b+t,hh,t,k);
 const fest=X.wz=[];const saeule=(x,y,g,h,r,k=0xf4f2ec)=>{fest.push([x,y,r*1.1]);stein.rohr([x,g,-y],[x,g+h,-y],r,k,r*.82,14);stein.box(x,g+.12,-y,r*2.6,.24,r*2.6,k).box(x,g+h+.1,-y,r*2.5,.2,r*2.5,k)};
-const statue=(x,y,h,k=0xe8e4da)=>{stein.box(x,h+.15,-y,.5,.3,.5,k).rohr([x,h+.3,-y],[x,h+1.35,-y],.24,k,.13,8).geo(new T.SphereGeometry(.16,8,6),new T.Matrix4().makeTranslation(x,h+1.52,-y),k)};
+const gewand=new T.LatheGeometry([[0,0],[.3,0],[.27,.16],[.2,.45],[.155,.72],[.185,.92],[.21,1.02],[.13,1.12],[.065,1.17],[0,1.18]].map(p=>new T.Vector2(...p)),12),kopf=new T.SphereGeometry(.12,10,8),dutt=new T.SphereGeometry(.07,8,6),M4=(x,y,z)=>new T.Matrix4().makeTranslation(x,y,z);
+const statue=(x,y,h,k=0xe8e4da)=>{const Z=-y,f=h+.3,d=(x*7+y*3|0)&1?1:-1;stein.box(x,h+.08,Z,.66,.16,.66,k).box(x,h+.23,Z,.5,.14,.5,k).geo(gewand,M4(x,f,Z),k).geo(kopf,M4(x,f+1.29,Z),k).geo(dutt,M4(x-.06*d,f+1.37,Z),k);
+stein.rohr([x+.19*d,f+1,Z],[x+.34*d,f+.82,Z+.06],.055,k,.045,6).rohr([x+.34*d,f+.82,Z+.06],[x+.3*d,f+1.12,Z+.14],.045,k,.035,6).rohr([x-.19*d,f+1,Z],[x-.25*d,f+.68,Z+.04],.055,k,.045,6).rohr([x-.25*d,f+.68,Z+.04],[x-.17*d,f+.5,Z+.12],.045,k,.035,6)};
 /* ---------- Theater: Säulenvorhalle mit Giebel, Rundbogenreihen ---------- */
 {const l=W.get('theater'),vorn=l.filter(w=>w.ny<-.8&&w.h1<12);
 if(vorn.length){const w=vorn.reduce((a,b)=>b.b>a.b?b:a),m=w.b/2,pb=11.4;for(let i=0;i<3;i++)box(w,m,.08+i*.16,2.4-i*.3,pb+1.4-i*.4,.17,3-i*.4,0xc9c4b8);
