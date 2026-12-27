@@ -82,7 +82,7 @@ if(!b.zur){const d=laufen(b,dt,gesehen?px:zx,gesehen?py:zy,WE===2?4.4:5.3,1.1);i
 nah=Math.min(nah,Math.hypot(b.x-px,b.y-py)*2.6);zeig(b,dt,false)}
 /* Zugriff */
 if(st&&!kon){const r=gesehen&&nah<8.5?(Math.abs(v)<1.6?.6:.09+.03*st)*STU:-.3;fang=kl(0,1,fang+r*dt);if(fang>=1&&!sturz&&wagen.some(w=>!w.aus))anhalten()}
-if(kon){kon.t+=dt;if(kon.da){kon.t2=(kon.t2||0)+dt;if(kon.t2>1.7&&!kon.gez){kon.gez=true;gefasst?.();const b=zahle(10*kon.st);toast(b?`Angehalten: ${b} € Verwarnungsgeld`:'Angehalten: Diesmal bleibt es bei einer Verwarnung',4200)}if(kon.t2>3){kon.b.zur=true;kon.b.t=0;kon=null;ruhe();gnade=22}}else kon.t2=0}
+if(kon){kon.t+=dt;if(kon.da){kon.t2=(kon.t2||0)+dt;if(kon.t2>1.7&&!kon.gez){kon.gez=true;gefasst?.();const b=zahle(40*kon.st);toast(b?`Angehalten: ${b} € Verwarnungsgeld`:'Angehalten: Diesmal bleibt es bei einer Verwarnung',4200)}if(kon.t2>3){kon.b.zur=true;kon.b.t=0;kon=null;ruhe();gnade=22}}else kon.t2=0}
 el.hidden=!st&&!kon;if(!el.hidden){const n=kon?kon.st:st;sterne.forEach((s,i)=>s.classList.toggle('an',i<n));const t=kon?'Angehalten':gesehen?(nah<8.5?'Gleich haben sie dich':'Sie sehen dich'):`Außer Sicht · ${Math.max(0,Math.ceil((7+st*5)*DAU-weg))} s`;if(txt.textContent!==t)txt.textContent=t;el.classList.toggle('weg',!gesehen&&!kon);bal.style.width=(kon?100:gesehen||fang>0?fang*100:Math.min(100,weg/(7+st*5)/DAU*100))+'%'}
 return stoss}
 let abge=0;

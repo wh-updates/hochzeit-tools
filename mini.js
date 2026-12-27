@@ -10,14 +10,14 @@ const orte=()=>Object.values(AUF.orte).filter(o=>o[2]);
 const DINGE=['den vergessenen Schirm','eine Tüte Brötchen','den verlorenen Schlüssel','ein eiliges Päckchen','die Lesebrille','einen Blumenstrauß'];
 function neu(px,py){const art=R(['bring','suche','gruss','klingel','foto','rennen','taxi','tier']);
 const fern=()=>{const l=orte().filter(o=>{const d=Math.hypot(o[0]-px,o[1]-py);return d>80&&d<600});return l.length?R(l):null};
-if(art==='foto'){const o=fern();return o&&{art,t:`Foto-Auftrag: ${o[2]}`,x:o[0],y:o[1],zeit:240,lohn:10,n:1,f0:P.stat.fotos}}
-if(art==='rennen'){const[x,y]=punkt(px,py,90,160);return{art,t:'Wettrennen: fahr durch drei Tore',x,y,zeit:110,lohn:12,n:3}}
-if(art==='taxi'){const a=fern(),b=fern();return a&&b&&a!==b?{art,t:`Fahrt: hol den Gast ab (${a[2]})`,x:a[0],y:a[1],ziel:b,zeit:120+Math.hypot(a[0]-px,a[1]-py)/3+Math.hypot(b[0]-a[0],b[1]-a[1])/3,lohn:14,n:2}:null}
-if(art==='tier'){const[x,y]=punkt(px,py,50,130);return{art,t:`${R(['Hund Bello','Katze Minka','Das Zwergkaninchen'])} ist ausgebüxt. Such!`,x,y,zeit:200,lohn:11,n:1}}
-if(art==='bring'){const l=orte().filter(o=>{const d=Math.hypot(o[0]-px,o[1]-py);return d>80&&d<600});if(!l.length)return null;const o=R(l),d=Math.hypot(o[0]-px,o[1]-py);return{art,t:`Bring ${R(DINGE)}: ${o[2]}`,x:o[0],y:o[1],zeit:40+d/2.5,lohn:4+Math.round(d/60),n:1}}
-if(art==='suche')return{art,t:'Drei Zettel sind weggeweht. Sammle sie ein',zeit:150,lohn:9,n:3,...(([x,y])=>({x,y}))(punkt(px,py,25,70))};
-if(art==='gruss')return{art,t:'Sprich drei Leute an (zu Fuß)',zeit:240,lohn:6,n:3};
-return{art,t:'Grüße drei Leute mit der Klingel',zeit:200,lohn:6,n:3}}
+if(art==='foto'){const o=fern();return o&&{art,t:`Foto-Auftrag: ${o[2]}`,x:o[0],y:o[1],zeit:240,lohn:150,n:1,f0:P.stat.fotos}}
+if(art==='rennen'){const[x,y]=punkt(px,py,90,160);return{art,t:'Wettrennen: fahr durch drei Tore',x,y,zeit:110,lohn:60,n:3}}
+if(art==='taxi'){const a=fern(),b=fern();return a&&b&&a!==b?{art,t:`Fahrt: hol den Gast ab (${a[2]})`,x:a[0],y:a[1],ziel:b,zeit:120+Math.hypot(a[0]-px,a[1]-py)/3+Math.hypot(b[0]-a[0],b[1]-a[1])/3,lohn:70,n:2}:null}
+if(art==='tier'){const[x,y]=punkt(px,py,50,130);return{art,t:`${R(['Hund Bello','Katze Minka','Das Zwergkaninchen'])} ist ausgebüxt. Such!`,x,y,zeit:200,lohn:50,n:1}}
+if(art==='bring'){const l=orte().filter(o=>{const d=Math.hypot(o[0]-px,o[1]-py);return d>80&&d<600});if(!l.length)return null;const o=R(l),d=Math.hypot(o[0]-px,o[1]-py);return{art,t:`Bring ${R(DINGE)}: ${o[2]}`,x:o[0],y:o[1],zeit:40+d/2.5,lohn:30+Math.round(d/10),n:1}}
+if(art==='suche')return{art,t:'Drei Zettel sind weggeweht. Sammle sie ein',zeit:150,lohn:45,n:3,...(([x,y])=>({x,y}))(punkt(px,py,25,70))};
+if(art==='gruss')return{art,t:'Sprich drei Leute an (zu Fuß)',zeit:240,lohn:35,n:3};
+return{art,t:'Grüße drei Leute mit der Klingel',zeit:200,lohn:35,n:3}}
 const fertig=()=>{AUF.plus(m.lohn);AUF.ton([[660,0,.12],[880,.12,.12],[1320,.24,.3]]);AUF.toast(`Geschafft: +${m.lohn} €`);m=null;aus()};
 const zaehl=art=>{if(!m||m.art!==art)return;if(--m.n<=0)fertig()};
 function tick(dt,px,py,ruhe,fuss){pos=[px,py];
