@@ -5,7 +5,7 @@ const EINRICHTUNGSCODE = '';
 /* Abholstelle für automatische Updates */
 const ABHOLSTELLE = 'https://raw.githubusercontent.com/wh-updates/hochzeit-tools/putbus3d/neueste.json';
 const ENDUNGEN = ['html','js','json','css','jpg','jpeg','png','webp','ktx2','wasm','svg','webmanifest','txt','mp3','ogg','wav','php'];
-const HOECHSTGROESSE = 300 * 1024 * 1024;
+const HOECHSTGROESSE = 3 * 1024 * 1024 * 1024;
 $wurzel = __DIR__; $daten = $wurzel . '/daten'; $konfigDatei = $daten . '/konfig.php';
 header('X-Frame-Options: DENY'); header('X-Content-Type-Options: nosniff'); header('Referrer-Policy: no-referrer'); header('Cache-Control: no-store');
 header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'");
