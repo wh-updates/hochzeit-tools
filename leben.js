@@ -34,7 +34,7 @@ function setzeP(p,px,py,frisch){for(let t=0;t<40;t++){const w=wege[Math.random()
 function setzeB(p,px,py){const l=baenke.filter(b=>{const e=Math.hypot(b[1]-px,b[2]-py);return e>12&&e<90&&!leute.some(q_=>q_.bank===b)});if(!l.length||WE||X.regen>.2)return false;const b=l[Math.random()*l.length|0];p.bank=b;p.aus=false;p.x=b[1];p.y=b[2];p.h=b[3];p.g.visible=true;p.bz=40+Math.random()*60;return true}
 let start=true,spz=0;
 function gehtAlle(o){const{dt,now,px,py,hd,v}=o;for(const p of leute){if(X.nacht&&p!==leute[0]&&(p.aus||Math.hypot(p.x-px,p.y-py)>35)){p.aus=true;p.g.visible=false;continue}if(p.aus){if((p.w8=(p.w8||0)-dt)<=0||start){if(!(p===leute[NP-1]&&NP>1&&setzeB(p,px,py)))setzeP(p,px,py,start);p.w8=2+Math.random()*9}continue}
-const d=Math.hypot(p.x-px,p.y-py);if(d>125){p.aus=true;p.g.visible=false;continue}
+const d=Math.hypot(p.x-px,p.y-py);if(d>180){p.aus=true;p.g.visible=false;continue}
 p.bt-=dt;if(p.steh>0&&!p.bank){p.steh-=dt;p.h=Math.atan2(py-p.y,px-p.x);p.g.position.set(p.x,H(p.x,p.y),-p.y);p.g.rotation.y=p.h;if(d<40){p.m.gehen(p.ph,0,0,null);p.m.fertig()}continue}
 const zu=Math.atan2(py-p.y,px-p.x);let rel=Math.atan2(Math.sin(zu-p.h),Math.cos(zu-p.h));const zb=p.bt>0?Math.max(-1.15,Math.min(1.15,rel)):d<7&&Math.abs(rel)<1.6?rel*.6:Math.sin(now*.0004+p.ph)*.12;p.blick+=(zb-p.blick)*Math.min(1,dt*5);
 if(p.bank){p.bz-=dt;if(p.bz<0&&d>30){p.aus=true;p.g.visible=false;continue}p.g.position.set(p.x+Math.cos(p.h)*.05,H(p.x,p.y),-(p.y+Math.sin(p.h)*.05));p.g.rotation.y=p.h;if(d<60){p.m.sitzen(now*.001,p.blick);p.m.fertig()}continue}
