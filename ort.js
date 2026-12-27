@@ -149,4 +149,4 @@ breite(cam);
 akt=null;if(frei){if(oben)akt={t:'Absteigen',f:()=>{oben=null;bv.n=-.1}};else if(szene)akt={t:'📸 Foto',f:knipsen};else{if(shoot)akt=shootAkt();else spr='';if(!akt){let bd=1e9;for(const p of pkt){const d=Math.hypot(p.x-x,p.y-y);if(d<p.r&&d<bd&&(!p.nur||p.nur())){bd=d;akt=p}}}}}
 o.akt(akt);const p=dom.querySelector('p');const s=spr||D.name;if(p.textContent!==s)p.textContent=s;ren.render(sc,cam)}
 const stopps=[...X.D.FU.filter(f=>f[0]==='bus').map(f=>[f[1],f[2]]),...(o.halte||[])];
-return{halt:(px,py)=>stopps.some(q=>Math.hypot(q[0]-px,q[1]-py)<9)?{t:'Mit dem Bus fahren',f:ziele}:null,stopps,tick,aktiv:()=>an,ziele,buchungen,album,fahre:async k=>{await liste();return fahre(k)},heim:ende,stand:()=>({K,x,y,h,akt:akt?.t,fahrt:!!fahrt,szene:!!szene,n:fig.length}),geh:(a,b)=>{x=a;y=b},tu:()=>akt?.f(),D:()=>D}}
+return{halt:(px,py)=>window.ORTE_TEST&&stopps.some(q=>Math.hypot(q[0]-px,q[1]-py)<9)?{t:'Mit dem Bus fahren',f:ziele}:null,stopps,tick,aktiv:()=>an,ziele,buchungen,album,fahre:async k=>{await liste();return fahre(k)},heim:ende,stand:()=>({K,x,y,h,akt:akt?.t,fahrt:!!fahrt,szene:!!szene,n:fig.length}),geh:(a,b)=>{x=a;y=b},tu:()=>akt?.f(),D:()=>D}}
