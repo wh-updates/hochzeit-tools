@@ -4,7 +4,7 @@ export const PFAD=ORT?'o/'+ORT+'/':'';
 /* nur fertig geprüfte Orte */
 export const FERTIG=[['','Putbus'],['binz','Binz'],['bergen','Bergen'],['garz','Garz'],['altefaehr','Altefähr'],['ralswiek','Ralswiek'],['granitz','Jagdschloss Granitz'],['sellin','Sellin'],['baabe','Baabe'],['goehren','Göhren'],['arkona','Kap Arkona'],['ranzow','Lohme (Ranzow)'],['spyker','Spyker'],['wiek','Wiek'],['sassnitz','Sassnitz'],['koenigsstuhl','Königsstuhl'],['krimvitz','Krimvitz']];
 export const ortName=k=>(FERTIG.find(o=>o[0]===k)||[,'Putbus'])[1];
-export function reise(k){try{localStorage.setItem('pb_ort',k);sessionStorage.removeItem('pb_pos')}catch{}location.href=location.pathname+'?ort='+k}
+export function reise(k){try{localStorage.setItem('pb_ort',k);sessionStorage.removeItem('pb_pos');sessionStorage.setItem('pb_fahrt','1')}catch{}location.href=location.pathname+'?ort='+k}
 /* Aufträge eines Ortes mit den echten Adressen */
 export function ortJobs(O,name,A0){const n=k=>O[k][2],alt=Object.fromEntries(A0.map(a=>[a.id,a]));
 const hol=(o,t,k,l,p)=>({o,t,k,l,p}),gib=(o,t,k,p)=>({o,t,k,l:0,p}),job=(id,t,g,s,x={})=>({id,t,g,s,...x});
