@@ -1,4 +1,6 @@
 /* Netto "Am Mühlenberg 2": Gebäude nach OpenStreetMap, Parkplatz, Unterstand für Einkaufswagen */
+import {autoG,mitRaedern} from './autos.js';
+import {radG} from './wagenbau.js';
 import {netz} from './stadt.js';
 const U=[[-703.8,-204.6],[-673.3,-198.3],[-665.6,-235.2],[-682,-238.6],[-681.4,-241.5],[-686.2,-242.5],[-686.8,-239.6],[-696.5,-241.6],[-700.9,-220.1],[-705.2,-221],[-707.7,-208.7],[-703.1,-207.7]];
 export const MARKT={tuer:[-690.8,-241.4]};
@@ -28,7 +30,7 @@ for(let x=-698;x<=-670;x+=2.7){matte(x,-264,x+.12,-258.8,strich,.07);matte(x,-25
 for(let y=-231;y<=-206;y+=2.7){matte(-716,y,-711.5,y+.12,strich,.07)}
 /* parkende Wagen */
 const farben=[0x2f6fb0,0xb8322b,0x8d9499,0x23262a,0xe9e4d8];
-[[-695.3,-261.4],[-687.2,-261.4],[-676.4,-261.4],[-692.6,-250.9],[-681.8,-250.9]].forEach(([x,y],i)=>{const h=H(x,y),k=K(farben[i]);n.box(x,h+.62,-y,1.75,.6,4.1,k);n.box(x,h+1.15,-y+.15,1.6,.5,2.1,K(0x27333d));n.box(x,h+1.43,-y+.2,1.62,.08,1.7,k);for(const dx of[-.82,.82])for(const dy of[-1.35,1.35])n.rohr([x+dx-.11,h+.32,-y+dy],[x+dx+.11,h+.32,-y+dy],.32,0x17181a,.32,12);for(let a=-2;a<=2;a++)for(let b=-1;b<=1;b++)fest(GR,x+b*.7,y+a)});
+const radM=radG(T,{seg:12});[[-695.3,-261.4],[-687.2,-261.4],[-676.4,-261.4],[-692.6,-250.9],[-681.8,-250.9]].forEach(([x,y],i)=>{const a=autoG(T,[1,3,4,2,0][i],0),k=netz(T);k.geo(a.rest,null,0xffffff);mitRaedern(T,k,radM,a.rad);for(const g of[a.st,a.br])k.geo(g,null,0xffffff);const M=new T.Matrix4().makeRotationY(Math.PI/2*(i%2?1:-1)).setPosition(x,H(x,y),-y),lack=a.kar.clone();lack.deleteAttribute('color');n.geo(lack,M,farben[i]).geo(k.bau(),M,0xffffff);for(let q=-2;q<=2;q++)for(let b=-1;b<=1;b++)fest(GR,x+b*.7,y+q)});
 /* Unterstand mit Einkaufswagen */
 {const[ux,uy]=an(20,3.4),h=H(ux,uy),P=(u,d,z)=>{const x=ux+c*u+nx*d,y=uy+s*u+ny*d;return[x,h+z,-y]};
  for(const u of[-1.2,1.2])for(const d of[-1.6,1.6]){n.rohr(P(u,d,0),P(u,d,2.2),.045,0x8b9094);const q=P(u,d,0);fest(GR,q[0],-q[2])}
