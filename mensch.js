@@ -1,6 +1,6 @@
 /* Menschenmodell mit Gelenken (Fahrer und Passanten). Koordinaten: x vorn, y oben, z rechts */
 import {klotzfigur} from './stil.js';
-const speicher=new Map();
+const speicher=new Map(),hautBild=new Map(),HAUT_MITTEL={m1:[.694,.332,.209],m2:[.617,.314,.202],m3:[.761,.386,.223],f1:[.651,.381,.266],f2:[.644,.376,.254],f3:[.651,.392,.275]};
 export function baueMensch(X,ME,o={}){const {T,buf}=X,V=(x,y,z)=>new T.Vector3(x,y,z);
 /* ---------- Mensch: Haut, Kleidung und Gelenke ---------- */
 const mensch=new T.Group();const dr=a=>V(a[2],a[1],-a[0]),K={};for(const n in ME.heads)K[n]=dr(ME.heads[n]);
@@ -36,19 +36,21 @@ if(kAn>.5){float x=vRuh.x,y=vRuh.y,z=vRuh.z,vorn=step(.03,x);
  }
 }`)};m.customProgramCacheKey=()=>'kleid'}
 const HT=new T.Color(o.haut||0xd6a184),JF=new T.Color(o.jacke||0x2c4a63),HF=new T.Color(o.hose||0x33363d),HK=new T.Color(0x1c1e21);const gew=(S,W,i,ns)=>{let g=0;for(let k=0;k<4;k++)if(ns.includes(ME.bones[S[i*4+k]]))g+=W[i*4+k];return g/255};
-/* Augenlage aus dem Modell; daran richten sich Lider, Brauen, Wimpern und Mimik aus */
+/* Echte Haut: MakeHuman-Texturen (CC0), eingefärbt auf den Hautton der Figur, damit Arme und Beine dazu passen */
+let hautTex=false;/* Augenlage aus dem Modell; daran richten sich Lider, Brauen, Wimpern und Mimik aus */
 const AUG={y:0,z:0,v:-9};{const a=ME.parts.find(p=>p.n==='auge'),Q=new Float32Array(buf(a.p));for(let i=0;i<Q.length;i+=3){AUG.y+=Q[i+1];AUG.z+=Math.abs(Q[i]);AUG.v=Math.max(AUG.v,Q[i+2])}AUG.y/=Q.length/3;AUG.z/=Q.length/3}
+if(X.stil!==2&&X.jpg){const art=(AUG.y<1.62?'f':'m')+(grauK?3:((o.nr||0)*7+(o.jacke||0))%3===0?2:1);let t=hautBild.get(art);if(!t){t=X.jpg('haut_'+art,true,false);hautBild.set(art,t)}const m=HAUT_MITTEL[art];kl.haut.map=t;kl.haut.color.setRGB(HT.r/m[0],HT.g/m[1],HT.b/m[2]);hautTex=true}
 /* Mundhöhe: beim weiblichen Körper liegt der Mund näher an den Augen */
 const MUND=AUG.y-(AUG.y<1.62?.069:.0816);
 const laecheln=bunt?.35+z()*.9:.5,glocke=(a,w)=>Math.exp(-(a/w)*(a/w));
 for(const p of ME.parts){if(p.n==='haar'&&X.stil!==2)continue;const Sx=new Uint8Array(buf(p.s)),Wx=new Uint8Array(buf(p.w));const G=new T.BufferGeometry(),P=new Float32Array(buf(p.p)),c=new Float32Array(P.length),kf=K.head;for(let i=0;i<P.length;i+=3){const x=P[i],y=P[i+1],z=P[i+2];P[i]=z;P[i+2]=-x;let k=[1,1,1];
-if(p.n==='haut'){const h=y-MUND+.06,vo=z,s=Math.abs(x);{const w=vo>.09?Math.exp(-((s/.021)**4)-(((h-.061)/.0095)**4)):0;if(w>.02)k=LP.map(v=>1+(v-1)*w)}if(vo>.05&&h>0&&h<.1&&s<.075)k=k[0]===1?[.93,.88,.86]:k;const hr=()=>{const l=Math.min(1,(HC.r+HC.g+HC.b)/(HT.r+HT.g+HT.b)*.9),m=.45;return[m*Math.min(1,HC.r/HT.r)+(1-m)*(.35+.65*l),m*Math.min(1,HC.g/HT.g)+(1-m)*(.35+.65*l),m*Math.min(1,HC.b/HT.b)+(1-m)*(.35+.65*l)]};if(bart&&vo>.045&&s<.072&&(h>-.01&&h<.043||h>.076&&h<.09&&s<.035))k=hr();if(frisur===3&&(h>.1&&vo<-.02||h>.12&&vo<.02&&s>.05))k=hr()}
+if(p.n==='haut'){const h=y-MUND+.06,vo=z,s=Math.abs(x);{const w=vo>.09?Math.exp(-((s/.021)**4)-(((h-.061)/.0095)**4)):0;if(w>.02&&!hautTex)k=LP.map(v=>1+(v-1)*w)}if(!hautTex&&vo>.05&&h>0&&h<.1&&s<.075)k=k[0]===1?[.93,.88,.86]:k;const hr=()=>{const l=Math.min(1,(HC.r+HC.g+HC.b)/(HT.r+HT.g+HT.b)*.9),m=.45;return[m*Math.min(1,HC.r/HT.r)+(1-m)*(.35+.65*l),m*Math.min(1,HC.g/HT.g)+(1-m)*(.35+.65*l),m*Math.min(1,HC.b/HT.b)+(1-m)*(.35+.65*l)]};if(bart&&vo>.045&&s<.072&&(h>-.01&&h<.043||h>.076&&h<.09&&s<.035))k=hr();if(frisur===3&&(h>.1&&vo<-.02||h>.12&&vo<.02&&s>.05))k=hr()}
 if(p.n==='haut'&&X.stil!==2&&z>.06){const s=Math.abs(x),h=y-MUND+.06,dy=y-AUG.y,auge=glocke(s-AUG.z,.013);
  /* Lider etwas öffnen, Mundwinkel heben */
  if(z>AUG.v-.04&&Math.abs(dy)<.016)P[i+1]+=dy>0?.0024*auge*glocke(dy-.006,.005):-.0012*auge*glocke(dy+.007,.005);
  P[i+1]+=.0042*laecheln*glocke(s-.027,.011)*glocke(h-.06,.016);
  const wange=glocke(s-.045,.022)*glocke(dy+.035,.018),nase=glocke(s,.016)*glocke(dy+.032,.012),hoehle=auge*glocke(dy-.011,.006),lid=auge*glocke(dy+.001,.009);
- k=[k[0]*(1+.03*wange)*(1-.14*hoehle)*(1-.05*lid),k[1]*(1-.13*wange-.11*nase)*(1-.19*hoehle)*(1-.09*lid),k[2]*(1-.13*wange-.11*nase)*(1-.2*hoehle)*(1-.09*lid)]}
+ if(!hautTex)k=[k[0]*(1+.03*wange)*(1-.14*hoehle)*(1-.05*lid),k[1]*(1-.13*wange-.11*nase)*(1-.19*hoehle)*(1-.09*lid),k[2]*(1-.13*wange-.11*nase)*(1-.2*hoehle)*(1-.09*lid)]}
 if(p.n==='schuh')k=y<.03?[.9,.88,.84]:[.13,.12,.12];if(p.n==='auge'){k=[.95,.94,.92]}if(p.n==='jacke'){let f=JF;if(o.warm&&gew(Sx,Wx,i/3,['laL','laR'])>.55)f=HT;else if(z>.05&&Math.abs(x)<.007&&!o.warm)k=[.35,.35,.35];k=[f.r*k[0],f.g*k[1],f.b*k[2]]}if(p.n==='hose'){const f=o.warm&&gew(Sx,Wx,i/3,['llL','llR'])>.6?HT:HF;k=[f.r,f.g,f.b]}if(p.n==='haut'&&o.kalt&&gew(Sx,Wx,i/3,['haL','haR','fiL','fiR','fjL','fjR','dmL','dmR'])>.5)k=[HK.r,HK.g,HK.b];if(p.n==='haar'){const g=.75+.35*Math.sin(x*190+y*20)*Math.sin(z*170);k=[g,g,g]}c.set(k,i)}
 if(p.n==='auge'){let m=[-9,-9];for(let i=0;i<P.length;i+=3)m[P[i+2]>0?0:1]=Math.max(m[P[i+2]>0?0:1],P[i]);const ce=[0,0].map(()=>[0,0,0]);for(let i=0;i<P.length;i+=3){const s=P[i+2]>0?0:1;ce[s][0]+=P[i+1];ce[s][1]+=P[i+2];ce[s][2]++}for(let i=0;i<P.length;i+=3){const s=P[i+2]>0?0:1,d=Math.hypot(P[i+1]-ce[s][0]/ce[s][2],P[i+2]-ce[s][1]/ce[s][2]);if(P[i]>m[s]-.008)c.set(d<.0035?[.02,.02,.02]:d<.007?AU:[.95,.94,.92],i)}}
 G.setAttribute('position',new T.BufferAttribute(P,3));G.setAttribute('color',new T.BufferAttribute(c,3));G.setAttribute('uv',new T.BufferAttribute(new Float32Array(buf(p.u)),2));G.setAttribute('skinIndex',new T.BufferAttribute(new Uint8Array(buf(p.s)),4));G.setAttribute('skinWeight',new T.BufferAttribute(new Uint8Array(buf(p.w)),4,true));{let ix=new Uint16Array(buf(p.i));if(p.n==='haar'){const hy=ME.heads.head[1],hx=ME.heads.head[2],gr=hy+(o.lang?-.1:.075);ix=ix.filter?Uint16Array.from([...Array(ix.length/3).keys()].flatMap(t=>{const a=[ix[3*t],ix[3*t+1],ix[3*t+2]];return a.every(v=>P[v*3+1]>gr&&!(P[v*3]>hx+.045&&P[v*3+1]<hy+.168))?a:[]})):ix}G.setIndex(new T.BufferAttribute(ix,1))}G.computeVertexNormals();
