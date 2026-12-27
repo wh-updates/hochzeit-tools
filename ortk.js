@@ -2,7 +2,7 @@
 export const ORT=(()=>{let p=new URLSearchParams(location.search).get('ort');try{if(p!==null)localStorage.setItem('pb_ort',p);else p=localStorage.getItem('pb_ort')}catch{}return /^[a-z]{3,20}$/.test(p||'')?p:''})();
 export const PFAD=ORT?'o/'+ORT+'/':'';
 /* nur fertig geprüfte Orte */
-export const FERTIG=[['','Putbus'],['binz','Binz'],['bergen','Bergen'],['garz','Garz'],['altefaehr','Altefähr'],['ralswiek','Ralswiek'],['granitz','Jagdschloss Granitz'],['sellin','Sellin'],['baabe','Baabe'],['goehren','Göhren'],['arkona','Kap Arkona'],['ranzow','Lohme (Ranzow)'],['spyker','Spyker'],['wiek','Wiek'],['sassnitz','Sassnitz']];
+export const FERTIG=[['','Putbus'],['binz','Binz'],['bergen','Bergen'],['garz','Garz'],['altefaehr','Altefähr'],['ralswiek','Ralswiek'],['granitz','Jagdschloss Granitz'],['sellin','Sellin'],['baabe','Baabe'],['goehren','Göhren'],['arkona','Kap Arkona'],['ranzow','Lohme (Ranzow)'],['spyker','Spyker'],['wiek','Wiek'],['sassnitz','Sassnitz'],['koenigsstuhl','Königsstuhl']];
 export const ortName=k=>(FERTIG.find(o=>o[0]===k)||[,'Putbus'])[1];
 export function reise(k){try{localStorage.setItem('pb_ort',k);sessionStorage.removeItem('pb_pos')}catch{}location.href=location.pathname+'?ort='+k}
 /* Aufträge eines Ortes mit den echten Adressen */
