@@ -20,7 +20,7 @@ const frei=(ax,ay,bx,by,weit)=>{const l=Math.hypot(bx-ax,by-ay);if(l>weit)return
 const bahn=(ax,ay,bx,by)=>{const l=Math.hypot(bx-ax,by-ay);for(let d=0;d<l;d+=.9)for(const o of[-.7,.7]){const z=zelle(ax+((bx-ax)*d-(by-ay)*o)/l,ay+((by-ay)*d+(bx-ax)*o)/l),g=z&7;if(z&48||g<3||g>5)return false}return true};
 /* ---------- Zustand ---------- */
 let auff=0,st=0,fang=0,weg=0,gnade=8,zx=0,zy=0,gesehen=false,tS=0,streife=RT(25,50),kon=null,suchT=0,warnt=0,leicht=0,verst=0,neuT=0,letzte={};
-const VERST={person:[1.05,'Passant angefahren'],auto:[1.05,'Unfall verursacht'],wagen:[1.3,'Streifenwagen gerammt'],ding:[.4,'Sachen umgefahren'],gehweg:[.55,'Zu schnell auf dem Gehweg'],links:[.55,'Auf der falschen Straßenseite'],rasen:[.55,'Zu schnell unterwegs']};
+const VERST={person:[1.05,'Passant angefahren'],auto:[1.05,'Unfall verursacht'],wagen:[1.3,'Streifenwagen gerammt'],ding:[.4,'Sachen umgefahren'],rot:[.6,'Rote Ampel überfahren'],gehweg:[.55,'Zu schnell auf dem Gehweg'],links:[.55,'Auf der falschen Straßenseite'],rasen:[.55,'Zu schnell unterwegs']};
 const schwer=k=>k==='person'||k==='auto'||k==='wagen';
 let STU=1,DAU=1,AUS=false;function melde(k,eigen=true){if(AUS||!eigen||kon||gnade>0&&!schwer(k))return;const jetzt=performance.now();if(jetzt-(letzte[k]||-1e9)<3500)return;letzte[k]=jetzt;if(k==='ding'&&!gesehen&&st===0){auff=Math.min(.9,auff+.2);return}auff=Math.min(3.4,auff+VERST[k][0]);const alt=st;st=Math.min(3,Math.floor(auff));if(st>alt)toast(alt?`${VERST[k][1]}: Verstärkung kommt`:`${VERST[k][1]}! Die Polizei sucht dich`,3600);if(st&&!alt){weg=0;fang=0;suchT=0}}
 function fahndung(n){auff=Math.max(auff,n+.05);st=Math.max(st,n);gnade=0;weg=0}

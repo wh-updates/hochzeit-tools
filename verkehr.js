@@ -43,6 +43,8 @@ if(a.u){ziel=Math.min(ziel,P.o-2.55-pb);if(d<-8.5-pl||vp>v0-.6&&d>6||vp<-2){a.u=
 else if(d>0&&d<48&&(eng||P.o>-1.2&&P.o<b.w/2+.9&&P.o-a.off<2.3&&d<30)){const lang=vp<v0*.8;if(vp>-1&&lang&&d<30&&(!fuss||a.st>1.5)){const T_=(d+13)/Math.max(2.5,Math.max(a.v,v0*.8)-vp),sicht=Math.min(95,T_*(v0+11)+8);let frei=rest>(a.st>2.5?12:40);for(const q of a.p)if(q.s>a.s&&q.s<a.s+Math.min(rest,d+18)&&q.vk<(a.st>2.5?0:5.2))frei=false;if(frei)for(const q of alle())if(q!==a&&!q.aus&&!(a.st>5&&a.i<q.i&&q.v<.4)){const g=lage(a,q.x,q.y,a.s-12,a.s+sicht);if(g&&g.d<4.5&&(Math.cos(q.h)*g.cx+Math.sin(q.h)*g.cy<-.2||g.o<a.off-.8)){frei=false;break}}
 if(frei){a.u=1;ziel=Math.min(ziel,P.o-2.55-pb)}else if(eng)vor(Math.max(.3,d-pl-(fuss?4.2:4.4)),Math.max(0,vp))}else if(eng)vor(Math.max(.3,d-pl-(vp<-1?6:4.4)),Math.min(0,vp)<-1?0:Math.max(0,vp));if(eng&&d<14&&a.v<2.5&&(vp<-1||Math.abs(vp)<.4)&&(a.hup-=dt)<0){a.hup=7+Math.random()*5;hupe()}}}
 else if(a.u)a.u=0;
+/* rote Ampeln */
+if(X.STR&&!a.pol)for(const q of X.STR.rot()){if(Math.abs(q.x-a.x)>34||Math.abs(q.y-a.y)>34)continue;const g=lage(a,q.x,q.y,a.s,a.s+32);if(g&&g.d<q.hw+.6&&g.cx*q.fx+g.cy*q.fy>.7){const d=g.s-a.s;if(d>1&&(q.a===0||d>8))vor(Math.max(.3,d-1.6),0)}}
 /* andere Autos */
 for(const q of alle())if(q!==a&&!q.aus){const ax=q.x-a.x,ay=q.y-a.y,f=ax*hx+ay*hy;if(f<0||f>38)continue;const se=Math.abs(ax*hy-ay*hx),r=Math.cos(q.h-a.h);if(se<1.75&&r>.2)vor(Math.max(.2,f-4.7),q.v*r);else if(r<=.5&&r>-.75&&f<11&&se<4&&(a.i>q.i||se<1.6)&&a.st<5)vor(Math.max(.2,f-5),0);else if(r<=-.75&&se<1.5&&f<16&&a.st<6)ziel=Math.max(ziel,ln+.35)}
 for(const q of extra)if(!q.aus&&q.horn){const f=(q.x-a.x)*hx+(q.y-a.y)*hy;if(Math.abs(f)<38&&Math.hypot(q.x-a.x,q.y-a.y)<40){ziel=Math.max(ziel,ln+.4);v0=Math.min(v0,3.2)}}
