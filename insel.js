@@ -2,14 +2,18 @@
 import {netz} from './stadt.js';
 let K=null;
 const frei=(GR,x,y,r=1,steg=false)=>{for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){const i=Math.floor(x+a+1900),j=Math.floor(y+b+2100);if(i<0||j<0||i>=3800)return false;const z=GR[j*3800+i];if(z===undefined||z&16||(!steg&&z&64)||(z&7)===6)return false}return true};
-const nahFrei=(GR,x,y,r=1,weit=14,steg=false)=>{for(let d=0;d<weit;d+=1.5)for(let a=0;a<6.28;a+=d?1.5/d:7){const u=x+Math.cos(a)*d,v=y+Math.sin(a)*d;if(frei(GR,u,v,r,steg))return[u,v]}return null};
+const nahFrei=(GR,x,y,r=1,weit=14,steg=false,ok=()=>true)=>{for(let d=0;d<weit;d+=1.5)for(let a=0;a<6.28;a+=d?1.5/d:7){const u=x+Math.cos(a)*d,v=y+Math.sin(a)*d;if(frei(GR,u,v,r,steg)&&ok(u,v))return[u,v]}return null};
 /* vor dem Aufbau: Standorte festlegen und als Hindernisse eintragen */
 export function inselSperren(D,GR){const IN=D.IN||{},belegt=[],ok=(p,m)=>belegt.every(q=>Math.hypot(q[0]-p[0],q[1]-p[1])>m);
-const nimm=(x,y,m,r,w,st)=>{const p=nahFrei(GR,x,y,r,w,st);if(!p||!ok(p,m))return null;belegt.push(p);return p},fu=(art,p)=>D.FU.push([art,p[0],p[1],0,'',2]);
+/* nie auf Fahrbahnen oder vor Ladentüren */
+const fahr=(D.W||[]).filter(w=>!/foot|path|steps|cycle|pedestrian/.test(w[0])),gast=(D.SH||[]).filter(t=>/ice_cream|cafe|restaurant|bakery|fast_food|pub|bar/.test(t[5]));
+const strasse=(u,v,r)=>fahr.some(w=>{const P_=w[2],g=w[1]/2+r+.6;for(let i=1;i<P_.length;i++){const[ax,ay]=P_[i-1],dx=P_[i][0]-ax,dy=P_[i][1]-ay,t=Math.max(0,Math.min(1,((u-ax)*dx+(v-ay)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(u-ax-t*dx,v-ay-t*dy)<g)return true}return false});
+const tuer=(u,v)=>gast.some(t=>Math.hypot(u-t[0],v-t[1])<5);
+const nimm=(x,y,m,r,w,st,weg)=>{const p=nahFrei(GR,x,y,r,w,st,(u,v)=>!strasse(u,v,r)&&!(weg&&tuer(u,v)));if(!p||!ok(p,m))return null;belegt.push(p);return p},fu=(art,p)=>D.FU.push([art,p[0],p[1],0,'',2]);
 K={koerbe:[],tuecher:[],staende:[],tische:[],fest:null,festArt:''};
 if(IN.F){const[fx,fy,art]=IN.F,p=nimm(fx,fy,0,3,160)||nimm(fx,fy,0,3,160,true);if(p){K.fest=p;K.festArt=art;K.zelte=[];for(const[a,b]of[[-6,4],[6,4],[-6,-5],[6,-5],[0,8]]){const q=nimm(p[0]+a,p[1]+b,4,1,14,true);if(q){K.zelte.push(q);fu('zelt',q)}}}}
 for(const[x,y,art]of IN.I||[]){const p=nimm(x,y,6,1);if(p){K.staende.push([p[0],p[1],art]);fu('stand',p)}}
-for(const[x,y]of IN.C||[]){const p=nimm(x,y,7,2);if(p){K.tische.push(p);fu('tisch',p)}}
+for(const[x,y]of IN.C||[]){const p=nimm(x,y,7,2,undefined,false,true);if(p){K.tische.push(p);fu('tisch',p)}}
 /* Strand: Gruppen verteilt, abwechselnd Korb und Handtuch */
 let n=0;for(const[x,y]of IN.S||[]){if(n>=60)break;if(!frei(GR,x,y,1)||!ok([x,y],6.5))continue;belegt.push([x,y]);if(n%3<2){K.koerbe.push([x,y]);fu('korb',[x,y])}else K.tuecher.push([x,y]);n++}}
 export function baueInsel(X,o){const{T,sc,H,D}=X,R=Math.random,std=()=>o.std(),mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide}),C=c=>new T.Color(c),plaetze=[];

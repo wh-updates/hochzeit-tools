@@ -75,7 +75,7 @@ for(const k of[1,2,3,4,7]){const d=E[k];Object.assign(d,{blunt:.84,ve:40,vr:9,ru
 Object.assign(E[0],{vr:3.6,rund:4.4,n:3.4,r:.33});Object.assign(E[5],{vr:8,blunt:.8,ve:40,r:.36});Object.assign(E[6],{rund:5,vr:3.6,n:3.4,r:.36});
 return{auto,E,mats:{lack,glas,gummi,chrom,licht,rot}}}
 /* Reihenfolge: Knutschkugel, Kompakt, Limousine, Kombi, SUV, Kleinbus, Roadster, Pick-up */
-export const AUTOS=8,MISCH=[1,3,2,1,4,3,5,1,2,4,0,3,1,7,6,2];
+export const AUTOS=8,MISCH=[1,3,2,1,4,3,5,1,2,4,0,6,1,7,6,2];
 const STUFE={'-1':{bu:30,bv:20,ku:28,kv:22,pu:8,pv:2},0:{bu:52,bv:28,ku:48,kv:30,pu:12,pv:3},1:{bu:72,bv:40,ku:90,kv:48,pu:18,pv:4},2:{bu:150,bv:72,ku:150,kv:90,pu:34,pv:10}};
 export function autoG(T,k,fein=1){const key=k+'/'+fein;if(cache.has(key))return cache.get(key);if(!bau)bau=werk(T);N=STUFE[fein];const d=bau.E[k],M=bau.mats,F=bau.auto(d),g=F.G;g.updateMatrixWorld(true);
 const kar=netz(T),rest=netz(T),st=netz(T),br=netz(T),bl=[netz(T),netz(T)],P=new T.Vector3(),A=new T.Vector3(),B=new T.Vector3(),C=new T.Vector3(),n=new T.Vector3(),mitte=new T.Vector3(0,.8,0);

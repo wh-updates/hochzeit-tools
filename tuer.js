@@ -1,4 +1,30 @@
 /* Türen zum Ein- und Aussteigen und Betreten: Tür auf, Figur geht durch, Tür zu */
+/* Haustür: Holzblatt mit Füllungen, Oberlicht, Zarge, Klinke und Stufe. Lokal: x quer, y hoch, z zur offenen Seite */
+export function tuerModell(T,art,b=1.15,h=2.25,hinten=0x14161a){
+const g=new T.Group(),m=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.55,...o}),q=(p,x,y,z,sx,sy,sz,mat)=>{const k=new T.Mesh(new T.BoxGeometry(sx,sy,sz),mat);k.position.set(x,y,z);p.add(k);return k};
+const zarge=m(0xe8e4da),stein=m(0x8d8a84,{roughness:.9}),messing=m(0xcdb474,{metalness:.8,roughness:.3}),glas=m(0x9fc3d6,{roughness:.08,metalness:.5,transparent:true,opacity:.62}),alu=m(0x8f969c,{metalness:.7,roughness:.35});
+q(g,0,h/2,-.02,b,h,.02,new T.MeshBasicMaterial(hinten===0x14161a?{map:flurBild(T)}:{color:hinten}));
+for(const s of[-1,1])q(g,s*(b/2+.06),h/2+.03,.03,.12,h+.06,.14,zarge);q(g,0,h+.09,.03,b+.24,.12,.14,zarge);q(g,0,h+.17,.06,b+.34,.05,.2,zarge);q(g,0,.02,.14,b+.3,.04,.28,stein);
+const fl=[];if(art==='glas'){for(const s of[-1,1]){const f=new T.Group();f.position.set(s*b/4,0,.05);q(f,0,h/2,0,b/2-.02,h-.04,.015,glas);for(const e of[-1,1])q(f,e*(b/4-.025),h/2,0,.05,h,.04,alu);for(const y of[.06,h*.5,h-.04])q(f,0,y,0,b/2,y<.1?.12:.06,.04,alu);q(f,-s*(b/4-.09),1.05,.035,.025,.5,.025,messing);g.add(f);fl.push({f,s})}}
+else{const c=document.createElement('canvas');c.width=128;c.height=256;const k=c.getContext('2d');k.fillStyle='#4e3322';k.fillRect(0,0,128,256);for(let i=0;i<420;i++){const x=(i*37.7)%128;k.strokeStyle=i%3?'rgba(30,18,10,.28)':'rgba(150,108,72,.22)';k.lineWidth=.6+i%4*.4;k.beginPath();k.moveTo(x,(i*53)%256);k.bezierCurveTo(x+2,(i*53)%256+20,x-2,(i*53)%256+40,x+1,(i*53)%256+70);k.stroke()}
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const holz=m(0xffffff,{map:t,roughness:.42}),dunkel=m(0x35231a),f=new T.Group(),w=b-.02;f.position.set(-b/2+.01,0,.045);
+ q(f,w/2,h/2,0,w,h-.03,.05,holz);/* Füllungen mit Profilleiste, unten zwei, oben Glas */
+ for(const[y,hh]of[[h*.2,h*.26],[h*.49,h*.22]]){q(f,w/2,y,.028,w*.74,hh,.012,dunkel);q(f,w/2,y,.036,w*.66,hh-.09,.014,holz)}
+ q(f,w/2,h*.78,.028,w*.62,h*.27,.012,zarge);q(f,w/2,h*.78,.036,w*.55,h*.24,.008,glas);q(f,w/2,h*.78,.044,.025,h*.24,.008,zarge);
+ q(f,w*.87,1.04,.04,.07,.22,.012,messing);q(f,w*.82,1.08,.075,.15,.028,.028,messing);q(f,w*.87,1.08,.055,.028,.028,.05,messing);q(f,w/2,h*.62,.035,w*.22,.035,.012,messing);g.add(f);fl.push({f,dreh:true})}
+let ist=0;return{g,auf(k){ist=k;const e=k*k*(3-2*k);for(const t of fl){if(t.dreh)t.f.rotation.y=e*(hinten===0x14161a?-1.7:1.7);else t.f.position.x=t.s*(b/4+e*b*.44)}},get k(){return ist},weg(){g.removeFromParent();g.traverse(o=>o.geometry?.dispose())}}}
+/* Blick in den beleuchteten Flur (einmal gezeichnet, für alle Türen) */
+let flur_=null;function flurBild(T){if(flur_)return flur_;const c=document.createElement('canvas');c.width=128;c.height=256;const k=c.getContext('2d'),f=(col,p)=>{k.fillStyle=col;k.beginPath();p.forEach(([x,y],i)=>i?k.lineTo(x,y):k.moveTo(x,y));k.fill()};
+f('#d9c7a4',[[0,0],[128,0],[128,256],[0,256]]);f('#efe2c4',[[0,0],[128,0],[96,46],[32,46]]);f('#b39b76',[[0,0],[32,46],[32,190],[0,256]]);f('#c4ad86',[[128,0],[96,46],[96,190],[128,256]]);f('#7c5b3c',[[0,256],[32,190],[96,190],[128,256]]);
+k.strokeStyle='rgba(0,0,0,.25)';for(let i=1;i<6;i++){k.beginPath();k.moveTo(i*21.3,256);k.lineTo(32+i*10.7,190);k.stroke()}f('#5d4230',[[47,92],[81,92],[81,190],[47,190]]);f('#fff6da',[[55,16],[73,16],[70,27],[58,27]]);f('#8a3b32',[[52,256],[76,256],[69,192],[59,192]]);
+const g=k.createRadialGradient(64,40,5,64,60,190);g.addColorStop(0,'rgba(255,236,190,.25)');g.addColorStop(1,'rgba(30,18,8,.38)');k.fillStyle=g;k.fillRect(0,0,128,256);flur_=new T.CanvasTexture(c);flur_.colorSpace=T.SRGBColorSpace;return flur_}
+/* dauerhafte Haustüren an allen betretbaren Häusern: öffnen beim Näherkommen, man läuft einfach hindurch */
+export function baueHaustueren(X,{liste,fassade,sperrt}){const{T,sc,H}=X,da=new Map();
+return{tick(dt,px,py,hd,v,fuss){let rein=null;for(const q of liste()){const nah=Math.hypot(q.x-px,q.y-py);let d=da.get(q);if(nah>70){if(d){d.t.weg();da.delete(q)}continue}
+ if(!d){const f=fassade(q.x,q.y),art=q.k==='netto'||q.k==='tanke'?'glas':'haus',b=q.k==='netto'?1.9:1.15,t=tuerModell(T,art,b,2.25);t.g.position.set(f.x,H(q.x,q.y),-f.y);t.g.rotation.y=f.n+Math.PI/2;sc.add(t.g);d={t,f,b};da.set(q,d)}
+ const{f,t}=d,ax=px-f.x,ay=py-f.y,c=Math.cos(f.n),s=Math.sin(f.n),vor=ax*c+ay*s,quer=-ax*s+ay*c,offen=fuss&&!sperrt(q.k)&&Math.hypot(ax,ay)<2.8;
+ t.auf(Math.max(0,Math.min(1,t.k+(offen?dt*2.6:-dt*1.8))));
+ const hinein=fuss&&v>.2&&vor<.7&&vor>-.6&&Math.abs(quer)<d.b/2+.25&&Math.cos(hd-f.n)<-.35;if(hinein&&(t.k>.6||sperrt(q.k)))rein=q}return rein}}}
 export function baueTuerSzene(X){const{T,sc}=X,dunkel=new T.MeshBasicMaterial({color:0x101114}),
 m=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.5,...o}),holz=m(0x6d4429),rahmen=m(0xe9e4d8),griff=m(0xd8c08a,{metalness:.7,roughness:.3}),glas=m(0x8fb4c4,{transparent:true,opacity:.55,roughness:.1,metalness:.4}),metall=m(0x9aa0a6,{metalness:.6}),busblau=m(0x1c5c96),rot=m(0x8c2f26);
 const quader=(g,x,y,z,sx,sy,sz,mat)=>{const q=new T.Mesh(new T.BoxGeometry(sx,sy,sz),mat);q.position.set(x,y,z);g.add(q);return q};

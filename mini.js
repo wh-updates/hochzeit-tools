@@ -18,17 +18,19 @@ if(art==='bring'){const l=orte().filter(o=>{const d=Math.hypot(o[0]-px,o[1]-py);
 if(art==='suche')return{art,t:'Drei Zettel sind weggeweht. Sammle sie ein',zeit:150,lohn:45,n:3,...(([x,y])=>({x,y}))(punkt(px,py,25,70))};
 if(art==='gruss')return{art,t:'Sprich drei Leute an (zu Fuß)',zeit:240,lohn:35,n:3};
 return{art,t:'Grüße drei Leute mit der Klingel',zeit:200,lohn:35,n:3}}
-const fertig=()=>{AUF.plus(m.lohn);AUF.ton([[660,0,.12],[880,.12,.12],[1320,.24,.3]]);AUF.toast(`Geschafft: +${m.lohn} €`);m=null;aus()};
+/* Navigation zum Ziel; beim Suchen (Tier) bleibt es beim Warm-Kalt */
+const fuehr=()=>{if(m?.x!==undefined&&m.art!=='tier')AUF.lenke(m.x,m.y)},frei=()=>{if(m?.x!==undefined&&m.art!=='tier')AUF.lenke()};
+const fertig=()=>{frei();AUF.plus(m.lohn);AUF.ton([[660,0,.12],[880,.12,.12],[1320,.24,.3]]);AUF.toast(`Geschafft: +${m.lohn} €`);m=null;aus()};
 const zaehl=art=>{if(!m||m.art!==art)return;if(--m.n<=0)fertig()};
 function tick(dt,px,py,ruhe,fuss){pos=[px,py];
-if(m){m.zeit-=dt;if(m.zeit<=0){AUF.toast('Zu spät. Vielleicht nächstes Mal');m=null;aus();return}let t=m.t;
+if(m){m.zeit-=dt;if(m.zeit<=0){frei();AUF.toast('Zu spät. Vielleicht nächstes Mal');m=null;aus();return}let t=m.t;
 if(m.x!==undefined){const d=Math.hypot(m.x-px,m.y-py);mast.visible=m.art!=='tier';mast.position.set(m.x,H(m.x,m.y)+15,-m.y);t+=m.art==='tier'?(d<15?' · ganz nah':d<40?' · warm':' · kalt'):` · ${Math.round(d)} m`;
 if(m.art==='foto'){if(d<30&&P.stat.fotos>m.f0)return fertig();if(d<30)t+=' · jetzt Kamera zücken'}
 else if((m.art==='rennen'||m.art==='taxi')&&fuss){if(d<20)t+=' · nur mit Fahrzeug'}
-else if(d<4){if(m.art==='rennen'){if(--m.n<=0)return fertig();AUF.ton([[990,0,.1],[1320,.08,.15]]);[m.x,m.y]=punkt(px,py,90,160)}else if(m.art==='taxi'&&m.n===2){m.n=1;m.t=`Bring den Gast: ${m.ziel[2]}`;m.x=m.ziel[0];m.y=m.ziel[1];AUF.ton([[660,0,.1],[880,.1,.15]])}else if(m.art==='suche'){if(--m.n<=0)return fertig();AUF.ton([[880,0,.1],[1100,.08,.15]]);[m.x,m.y]=punkt(px,py,25,70)}else return fertig()}}
-if(['suche','gruss','klingel','rennen'].includes(m.art))t+=` · noch ${m.n}`;if(alt!=='lauf'){zeig('',[['✕',()=>{m=null;aus()}]]);alt='lauf'}box.firstChild.textContent=`${t} · ${Math.ceil(m.zeit)} s`;return}
+else if(d<4){if(m.art==='rennen'){if(--m.n<=0)return fertig();AUF.ton([[990,0,.1],[1320,.08,.15]]);[m.x,m.y]=punkt(px,py,90,160);fuehr()}else if(m.art==='taxi'&&m.n===2){m.n=1;m.t=`Bring den Gast: ${m.ziel[2]}`;m.x=m.ziel[0];m.y=m.ziel[1];fuehr();AUF.ton([[660,0,.1],[880,.1,.15]])}else if(m.art==='suche'){if(--m.n<=0)return fertig();AUF.ton([[880,0,.1],[1100,.08,.15]]);[m.x,m.y]=punkt(px,py,25,70);fuehr()}else return fertig()}}
+if(['suche','gruss','klingel','rennen'].includes(m.art))t+=` · noch ${m.n}`;if(alt!=='lauf'){zeig('',[['✕',()=>{frei();m=null;aus()}]]);alt='lauf'}box.firstChild.textContent=`${t} · ${Math.ceil(m.zeit)} s`;return}
 if(angebot){box.hidden=!ruhe;if(!ruhe)return;gilt-=dt;box.style.setProperty('--rest',Math.max(0,gilt/30*100)+'%');if(gilt<=0){angebot=null;aus()}return}
-if(!ruhe)return;warte-=dt;if(warte>0)return;warte=75+Math.random()*90;const a=neu(px,py);if(!a)return;angebot=a;gilt=30;AUF.ton([[740,0,.1],[990,.1,.2]]);zeig(`${a.t} (+${a.lohn} €)`,[['Los',()=>{m=angebot;angebot=null;alt=''}],['Nein',()=>{angebot=null;aus()}]])}
+if(!ruhe)return;warte-=dt;if(warte>0)return;warte=75+Math.random()*90;const a=neu(px,py);if(!a)return;angebot=a;gilt=30;AUF.ton([[740,0,.1],[990,.1,.2]]);zeig(`${a.t} (+${a.lohn} €)`,[['Los',()=>{m=angebot;angebot=null;alt='';fuehr()}],['Nein',()=>{angebot=null;aus()}]])}
 /* Gespräche */
 const WER=['Spaziergängerin','Spaziergänger'],SATZ=['Na, auch unterwegs?','Schöner Tag, um durch Putbus zu laufen.','Haben Sie den Rasenden Roland gehört? Der pfeift bis hierher.','Die Rosen an den Häusern sind hier das Beste.','Ich such seit zehn Minuten meine Brille. Sie sitzt auf meinem Kopf, oder?','Im Park wohnt ein Eichhörnchen, das Kekse klaut.'];
 const HOEFLICH=['Danke, das ist aber nett!','Ach, hören Sie auf … na gut, weiter.','Sie haben aber gute Laune!'];
