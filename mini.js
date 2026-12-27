@@ -1,3 +1,4 @@
+import{BERUF}from'./alltag.js';
 /* Zufällige Mini-Missionen und Gespräche mit Passanten */
 export function baueMini({T,sc,H,P,LEB,AUF,W,UI}){
 const R=a=>a[Math.random()*a.length|0],box=document.createElement('div');box.id='mini';box.hidden=true;document.body.append(box);
@@ -34,7 +35,7 @@ if(!ruhe)return;warte-=dt;if(warte>0)return;warte=75+Math.random()*90;const a=ne
 /* Gespräche */
 const WER=['Spaziergängerin','Spaziergänger'],SATZ=['Na, auch unterwegs?','Schöner Tag, um durch Putbus zu laufen.','Haben Sie den Rasenden Roland gehört? Der pfeift bis hierher.','Die Rosen an den Häusern sind hier das Beste.','Ich such seit zehn Minuten meine Brille. Sie sitzt auf meinem Kopf, oder?','Im Park wohnt ein Eichhörnchen, das Kekse klaut.'];
 const HOEFLICH=['Danke, das ist aber nett!','Ach, hören Sie auf … na gut, weiter.','Sie haben aber gute Laune!'];
-function ansprechen(px,py,fuss){if(!fuss)return null;const p=LEB.nah(px,py,2.3);if(!p||p.bank)return null;return{t:'Ansprechen',f:()=>{p.steh=6;const n=WER[p.ph%2?0:1],o=orte().map(o=>[Math.hypot(o[0]-px,o[1]-py),o]).filter(a=>a[0]>60).sort((a,b)=>a[0]-b[0]),z=R(o.slice(0,5));
+function ansprechen(px,py,fuss){if(!fuss)return null;const p=LEB.nah(px,py,2.3);if(!p||p.bank)return null;return{t:'Ansprechen',f:()=>{p.steh=6;const n=BERUF[p.al?.rolle]||WER[p.ph%2?0:1],o=orte().map(o=>[Math.hypot(o[0]-px,o[1]-py),o]).filter(a=>a[0]>60).sort((a,b)=>a[0]-b[0]),z=R(o.slice(0,5));
 const himmel=(x,y)=>['Osten','Nordosten','Norden','Nordwesten','Westen','Südwesten','Süden','Südosten'][(Math.round(Math.atan2(y,x)/(Math.PI/4))+8)%8];
 UI.rede([[n,R(SATZ),[['Nett plaudern',null,[[n,R(HOEFLICH)]]],['Nach dem Weg fragen',null,[[n,z?`Kennen Sie schon: ${z[1][2]}? Etwa ${Math.round(z[0]/10)*10} Meter Richtung ${himmel(z[1][0]-px,z[1][1]-py)}.`:'Immer der Nase nach.']]],['Tschüss sagen',null]]]],()=>{p.steh=1;zaehl('gruss')})}}}
 return{tick,ansprechen,klingel:()=>{if(m?.art==='klingel'&&LEB.nah(pos[0],pos[1],10))zaehl('klingel')},laeuft:()=>!!m}}
