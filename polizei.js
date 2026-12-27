@@ -39,6 +39,7 @@ else if(st&&w.sieht&&d<34&&bahn(w.x,w.y,px,py)){direkt=true;const vp=Math.cos(hd
 else{ziel=voraus(w,5+w.v*.55);const f=voraus(w,6+w.v*1.3);if(f.k<98)soll=Math.min(soll,Math.max(3.2,10-f.k*5.5));ziel=voraus(w,5+w.v*.55);if(w.ende)soll=0}
 /* andere Wagen */
 for(const q of VERK.alle())if(q!==w&&!q.aus){const ax=q.x-w.x,ay=q.y-w.y,f=ax*c+ay*s,e=Math.abs(ax*s-ay*c);if(f>0&&f<9+w.v&&e<1.7&&w.st<5)soll=Math.min(soll,Math.max(0,(f-5)*.8+q.v*Math.max(0,Math.cos(q.h-w.h))))}
+for(const q of X.hind?.()||[]){const f=(q.x-w.x)*c+(q.y-w.y)*s,e=Math.abs((q.x-w.x)*s-(q.y-w.y)*c);if(f>0&&f<6+w.v*1.2&&e<1.5)soll=Math.min(soll,Math.max(0,(f-4.2)*.9))}
 {const f=(px-w.x)*c+(py-w.y)*s,e=Math.abs((px-w.x)*s-(py-w.y)*c);if(f>0&&f<5+w.v*1.1&&e<1.7)soll=Math.min(soll,Math.max(0,(f-4.6)*.9))}
 const va=w.v;w.v+=kl(-9*dt,(st?4.2:2)*dt,soll-w.v);if(w.v<.02)w.v=0;w.st=w.v<.3&&!w.halt&&!kon?w.st+dt:0;
 const dw=win(Math.atan2(ziel.y-w.y,ziel.x-w.x)-w.h),gier=kl(-1.15,1.15,dw*2.6)*Math.min(1.7,w.v/3.6);w.h+=gier*dt;w.weg=(w.weg||0)+w.v*dt;w.lenk=(w.lenk||0)+(kl(-.6,.6,Math.atan(gier*2.63/Math.max(1.2,w.v)))-(w.lenk||0))*Math.min(1,dt*8);const nx=w.x+Math.cos(w.h)*w.v*dt,ny=w.y+Math.sin(w.h)*w.v*dt;w.x=nx;w.y=ny;
