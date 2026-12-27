@@ -44,6 +44,10 @@ float fahr=step(.0,max(a.r,a.g));float bs=smoothstep(-.17-aa,-.17+aa,cu)*(1.-M(c
 col=mix(col,vec3(.36,.35,.33)*(.85+.3*n2),bs);col*=1.-.55*smoothstep(.16,.0,cu)*M(cu)*M(a.b+.4);gR=mix(gR,.85,bs);
 /* Laub am Strassenrand */
 if(jz<.5||jz>2.5){float ra=smoothstep(.9,.0,cu)*M(cu)*smoothstep(.45,.75,n2*.6+n1*.5);col=mix(col,laub*1.15,ra*.8);mN=mix(mN,TM(5.,P/2.1),ra*.8);}
+float regenN=0.;
+#if WETTER==0
+regenN=nass;
+#endif
 float strasse=M(cu),offenB=1.;float nass=0.;
 #if WETTER==2
 {float sch=.96-.16*wL*(1.-wB);float r1=smoothstep(.28,.08,abs(cu-1.15+(n1-.5)*.15)),r2=smoothstep(.3,.1,abs(cu-2.7+(n1-.5)*.2));float spur=max(r1,r2);float ge=strasse*mix(.55,1.,spur);vec3 matsch=mix(vec3(.3,.29,.28),col*.6,spur);float rand=smoothstep(.75,.15,cu)*strasse;
@@ -52,6 +56,9 @@ sch=mix(sch,.28*(1.-spur)+.25*n2,ge*.85);sch=max(sch,rand*.95);sch=mix(sch,sch*(
 {float fest=max(max(wA,wS),max(wP,w*.6));float pu=smoothstep(.56,.66,vn(P*.23+4.)*.72+.3*n2+.1*smoothstep(.8,.1,cu)*strasse-.02)*fest;col*=mix(.7,.55,fest);col=mix(col,col*.4+vec3(.012,.013,.015),pu);mN=mix(mN,vec3(0.,0.,1.),pu);mN.xy*=mix(.7,.45,fest);gR=mix(mix(.8,.3,fest),.035,pu);nass=pu;}
 #elif WETTER==3
 {float ra=(1.-max(max(wA,wS),wP)*.8)*(.35+.5*n2);col=mix(col,vec3(.66,.71,.76),ra*.75);}
+#else
+/* Regen: Pfützen auf festem Boden spiegeln Himmel und Lichter */
+if(regenN>.02){float fest=max(max(wA,wS),max(wP,w*.6));float pu=smoothstep(.52,.6,vn(P*.23+4.)*.72+.3*n2+.12*smoothstep(.8,.1,cu)*strasse-.02)*fest*smoothstep(.15,.8,regenN);col=mix(col,col*.35+vec3(.02,.022,.026),pu);mN=mix(mN,vec3(0.,0.,1.),pu);mN.xy*=1.-.5*regenN;gR=mix(mix(gR,.35,fest*regenN*.7),.035,pu);col*=mix(1.,.72,regenN*fest*(1.-pu));nass=pu;}
 #endif
 float nf=1.-smoothstep(25.,110.,far);gN=vec3(mN.x,0.,-mN.y)*nf*1.1;
 col=mix(col,mix(col,A,.35),smoothstep(60.,200.,far)*(1.-wA)*(1.-wP));
@@ -91,7 +98,7 @@ feinLade(px,py,over);for(const g of gw)g.m.visible=!over&&Math.hypot(g.x-px,g.y-
 const wn=jpg('water_n',false),wu={t:{value:0}},spR=Q&&!coarse?new T.WebGLRenderTarget(Q===2?1024:512,Q===2?1024:512,{type:T.HalfFloatType}):null,tm=new T.Matrix4(),an={value:0};
 const wm=new T.MeshStandardMaterial({color:0x1f3338,roughness:.09,metalness:.05,envMapIntensity:1.1,transparent:true,opacity:.95});wm.defines={STANDARD:'',OHNE_WETTER:1};{const a=new T.Color(0x1f3338),b=new T.Color(0x05080c);X.beiLicht.push(n=>wm.color.copy(a).lerp(b,n))}
 wm.onBeforeCompile=s=>{s.uniforms.wt=wu.t;s.uniforms.wn={value:wn};s.uniforms.sp={value:spR?.texture||wn};s.uniforms.tm={value:tm};s.uniforms.an=an;s.vertexShader='varying vec3 vP;varying vec4 vS;uniform mat4 tm;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=(modelMatrix*vec4(position,1.)).xyz;vS=tm*vec4(vP,1.);');
-s.fragmentShader='uniform float wt,an;uniform sampler2D wn,sp;varying vec3 vP;varying vec4 vS;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>',`vec2 wp=vP.xz;vec3 w1=texture2D(wn,wp/9.+wt*vec2(.02,.013)).xyz*2.-1.,w2=texture2D(wn,wp/3.7-wt*vec2(.031,-.022)).xyz*2.-1.;float wf=.26/(1.+length(vViewPosition)*.02);vec2 wv=(w1.xy+w2.xy)*wf;normal=normalize((viewMatrix*vec4(wv.x,1.,wv.y,0.)).xyz);`).replace('#include <opaque_fragment>',`if(an>.5){vec2 su=vS.xy/vS.w+wv*vec2(.22,.4);float fr=.03+.97*pow(1.-max(0.,dot(normalize(vViewPosition),normal)),4.);vec3 sc_=texture2D(sp,clamp(su,.002,.998)).rgb;outgoingLight=mix(outgoingLight*.45,sc_,clamp(fr*1.15,0.,.92));}\n#include <opaque_fragment>`)};
+s.fragmentShader='uniform float wt,an;uniform sampler2D wn,sp;varying vec3 vP;varying vec4 vS;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>',`vec2 wp=vP.xz;vec3 w1=texture2D(wn,wp/9.+wt*vec2(.02,.013)).xyz*2.-1.,w2=texture2D(wn,wp/3.7-wt*vec2(.031,-.022)).xyz*2.-1.;float wf=.3/(1.+length(vViewPosition)*.018);vec3 w3=texture2D(wn,wp/31.+wt*vec2(.012,.007)).xyz*2.-1.;vec2 wv=(w1.xy+w2.xy+w3.xy*1.3)*wf;normal=normalize((viewMatrix*vec4(wv.x,1.,wv.y,0.)).xyz);`).replace('#include <opaque_fragment>',`if(an>.5){vec2 su=vS.xy/vS.w+wv*vec2(.22,.4);float fr=.03+.97*pow(1.-max(0.,dot(normalize(vViewPosition),normal)),4.);vec3 sc_=texture2D(sp,clamp(su,.002,.998)).rgb;outgoingLight=mix(outgoingLight*.45,sc_,clamp(fr*1.15,0.,.92));}\n#include <opaque_fragment>`)};
 const wl=[];const see=new T.Mesh(new T.PlaneGeometry(9000,9000),wm);see.rotation.x=-Math.PI/2;see.position.y=.22-D.Z0;sc.add(see);wl.push(see);
 for(const[z,p]of D.ponds){const sh=new T.ShapeGeometry(new T.Shape(p.map(a=>new T.Vector2(...a)))),m=new T.Mesh(sh,wm);m.rotation.x=-Math.PI/2;m.position.y=z+.12;sc.add(m);wl.push(m);m.mitte=[p.reduce((s,a)=>s+a[0],0)/p.length,p.reduce((s,a)=>s+a[1],0)/p.length]}
 const vc=new T.PerspectiveCamera(),vV=new T.Vector3(),vT=new T.Vector3();let ebene=null,sw=0,takt=0;

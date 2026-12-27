@@ -70,6 +70,9 @@ vec2 ueb=abs(p)-hs;if(ueb.x>0.||ueb.y>0.){float t=min((hs.x-sign(d.x)*vLp.x)/max
 else{vec2 uv=p/vSz+.5;vec4 tx=textureGrad(map,(uv+vF.xy)*vec2(.25,.5),gx,gy);
 vec3 raum=vec3(0.);if(tx.a<.98){float o=(vF.z-.5)*1.2,B=1.75,T_=1.35,U=-1.25,K=3.4;float a=((d.x>0.?B:-B)-(p.x+o))/(abs(d.x)<1e-4?1e-4:d.x),b=((d.y>0.?T_:U)-p.y)/(abs(d.y)<1e-4?1e-4:d.y),k=K/z;float t=min(k,min(a,b));vec3 h=vec3(p.x+o,p.y,0.)+d*t;float s1=hz(vF.zz+1.7),s2=hz(vF.zz+5.1);vec3 wa=mix(vec3(.62,.56,.46),mix(vec3(.42,.52,.5),vec3(.6,.42,.36),s2),s1);
 if(t==b)raum=d.y>0.?vec3(.7):vec3(.3,.2,.12)*(.8+.4*step(.5,fract(h.x*3.)));else{raum=wa;if(t==k){vec2 q=h.xy;vec2 bi=abs(q-vec2(s1*2.-1.,.35))-vec2(.38,.28);if(max(bi.x,bi.y)<0.)raum=max(bi.x,bi.y)>-.05?vec3(.12,.08,.05):mix(vec3(.2,.35,.5),vec3(.6,.5,.25),step(.3,q.y));vec2 sk=abs(q-vec2(1.-s2*2.2,-.55))-vec2(.55,.7);if(max(sk.x,sk.y)<0.)raum=vec3(.26,.16,.09)*(abs(sk.x+.55)<.02||abs(fract(q.y*2.)-.5)<.03?.4:1.);}}
+/* Vorhänge und Blumen auf der Fensterbank */
+if(vF.x<2.5){vec2 u=p/vSz;float g1=hz(vF.zz+9.3);if(g1>.42){float br=.09+.17*hz(vF.zz+2.2);if(abs(u.x)>.5-br-.02*sin(u.y*5.)){vec3 vc=g1>.8?vec3(.78,.32,.24):g1>.66?vec3(.36,.48,.66):vec3(.92,.9,.84);raum=vc*(.78+.22*sin(u.x*95.));}}
+if(hz(vF.zz+7.7)>.74&&u.y<-.3&&abs(u.x)<.36){float nn=hz(floor(u*vec2(24.,30.))+vF.zz);if(u.y<-.41)raum=vec3(.55,.27,.16);else if(nn>.45)raum=nn>.78?(hz(vF.zz+3.)>.5?vec3(.85,.12,.14):vec3(.95,.72,.15)):vec3(.16,.34,.1);}}
 float licht=exp(-(-h.z)*.55);if(vF.x>2.5&&vF.y<.5&&vF.x<3.5&&hz(floor(h.xy*vec2(9.,3.)))>.3&&fract(h.y*3.)<.7)raum=mix(raum,.5+.5*cos(6.28*(hz(floor(h.xy*vec2(9.,3.))+3.)+vec3(0.,.33,.67))),.32);fE=raum*vec3(1.,.72,.42)*vF.w*nacht*.75;raum*=licht*(nacht>.9?.02:.2);fR=.05;}
 c=mix(raum,tx.rgb,tx.a);if(tx.a>.98)fR=.45;fE*=1.-tx.a*.65;
 if(vLt.z>.02){vec2 q=abs(p+vLt.xy/vLt.z*dep)-hs;c*=1.-.5*smoothstep(-.02,.03,max(q.x,q.y));}
@@ -77,7 +80,7 @@ c*=mix(.72,1.,smoothstep(0.,.12,min(-ueb.x,-ueb.y)));}
 diffuseColor.rgb=c;}`).replace('#include <roughnessmap_fragment>','float roughnessFactor=fR;').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=fE;')};
 /* Fensterliste */
 const WI=[],w0=new Float32Array(buf(RA.WI));for(let i=0;i<w0.length;i+=8)if(Math.hypot(w0[i]+307,w0[i+1]+477.5)>8&&Math.hypot(w0[i]+315,w0[i+1]+451.5)>8)WI.push([...w0.subarray(i,i+8)]);
-/* Gauben und Schornsteine aus den Höhendaten */
+X.WI=WI;/* Gauben und Schornsteine aus den Höhendaten */
 const backs=lack({roughness:.95});for(const[x,y,z,a,s,ar,h]of D.DOR){const c=Math.cos(a),n=Math.sin(a);if(!h){const b=Math.min(3.2,Math.max(1.3,Math.sqrt(ar)*.8)),t=1.9,f=feld(backs,x,y);f.box(x,z+.25,-y,t,1.5,b,0xe6e1d4,a);f.box(x-.05*c,z+1.06,-(y-.05*n),t+.35,.14,b+.35,0x4c4a48,a,-.12);WI.push([x+c*t/2,y+n*t/2,z+.42,a,0,Math.min(1.15,b*.62),.95,3])}
 else{const hh=Math.max(.9,h)+.8;feld(backs,x,y).box(x,z-.7+hh/2,-y,.55,hh,.55,0x7d4a3a,a).box(x,z-.7+hh,-y,.68,.1,.68,0x8f8a82,a).rohr([x,z-.7+hh,-y],[x,z-.45+hh,-y],.09,0x5b4036)}}
 /* Läden: Schaufenster, Schild, Markise, Tische */
