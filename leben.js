@@ -2,6 +2,7 @@ import{ORT}from'./ortk.js';
 /* Passanten, Tiere, Hafen, Bahnhof, Park, Wetterteilchen und Spuren */
 import*as KLANG from'./klang.js';import {netz} from './stadt.js';
 import {baueMensch} from './mensch.js';
+import {baueAlltag} from './alltag.js';
 export function baueLeben(X,ME){
 const {T,sc,D,H,H0,zelle,q,Q,JZ,LI,WE,FR,S,coarse,jpg,cam}=X;let seed=4711;const R=()=>(seed=(seed*16807)%2147483647)/2147483647,r2=(a,b)=>a+(b-a)*Math.random(),P=(x,y,h)=>new T.Vector3(x,h,-y),lack=S.lack;
 const mat=lack({roughness:.85}),met=lack({roughness:.5,metalness:.45}),dm=new T.Object3D(),wasser=(x,y)=>(zelle(x,y)&7)===6,netzT=()=>netz(T);
@@ -31,11 +32,13 @@ const JA=[0x6b2d2f,0x2f4030,0x39393d,0x7d6b4a,0x24364d,0x8a8d90,0x4a3a55],HO=[0x
 const NP=[X.mini&&!X.stil?0:2,coarse?3:5,8][Q],leute=[];for(let i=0;i<NP;i++){const f=i%2===1,m=baueMensch(X,f?FR:ME,{kalt,warm,jacke:JA[(i*3+1)%7],hose:HO[(i*2+1)%4],haar:HA[(i*5+2)%6],haut:HU[(i*3)%4],lang:f,bunt:1,nr:i,schal:[0x8a3b32,0x3c5a78,0xb8963e][i%3]});const g=new T.Group();g.add(m.mensch);g.userData.figur=true;g.visible=false;sc.add(g);const z=.94+(i*37%11)/90;g.scale.setScalar(z);leute.push({m,g,aus:true,ph:i,v:r2(1.05,1.45),aw:0,blick:0,bt:0,quer:0,seite:0,z,atem:i*.7})}
 /* einer sitzt ab und zu auf einer Bank */
 const baenke=D.FU.filter(f=>f[0]==='bench');
-function setzeP(p,px,py,frisch){for(let t=0;t<40;t++){const w=wege[Math.random()*wege.length|0],d=Math.random()*w.l,a=auf(w,d),e=Math.hypot(a[0]-px,a[1]-py);if(e<(frisch?14:38)||e>(frisch?70:105)||zelle(a[0],a[1])&16)continue;p.w=w;p.d=d;p.r=Math.random()<.5?1:-1;p.aus=false;p.x=a[0];p.y=a[1];p.h=a[2]+(p.r<0?Math.PI:0);p.g.visible=true;p.bank=null;return}p.aus=true;p.g.visible=false}
+function setzeP(p,px,py,frisch){for(let t=0;t<40;t++){const w=wege[Math.random()*wege.length|0],d=Math.random()*w.l,a=auf(w,d),e=Math.hypot(a[0]-px,a[1]-py);if(e<(frisch?14:38)||e>(frisch?70:105)||zelle(a[0],a[1])&16)continue;p.w=w;p.d=d;p.r=Math.random()<.5?1:-1;p.aus=false;p.x=a[0];p.y=a[1];p.h=a[2]+(p.r<0?Math.PI:0);p.g.visible=true;p.bank=null;p.al=null;return}p.aus=true;p.g.visible=false}
 function setzeB(p,px,py){const l=baenke.filter(b=>{const e=Math.hypot(b[1]-px,b[2]-py);return e>12&&e<90&&!leute.some(q_=>q_.bank===b)});if(!l.length||WE||X.regen>.2)return false;const b=l[Math.random()*l.length|0];p.bank=b;p.aus=false;p.x=b[1];p.y=b[2];p.h=b[3];p.g.visible=true;p.bz=40+Math.random()*60;return true}
+const AL=baueAlltag(X,leute,{auf,wege});
 let start=true,spz=0;
 function gehtAlle(o){const{dt,now,px,py,hd,v}=o;for(const p of leute){if(X.nacht&&p!==leute[0]&&(p.aus||Math.hypot(p.x-px,p.y-py)>35)){p.aus=true;p.g.visible=false;continue}if(p.aus){if((p.w8=(p.w8||0)-dt)<=0||start){if(!(p===leute[NP-1]&&NP>1&&setzeB(p,px,py)))setzeP(p,px,py,start);p.w8=2+Math.random()*9}continue}
 const d=Math.hypot(p.x-px,p.y-py);if(d>180){p.aus=true;p.g.visible=false;continue}
+if(!p.bank&&!(p.steh>0)&&AL.vor(p,o,d))continue;
 p.bt-=dt;if(p.steh>0&&!p.bank){p.steh-=dt;p.h=Math.atan2(py-p.y,px-p.x);p.g.position.set(p.x,H(p.x,p.y),-p.y);p.g.rotation.y=p.h;if(d<40){p.m.gehen(p.ph,0,0,null);p.m.fertig()}continue}
 const zu=Math.atan2(py-p.y,px-p.x);let rel=Math.atan2(Math.sin(zu-p.h),Math.cos(zu-p.h));const zb=p.bt>0?Math.max(-1.15,Math.min(1.15,rel)):d<7&&Math.abs(rel)<1.6?rel*.6:Math.sin(now*.0004+p.ph)*.12;p.blick+=(zb-p.blick)*Math.min(1,dt*5);
 if(p.bank){p.bz-=dt;if(p.bz<0&&d>30){p.aus=true;p.g.visible=false;continue}p.g.position.set(p.x+Math.cos(p.h)*.05,H(p.x,p.y),-(p.y+Math.sin(p.h)*.05));p.g.rotation.y=p.h;if(d<60){p.m.sitzen(now*.001,p.blick);p.m.fertig()}continue}
@@ -46,10 +49,10 @@ if(p.d<0||p.d>p.w.l){const e=auf(p.w,p.d),k=wege.map(w=>{if(w===p.w)return null;
 const a=auf(p.w,p.d),zh=a[2]+(p.r<0?Math.PI:0);let zx=a[0]-Math.sin(zh)*p.quer,zy=a[1]+Math.cos(zh)*p.quer;if(zelle(zx,zy)&16){for(const o2 of[1,-1,1.8,-1.8]){const ax=a[0]-Math.sin(zh)*o2,ay=a[1]+Math.cos(zh)*o2;if(!(zelle(ax,ay)&16)){zx=ax;zy=ay;break}}}
 const dx=zx-p.x,dy=zy-p.y,l=Math.hypot(dx,dy),mx=Math.max(p.vi,1)*1.7*dt,f=l>mx?mx/l:1;p.x+=dx*f;p.y+=dy*f;const rh=l>.02?Math.atan2(dy,dx):zh,dh=Math.atan2(Math.sin(rh-p.h),Math.cos(rh-p.h));p.h+=dh*Math.min(1,dt*5);
 const alt=Math.floor(p.ph/Math.PI);p.ph+=p.vi*dt*4.25/p.z;if(d<35&&Math.floor(p.ph/Math.PI)!==alt){const s=alt%2?.09:-.09;abdruck(p.x-Math.sin(p.h)*s,p.y+Math.cos(p.h)*s,p.h)}
-p.g.position.set(p.x,H(p.x,p.y),-p.y);p.g.rotation.y=p.h;if(d<70||(spz+leute.indexOf(p))%3===0){p.m.gehen(p.ph,p.vi,p.blick);p.m.fertig()}
+if(!p.bank)AL.nach(p,o);p.g.position.set(p.x,H(p.x,p.y),-p.y);p.g.rotation.y=p.h;if(d<70||(spz+leute.indexOf(p))%3===0){p.m.gehen(p.ph,p.vi,p.blick);p.m.fertig()}
 if(kalt&&d<25&&(p.atem-=dt)<0){p.atem=2.6+Math.random();const k=P(p.x+Math.cos(p.h+p.blick)*.14,p.y+Math.sin(p.h+p.blick)*.14,p.g.position.y+1.55*p.z);for(let i=0;i<4;i++)puff(k,[Math.cos(p.h)*.4+r2(-.08,.08),r2(.02,.12),-Math.sin(p.h)*.4+r2(-.08,.08)],{l:1.1,s:.05,w:.22,a:.13,c:[.95,.96,1]})}}
-start=false;spz++}
-function leuteNah(px,py,hd,v){let f=1;for(const p of leute){if(p.aus||p.bank)continue;for(const o of[0,1.2]){const dx=p.x-(px+Math.cos(hd)*o),dy=p.y-(py+Math.sin(hd)*o),d=Math.hypot(dx,dy);if(d<.75){p.x+=dx/(d||1)*(.78-d);p.y+=dy/(d||1)*(.78-d);p.quer+=.05*Math.sign(-dx*Math.sin(p.h)+dy*Math.cos(p.h)||1);p.bt=1.5;if(Math.abs(v)>1){f=.88;if(Math.abs(v)>2.4)X.vorfall?.('person',v)}}}}return f}
+start=false;spz++;AL.blase(dt)}
+function leuteNah(px,py,hd,v){let f=1;for(const p of leute){if(p.aus||p.bank||p.al?.drin)continue;for(const o of[0,1.2]){const dx=p.x-(px+Math.cos(hd)*o),dy=p.y-(py+Math.sin(hd)*o),d=Math.hypot(dx,dy);if(d<.75){p.x+=dx/(d||1)*(.78-d);p.y+=dy/(d||1)*(.78-d);p.quer+=.05*Math.sign(-dx*Math.sin(p.h)+dy*Math.cos(p.h)||1);p.bt=1.5;if(Math.abs(v)>1){f=.88;if(Math.abs(v)>2.4)X.vorfall?.('person',v)}}}}return f}
 /* ---------- Klingel ---------- */
 let ac=null;function klingel(px,py){KLANG.klingel();for(const p of leute)if(!p.aus&&Math.hypot(p.x-px,p.y-py)<22)p.bt=2.6;schreck(px,py,20)}
 /* ---------- Vögel ---------- */
@@ -149,4 +152,4 @@ const weich=!schieb&&(WE===2||g<3||X.regen>.3&&g<3||Math.abs(o.rutsch)>.08);if(M
 if(schieb&&Math.abs(v)>.2&&Math.abs(strecke-lw)>.72){lw=strecke;const s=Math.round(strecke/.72)%2?.1:-.1;abdruck(px-Math.sin(hd)*s,py+Math.cos(hd)*s,hd)}
 teilchen(dt)}
 const nah=(x,y,r)=>{let b=null;for(const p of leute){if(p.aus)continue;const d=Math.hypot(p.x-x,p.y-y);if(d<r){r=d;b=p}}return b};
-return{nah,puff,schreck,wind,leute:leuteNah,klingel,bank,setzeDich,bankblick,lod,tick,menschen:leute,boote,tore}}
+return{nah,puff,schreck,wind,leute:leuteNah,klingel,bank,setzeDich,bankblick,lod,tick,menschen:leute,alltag:AL,boote,tore}}
