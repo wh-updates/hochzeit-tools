@@ -25,7 +25,7 @@ function fahre(dt,now,px,py,hd,v,kfz){const e=einsatz,g=e.g,abst=Math.hypot(e.x-
  if(!e.vorbei&&abst<14){/* Ist Platz? rechts ran oder fast stehen */
   let q=null,qd=12;for(const w of strassen)for(let i=1;i<w[2].length;i++){const[ax,ay]=w[2][i-1],[bx,by]=w[2][i],dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(ax+dx*t-px,ay+dy*t-py);if(d<qd){qd=d;q=[ax+dx*t,ay+dy*t]}}
   const rechts=q?(px-q[0])*Math.sin(hd)-(py-q[1])*Math.cos(hd):9,platz=!kfz||Math.abs(v)<3||rechts>1.3;
-  if(platz||e.warte>6){if(!platz)o.vorfall('rettung');else if(kfz){o.toast('Danke fürs Platzmachen');P.ruf=Math.min(10,(P.ruf||0)+.3)}e.vorbei=true;const l=vorweg(px,py,hd,90);e.weg=[[e.x,e.y],...l.slice(1).length?l.slice(1):[[px+Math.cos(hd)*25,py+Math.sin(hd)*25]]];e.s=0;e.links=true}
+  if(platz||e.warte>6){if(!platz)o.vorfall('rettung');else if(kfz){o.toast('Danke fürs Platzmachen')}e.vorbei=true;const l=vorweg(px,py,hd,90);e.weg=[[e.x,e.y],...l.slice(1).length?l.slice(1):[[px+Math.cos(hd)*25,py+Math.sin(hd)*25]]];e.s=0;e.links=true}
   else{tempo=Math.max(0,(abst-7)*2);e.warte+=dt;if(e.warte>1&&!e.gesagt){e.gesagt=1;o.toast('Platz machen: rechts ran oder anhalten!',2600)}}}
  e.s+=tempo*dt;let s=e.s,i=1;for(;i<e.weg.length;i++){const l=Math.hypot(e.weg[i][0]-e.weg[i-1][0],e.weg[i][1]-e.weg[i-1][1]);if(s<=l)break;s-=l}
  if(i>=e.weg.length||(e.vorbei&&abst>110)){g.visible=false;einsatz=null;klang(false);return}
