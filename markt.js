@@ -1,3 +1,4 @@
+import{ORT}from'./ortk.js';
 /* Netto "Am Mühlenberg 2": Gebäude nach OpenStreetMap, Parkplatz, Unterstand für Einkaufswagen */
 import {autoG,mitRaedern} from './autos.js';
 import {radG} from './wagenbau.js';
@@ -7,8 +8,8 @@ export const MARKT={tuer:[-690.8,-241.4]};
 const drin=(x,y)=>{let c=false;for(let i=0,j=U.length-1;i<U.length;j=i++){const[a,b]=U[i],[d,e]=U[j];if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)c=!c}return c};
 const fest=(GR,x,y)=>{const i=Math.floor(x+1900),j=Math.floor(y+2100);GR[j*3800+i]|=16};
 /* vor dem ersten Aufbau: Grundriss sperren */
-export function marktSperren(GR){for(let x=-708;x<=-665;x++)for(let y=-243;y<=-198;y++)if(drin(x+.5,y+.5))fest(GR,x,y)}
-export function baueMarkt(X,GR){const{T,sc,H}=X,n=netz(T),boden=netz(T);
+export function marktSperren(GR){if(ORT)return;for(let x=-708;x<=-665;x++)for(let y=-243;y<=-198;y++)if(drin(x+.5,y+.5))fest(GR,x,y)}
+export function baueMarkt(X,GR){if(ORT)return;const{T,sc,H}=X,n=netz(T),boden=netz(T);
 const Z=Math.min(...U.map(([x,y])=>H(x,y))),HO=4.2,V=(x,y,h)=>new T.Vector3(x,h,-y),K=c=>new T.Color(c);
 const wand=K(0xe8e4da),sockel=K(0x9a3b32),dach=K(0x55585c);
 for(let i=0;i<U.length;i++){const[ax,ay]=U[i],[bx,by]=U[(i+1)%U.length],l=Math.hypot(bx-ax,by-ay),w=Math.atan2(by-ay,bx-ax),mx=(ax+bx)/2,my=(ay+by)/2;

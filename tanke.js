@@ -1,11 +1,12 @@
+import{ORT}from'./ortk.js';
 /* Tanke!Putbus, Bahnhofstraße 15a: nach Luftbildern (geschwungenes Dach auf Stahlstreben, Glas-Shop mit Tonnendach, Preismast) */
 import {netz} from './stadt.js';
 const O=[340.7,55.8],U=[.0692,.9976],V=[.9976,-.0692],an=(u,v)=>[O[0]+U[0]*u+V[0]*v,O[1]+U[1]*u+V[1]*v],lokal=(x,y)=>[(x-O[0])*U[0]+(y-O[1])*U[1],(x-O[0])*V[0]+(y-O[1])*V[1]];
-export const TANKE={tuer:an(21,8.1),saeule:an(20,3.2),innen:(x,y)=>{const[u,v]=lokal(x,y);return u>-3&&u<47&&v>-1&&v<15}};
+export const TANKE={tuer:an(21,8.1),saeule:an(20,3.2),innen:(x,y)=>{if(ORT)return false;const[u,v]=lokal(x,y);return u>-3&&u<47&&v>-1&&v<15}};
 const PUMPEN=[10,20,30];
-export function tankeSperren(GR){const fuer=(u0,u1,v0,v1,bit)=>{for(let u=u0;u<=u1;u+=.45)for(let v=v0;v<=v1;v+=.45){const[x,y]=an(u,v),i=Math.floor(x+1900),j=Math.floor(y+2100),k=j*3800+i;GR[k]=bit>0?GR[k]|bit:bit<0?GR[k]&~7|2:GR[k]&~(16|32|128|8)}};
+export function tankeSperren(GR){if(ORT)return;const fuer=(u0,u1,v0,v1,bit)=>{for(let u=u0;u<=u1;u+=.45)for(let v=v0;v<=v1;v+=.45){const[x,y]=an(u,v),i=Math.floor(x+1900),j=Math.floor(y+2100),k=j*3800+i;GR[k]=bit>0?GR[k]|bit:bit<0?GR[k]&~7|2:GR[k]&~(16|32|128|8)}};
 fuer(-1,46,-.3,13.4,0);fuer(-6,46,-.6,13.4,-1);fuer(2,44,9.3,14,16);fuer(7,39,.2,.5,16);for(const u of PUMPEN)fuer(u-.6,u+.6,4.2,4.8,16);fuer(-7.4,-7,9,9.6,16)}
-export function baueTanke(X){const{T,sc,H,Q}=X,n=netz(T),glas=netz(T),boden=netz(T),Z=H(...an(22,5)),f=a=>new T.Color(a),V3=(u,y,v)=>{const[x,n_]=an(u,v);return new T.Vector3(x,Z+y,-n_)},P=(u,y,v)=>V3(u,y,v).toArray();
+export function baueTanke(X){if(ORT)return;const{T,sc,H,Q}=X,n=netz(T),glas=netz(T),boden=netz(T),Z=H(...an(22,5)),f=a=>new T.Color(a),V3=(u,y,v)=>{const[x,n_]=an(u,v);return new T.Vector3(x,Z+y,-n_)},P=(u,y,v)=>V3(u,y,v).toArray();
 const quad=(N,a,b,c,d,k)=>{const F=f(k);N.tri(a,b,c,F);N.tri(a,c,d,F);N.tri(a,c,b,F);N.tri(a,d,c,F)};
 const kasten=(u0,u1,y0,y1,v0,v1,k,N=n)=>{const p=(u,y,v)=>V3(u,y,v),a=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];for(let i=0;i<4;i++){const[s,t]=a[i],[q,r]=a[(i+1)%4];quad(N,p(s,y0,t),p(q,y0,r),p(q,y1,r),p(s,y1,t),k)}quad(N,p(u0,y1,v0),p(u1,y1,v0),p(u1,y1,v1),p(u0,y1,v1),k)};
 const stab=(a,b,r,k=0xe9ecee)=>n.rohr(P(...a),P(...b),r,k,r,7);

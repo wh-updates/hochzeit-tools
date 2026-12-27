@@ -1,8 +1,9 @@
+import{ORT}from'./ortk.js';
 /* Wahrzeichen nach Fotos: Zierrat auf den amtlichen LoD2-Wänden (Theater, Orangerie, Marstall, Schlosskirche, Bahnhof, Obelisk) */
-export const WZ={2745:'bahnhof',1117:'theater',1114:'orangerie',866:'marstall',1209:'kirche',2489:'bahnhof'};
+export const WZ=ORT?{}:{2745:'bahnhof',1117:'theater',1114:'orangerie',866:'marstall',1209:'kirche',2489:'bahnhof'};
 export const WZ_FARBE={theater:['#f3f1ea'],orangerie:['#f1eee4'],marstall:['#a9583e','#8f3f2b'],kirche:['#fbf0cc'],bahnhof:['#a34f39','#4c4a4e']};
 
-export function wahrzeichen(X,netz,glas){const{T,D,H}=X,V=(x,y,h)=>new T.Vector3(x,h,-y),W=new Map(),glow=netz(T),stein=netz(T);
+export function wahrzeichen(X,netz,glas){if(ORT)return()=>false;const{T,D,H}=X,V=(x,y,h)=>new T.Vector3(x,h,-y),W=new Map(),glow=netz(T),stein=netz(T);
 /* Wände je Gebäude: Anfang, Richtung, Außenseite, Breite, Höhe */
 for(const i in WZ){const l=[],z0=D.BZ[i];for(const[t,R]of D.B[i]){if(t!=='W')continue;const r=R[0],p=[];for(let k=0;k<r.length;k+=3)p.push([r[k]/10,r[k+1]/10,r[k+2]/10]);let nx=0,ny=0;p.forEach((a,k)=>{const b=p[(k+1)%p.length];nx+=(a[1]-b[1])*(a[2]+b[2]);ny+=(a[2]-b[2])*(a[0]+b[0])});const n=Math.hypot(nx,ny);if(!n)continue;nx/=n;ny/=n;const ux=-ny,uy=nx;let u0=1e9,u1=-1e9,h1=0,h0=1e9,A;for(const a of p){const u=a[0]*ux+a[1]*uy;if(u<u0){u0=u;A=a}u1=Math.max(u1,u);h1=Math.max(h1,a[2]);h0=Math.min(h0,a[2])}const b=u1-u0,mx=A[0]+ux*b/2,my=A[1]+uy*b/2;l.push({x:A[0],y:A[1],ux,uy,nx,ny,b,h1,h0,mx,my,g:Math.max(z0,H(mx+nx*.6,my+ny*.6)),z0,i:+i})}W.set(WZ[i],[...(W.get(WZ[i])||[]),...l])}
 const nahWand=(x,y)=>{for(const l of W.values())for(const w of l){const dx=x-w.x,dy=y-w.y,u=dx*w.ux+dy*w.uy,o=dx*w.nx+dy*w.ny;if(u>-1&&u<w.b+1&&Math.abs(o)<1.3)return true}return false};

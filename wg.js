@@ -1,5 +1,6 @@
+import{ORT}from'./ortk.js';
 /* Mietwohnungen in den Ortsteilen: Tür, Schild, anmieten, alte behalten oder freigeben */
-export const ORTE_WG={wg_lb:{n:'Lauterbach',preis:360,p:[1458.5,-1269.8],a:2.814},wg_pa:{n:'Pastitz',preis:260,p:[193.4,1080.3],a:-.186},wg_nd:{n:'Neuendorf',preis:280,p:[-1206.2,-1700.5],a:1.258}};
+export const ORTE_WG=ORT?{}:{wg_lb:{n:'Lauterbach',preis:360,p:[1458.5,-1269.8],a:2.814},wg_pa:{n:'Pastitz',preis:260,p:[193.4,1080.3],a:-.186},wg_nd:{n:'Neuendorf',preis:280,p:[-1206.2,-1700.5],a:1.258}};
 export function baueWg(X,{P,W,UI,AUF,RM,fassade,betreten}){const{T,sc,H}=X;
 const miete=()=>Object.keys(P.wg||{}).reduce((s,k)=>s+(ORTE_WG[k]?.preis||0),0);
 const tafel=(txt,w,h,bg,fg)=>{const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);g.fillStyle=fg;g.font=`700 ${c.height*.42}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';const z=txt.split('|');z.forEach((t,i)=>g.fillText(t,256,c.height*(i+.5)/z.length,490));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return new T.MeshStandardMaterial({map:t})};
