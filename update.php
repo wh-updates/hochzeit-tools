@@ -29,10 +29,10 @@ function pfadOk(string $p): bool { return $p !== '' && strlen($p) < 200 && preg_
 function holeUrl(string $url, int $max): string {
   if (!preg_match('~^https://~i', $url)) throw new RuntimeException('Die Update-Adresse muss mit https:// beginnen.');
   if (!function_exists('curl_init')) throw new RuntimeException('Auf dem Webspace fehlt cURL. Bitte das Update-Paket von Hand hochladen.');
-  $b = ''; $c = curl_init($url);
-  curl_setopt_array($c, [CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 4, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_TIMEOUT => 90, CURLOPT_CONNECTTIMEOUT => 12, CURLOPT_USERAGENT => 'Putbus3D',
+  /* eine Verbindung für alle Dateien, sonst dauert ein Update mit vielen Bildern Minuten */ static $c = null; if ($c === null) $c = curl_init(); else curl_reset($c); $b = '';
+  curl_setopt_array($c, [CURLOPT_URL => $url, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 4, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_TIMEOUT => 90, CURLOPT_CONNECTTIMEOUT => 12, CURLOPT_USERAGENT => 'Putbus3D',
     CURLOPT_WRITEFUNCTION => function ($c, $t) use (&$b, $max) { $b .= $t; return strlen($b) > $max ? 0 : strlen($t); }]);
-  $ok = curl_exec($c); $s = curl_getinfo($c, CURLINFO_RESPONSE_CODE); curl_close($c);
+  $ok = curl_exec($c); $s = curl_getinfo($c, CURLINFO_RESPONSE_CODE);
   if (!$ok || $s !== 200) throw new RuntimeException("Die Update-Adresse antwortet nicht richtig (Status $s)."); return $b; }
 
 /* Liste der Abholstelle mit den eigenen Dateien vergleichen, nur Geändertes laden und geprüft einspielen */
