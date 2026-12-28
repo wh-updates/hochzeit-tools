@@ -14,7 +14,7 @@ const wert=L*(dx*nx+dy*ny)/d/(1+d/40),alt=wahl.get(bi);if(!alt||wert>alt.wert)wa
 bauen(feld,lack){const holz=lack({roughness:.7}),dach=lack({roughness:.6,side:T.DoubleSide}),W=0xf7f5ee;
 for(const[bi,w]of wahl){const{mx,my,nx,ny,h,z0}=w,L=Math.min(w.L,26),tx=-ny,ty=nx,ry=Math.atan2(ty,tx),f=feld(holz,mx,my),
 P=(s,o,z)=>[mx+tx*s+nx*o,z0+z,-(my+ty*s+ny*o)],kasten=(s,o,z,sl,sh,st,k=W)=>{const q=P(s,o,z);f.box(q[0],q[1],q[2],sl,sh,st,k,ry)};
-const breit=L*(bi%3===0?.92:.62),etagen=[];for(let z=3.05;z<h-1.9&&etagen.length<3;z+=2.95)etagen.push(z);if(!etagen.length)continue;
+const breit=L*(bi%3===0?.92:.62),etagen=[];/* Läden bleiben frei: keine Stützen vor Schaufenster und Schild */if((D.SH||[]).some(s=>{const u=(s[0]-mx)*tx+(s[1]-my)*ty,o=(s[0]-mx)*nx+(s[1]-my)*ny;return Math.abs(u)<L/2+2&&Math.abs(o)<2.5}))continue;for(let z=3.05;z<h-1.9&&etagen.length<3;z+=2.95)etagen.push(z);if(!etagen.length)continue;
 const n=Math.max(2,Math.round(breit/2.3)),top=etagen.at(-1)+2.55;
 for(const z of etagen){kasten(0,.7,z,breit,.16,1.4);kasten(0,1.36,z+1.02,breit,.09,.09);kasten(0,1.36,z+.2,breit,.06,.06);
 for(let s=-breit/2+.12;s<breit/2;s+=.24)kasten(s,1.36,z+.6,.05,.82,.04);for(const e of[-1,1]){kasten(e*breit/2,.7,z+1.02,.09,.09,1.4);kasten(e*breit/2,.72,z+.6,.05,.82,1.3)}}
