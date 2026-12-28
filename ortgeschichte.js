@@ -2,6 +2,16 @@
    Schritte: [Person, Aufgabe, Gespräch] oder [Ort (Suchmuster), Aufgabe, 'foto'|'hin', Name] */
 const S='Sebastian',U='Uwe',P='Frau Petersen',M='Mia',F='Fiete',R='Polizistin Lange';
 const G={
+middelhagen:{t:'Das Heft aus der alten Schule',g:210,s:[
+['lindemann','Frau Petersen hat ein Schulheft gefunden',[[P,'Ein altes Schulheft, mit Tinte geschrieben. Auf jeder Seite ist etwas aus Middelhagen gemalt.'],[S,'Und was fehlt?'],[P,'Die letzte Seite. Vielleicht findest du, was darauf sein sollte.']]],
+[/Schulmuseum/,'Fang beim Schulmuseum an','foto','Schulmuseum'],[/Katharinen/,'Fotografier die Kirche','foto','St.-Katharinen-Kirche'],
+['kalle','Uwe kennt das Bild',[[U,'Den Hügel kenne ich. Bei uns sagen sie Herzogsgrab.'],[U,'Als Junge bin ich mit dem Rad hingefahren.']]],
+[/Herzogsgrab/,'Fahr zum Herzogsgrab','foto','Herzogsgrab'],
+['lindemann','Bring Frau Petersen das Foto',[[P,'Jetzt ist das Heft vollständig. Danke.']]]]},
+breege:{t:'Die Skizzen vom Bodden',g:210,s:[
+['boje','Fiete sucht seine alten Skizzen wieder',[[F,'Ich habe früher Orte gezeichnet, an denen ich angelegt habe. Die Blätter sind weg, die Plätze sind noch da.'],[S,'Ich mach dir Fotos.']]],
+[/Gedenkstein Julius/,'Fotografier den Gedenkstein','foto','Gedenkstein'],[/Prismens/,'Dann die Prismensäule','foto','Prismensäule'],[/Breeger Bodden/,'Und das Gasthaus am Bodden','foto','Breeger Bodden'],
+['boje','Zeig Fiete die Bilder',[[F,'So sah das auf meinem Blatt auch aus, nur schiefer.'],[S,'Behalt die Fotos.']]]]},
 binz:{t:'Das Mädchen im Strandkorb',g:220,s:[
 ['lindemann','Frau Petersen hat etwas gefunden',[[P,'Dieses Foto lag in einem alten Buch. Ein Mädchen im Strandkorb, dahinter das Kurhaus.'],[S,'Wer ist sie?'],[P,'Das will ich ja wissen. Auf der Rückseite steht nur „Binz, am Turm“.']]],
 [/Kurpark$/,'Vergleich das Foto im Kurpark','foto','Kurpark'],[/Müther/,'„Am Turm“: Fotografier den Müther-Turm','foto','Müther-Turm'],
