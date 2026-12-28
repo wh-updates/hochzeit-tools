@@ -40,6 +40,30 @@ sellin:{t:'Die Brücke, die immer wiederkommt',g:220,s:[
 [/Sellin Ost/,'Am Bahnhof Sellin Ost wartet ein Hinweis','hin','Bahnhof Sellin Ost'],
 ['boje','Fiete kannte den Kapellmeister',[[F,'Der mit dem Anker drauf. Alle anderen hatten eine Harfe.']]],
 ['lindemann','Sag es Frau Petersen',[[P,'Der Anker! Den trage ich seit dreißig Jahren am Mantel und wusste es nicht.']]]]},
+sagard:{t:'Das Wasser von Sagard',g:210,s:[
+['lindemann','Frau Petersen kennt das älteste Bad der Insel',[[P,'Vor über zweihundert Jahren kamen die feinen Leute nicht ans Meer, sondern nach Sagard. Wegen der Quelle.'],[S,'Hier war ein Kurbad?'],[P,'Das erste auf ganz Rügen, 1795. Meine Vorfahrin hat dort Gläser gespült.']]],
+[/St. Michaelis/,'Fotografier die Kirche St. Michaelis','foto','St. Michaelis'],[/Paltrockmühle/,'Schau dir die Mühle an','foto','Paltrockmühle Sagard'],
+['boje','Fiete erzählt vom Dobberworth',[[F,'Der große Hügel vor dem Ort ist ein Grab. Die Sage sagt, eine Riesin hat dort ihre Schürze ausgeschüttet.'],[F,'Sie wollte einen Damm bauen. Die Schürze ist gerissen.']]],
+[/^Bahnhof Sagard/,'Am Bahnhof wartet ein Paket','hin','Bahnhof Sagard'],
+['lindemann','Bring Frau Petersen das Paket',[[P,'Ein altes Badeglas! Mit Sagarder Wappen.'],[S,'Von deiner Vorfahrin?'],[P,'Wer weiß. Gespült hat sie es bestimmt.']]]]},
+glowe:{t:'Funkspruch aus Glowe',g:210,s:[
+['boje','Fiete hat einen Zettel gefunden',[[F,'Lag in einer Flasche an der Mole. Drei Zeilen Morsezeichen.'],[S,'Und was steht da?'],[F,'Hier gab es früher Rügen Radio, die Funkstelle für die Schiffe. Frag mal, wer das noch lesen kann.']]],
+[/Südmole/,'Fotografier die Fundstelle','foto','Südmole Glowe'],[/rettungsstation/,'Frag bei der Wasserrettung','hin','Wasserrettung'],
+['kalle','Uwe war Funker',[[U,'Zeig her. Das heißt: „Alles gut. Bin bald zu Hause.“'],[U,'So etwas haben wir jeden Tag weitergegeben. Das war das Schönste am Dienst.']]],
+[/^Kapelle/,'Fotografier die Kapelle','foto','Kapelle Glowe'],
+['boje','Erzähl Fiete, was da steht',[[S,'Alles gut. Bin bald zu Hause.'],[F,'Hm. Dann stecke ich ihn wieder in die Flasche. Vielleicht braucht ihn noch jemand.']]]]},
+samtens:{t:'Der verpasste Anschluss',g:200,s:[
+['jette','Mia vermisst ihren Rucksack',[[M,'Ich bin in Samtens umgestiegen und mein Rucksack ist weg! Mein ganzes Sagenheft ist da drin.'],[S,'Dann gehen wir den Weg noch einmal ab.']]],
+[/^Bahnhof Samtens/,'Such am Bahnhof','hin','Bahnhof Samtens'],[/^Findling/,'Mia hat am Findling Pause gemacht','foto','Findling'],
+['rieck','Frag Polizistin Lange',[[R,'Ein Rucksack mit Zwergen darauf? Den hat jemand an der Kirche gesehen.']]],
+[/^Kirche Samtens/,'Schau an der Kirche nach','foto','Kirche Samtens'],
+['jette','Bring Mia den Rucksack',[[M,'Das Heft ist noch da! Und jemand hat etwas hineingeschrieben.'],[S,'Was denn?'],[M,'„Schöne Sagen. Bitte weiterschreiben.“']]]]},
+gingst:{t:'Die Schere des Schneiders',g:220,s:[
+['lindemann','Frau Petersen sucht eine Schere',[[P,'Gingst war ein Ort der Handwerker. Schneider, Schuster, Weber. Mir fehlt für die Ausstellung eine alte Schneiderschere.'],[S,'Wo fange ich an?'],[P,'Bei den Handwerkerstuben natürlich.']]],
+[/Handwerkerstuben/,'Geh zu den Historischen Handwerkerstuben','foto','Handwerkerstuben'],[/Ortsbrand/,'Schau dir das Denkmal zum Brand von 1950 an','foto','Denkmal des Ortsbrandes'],
+['kalle','Uwe erinnert sich an den Brand',[[U,'1950 hat halb Gingst gebrannt. Meine Oma hat nur eines gerettet: ihr Nähzeug.'],[U,'Die Schere liegt bei mir in der Werkstatt. Nimm sie mit, aber bring sie wieder.']]],
+[/St. Jacobi/,'Fotografier St. Jacobi','foto','St. Jacobi'],
+['lindemann','Bring Frau Petersen die Schere',[[P,'Die hat ein Feuer überstanden. Die bekommt den besten Platz.'],[S,'Uwe will sie zurück.'],[P,'Nach der Ausstellung. Versprochen.']]]]},
 baabe:{t:'Hinter dem Mönchgut-Tor',g:200,s:[
 ['kalle','Uwe repariert ein altes Schild',[[U,'Früher war hier die Grenze zum Mönchgut. Drüben hatten sie eigene Trachten und eigene Regeln.'],[U,'Auf dem Schild fehlt ein Wort. Vielleicht steht es noch irgendwo im Ort.']]],
 [/Kirche Baabe/,'Schau an der Kirche nach','foto','Kirche Baabe'],[/^Kurpark/,'Dann im Kurpark','foto','Kurpark Baabe'],[/^Baabe$/,'Und am Bahnhof','foto','Bahnhof Baabe'],
