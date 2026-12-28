@@ -34,7 +34,7 @@ vec3 mN=mix(mix(TM(3.,P/2.6),TM(4.,P/2.2),wB),TM(5.,P/2.1),wL*(1.-wB));gR=.97;
 float w=M(gr+(n2-.5)*.35);col=mix(col,kies*vec3(.78,.68,.5)*(.8+.3*n1),w);mN=mix(mN,TM(4.,P/2.2),w);
 float wP=M(a.b+(n2-.55)*.32*smoothstep(-1.2,-2.,cu));vec3 pf=TX(2.,P/1.6);float pl=dot(pf,vec3(.33));col=mix(col,mix(pf,vec3(pl),.75)*(1.55+.35*n1),wP);mN=mix(mN,TM(2.,P/1.6),wP);gR=mix(gR,.88,wP);
 float wS=M(a.g);vec3 st=TX(1.,P/2.);col=mix(col,st*(.85+.35*n1),wS);mN=mix(mN,TM(1.,P/2.)*vec3(1.3,1.3,1.),wS);gR=mix(gR,.8,wS);
-float fu=(1.-smoothstep(.1,.2,dot(st,vec3(.33))))*wS+(1.-smoothstep(.1,.17,pl))*wP*(1.-wS);col=mix(col,vec3(.055,.075,.022),fu*smoothstep(.55,.8,n2*.6+n1*.45)*.8);
+float fu=(1.-smoothstep(.1,.2,dot(st,vec3(.33))))*wS+(1.-smoothstep(.1,.17,pl))*wP*(1.-wS);col=mix(col,vec3(.055,.075,.022),fu*smoothstep(.55,.8,n2*.6+n1*.45)*${/binz|sellin|goehren|baabe/.test(ORT)?'.12':'.55'});
 /* Asphalt mit Flicken, Rissen und dunkler Fahrspur */
 float wA=M(a.r);if(wA>.001){float al=dot(TX(0.,P/3.),vec3(.33));vec3 as=vec3(.098,.1,.106)*(al/.22)*(.82+.36*n3+.12*n1);
 vec2 fz=floor(P/vec2(7.,5.)),fp=fract(P/vec2(7.,5.));float fh=hs(fz+3.7);if(fh>.87){vec2 r0=vec2(.12+.3*hs(fz),.15+.2*hs(fz+9.)),r1=r0+vec2(.2+.3*hs(fz+2.),.3);vec2 e=min(fp-r0,r1-fp)*vec2(7.,5.);float ed=min(e.x,e.y);as*=mix(1.,.86,smoothstep(0.,.03,ed));as*=1.-.22*smoothstep(.04,0.,abs(ed));}
