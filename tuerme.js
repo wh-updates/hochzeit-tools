@@ -1,7 +1,7 @@
 /* Wahrzeichen nach Fotos: die drei Türme am Kap Arkona */
 import{ORT}from'./ortk.js';
 const ARKONA=[[-105,117,'leucht',8],[-113,128,'schinkel',8],[87,-119,'peil',6]];
-export function tuerme(X){const L=ORT==='arkona'?ARKONA:null;if(!L)return null;const{T,H}=X;
+export function tuerme(X){const L=ORT==='arkona'?ARKONA:ORT==='bergen'?[[775,522,'arndt',7]]:null;if(!L)return null;const{T,H}=X;
 return{weg:(x,y)=>L.some(t=>Math.hypot(x-t[0],y-t[1])<t[3]),
 bauen(feld,lack){const stein=lack({roughness:.92}),glas=lack({roughness:.12,metalness:.6}),weiss=lack({roughness:.6});
 for(const[x,y,art]of L){const h=H(x,y)-.3,f=feld(stein,x,y),g=feld(glas,x,y),w=feld(weiss,x,y),
@@ -19,6 +19,11 @@ const q=(y0,y1,s,k,n=f)=>n.box(x,h+(y0+y1)/2,-y,s,y1-y0,s,k);q(0,1,9.6,0x77706a)
 for(const a of[0,1.571,3.142,4.712])for(const[z,b,hh]of[[3.4,1,1.7],[8.6,1,1.7],[13.6,1,1.5]])fenster(z,4.38,a,b,hh,true);
 q(17.1,17.5,9.5,0xc9b8a0);for(let i=-4;i<=4;i+=2)for(const s of[-4.55,4.55]){f.box(x+i,h+17.95,-y+s,1.1,.9,.45,0xa34e3a);f.box(x+s,h+17.95,-y+i,.45,.9,1.1,0xa34e3a)}
 rund(f,17.5,19.6,1.7,1.7,0xa34e3a,8);rund(g,19.6,20.8,1.5,1.5,0x7f9aa8,8);rund(w,20.8,22,1.75,.1,0x3f474c,8)}
+else if(art==='arndt'){/* Ernst-Moritz-Arndt-Turm: zwei Backsteinstufen mit Bogenfenstern, Stahlkuppel mit Glas */
+rund(f,0,1.4,5.4,5.3,0x74695c);rund(f,1.4,13,4.6,4.4,0xa4503a);rund(f,13,13.6,5.3,5.3,0xc9b8a0);gelaender(13.6,5.1,0x2c3033);rund(f,13.6,22,3.4,3.25,0xa4503a);rund(f,22,22.6,4,4,0xc9b8a0);gelaender(22.6,3.85,0x2c3033);
+for(const[z0,z1,r]of[[1.8,13,4.6],[14,22,3.4]])for(let z=z0;z<z1;z+=.55)rund(f,z,z+.035,r*(1-(z-z0)*.0038)+.012,r*(1-(z-z0)*.0038)+.012,0x8a4132);
+for(let i=0;i<8;i++){const a=i*.785+.2;fenster(5,4.47,a,1,2.4,true);fenster(10,4.38,a,.8,1.3,true);fenster(17.5,3.24,a,.8,2.6,true)}
+rund(f,22.6,23.6,2.7,2.7,0xa4503a);g.geo(new T.SphereGeometry(2.7,24,12,0,6.283,0,1.571),new T.Matrix4().makeTranslation(x,h+23.6,-y),0x9cc0d0);for(let i=0;i<12;i++){let v=null;for(let k=0;k<=6;k++){const a=i/12*6.283,b=k/6*1.571,p=[x+Math.cos(a)*Math.cos(b)*2.73,h+23.6+Math.sin(b)*2.73,-y+Math.sin(a)*Math.cos(b)*2.73];if(v)w.rohr(v,p,.05,0x4a555c,.05,4);v=p}}rund(w,26.2,26.8,.5,.5,0x4a555c,10);w.rohr([x,h+26.8,-y],[x,h+28.5,-y],.06,0x2c3033,.03,6)}
 else{/* Peilturm: rund, dunkler Backstein, Glaskuppel */
 rund(f,0,1.2,3.9,3.8,0x6e665e);rund(f,1.2,17,3.6,3.3,0x7d3d30);for(let z=1.6;z<17;z+=.5){const r=3.6-(z-1.2)/15.8*.3+.012;rund(f,z,z+.035,r,r,0x66332a)}
 for(const z of[4.5,9,13.5])for(let i=0;i<4;i++)fenster(z,3.6-(z-1.2)/15.8*.3-.06,i*1.571+.4,.75,1.3,true);

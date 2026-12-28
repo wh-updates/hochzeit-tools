@@ -1,7 +1,7 @@
 import{ORT}from'./ortk.js';
 /* Wahrzeichen nach Fotos: Zierrat auf den amtlichen LoD2-Wänden (Theater, Orangerie, Marstall, Schlosskirche, Bahnhof, Obelisk) */
-export const WZ=ORT?({binz:{588:'kurhaus'},granitz:{3:'jagdschloss'},spyker:{25:'spyker'},ranzow:{44:'ranzow'},altefaehr:{444:'ziegelkirche'},wiek:{295:'ziegelkirche'},bergen:{2157:'ziegelkirche'}}[ORT]||{}):{2745:'bahnhof',1117:'theater',1114:'orangerie',866:'marstall',1209:'kirche',2489:'bahnhof'};
-export const WZ_FARBE={jagdschloss:['#ecd9a8','#6d6f70'],spyker:['#a8332a','#5f7268'],ranzow:['#f4f1ea','#a5432e'],ziegelkirche:['#b56a52','#9c4232'],kurhaus:['#f6f0dc','#a5432e'],theater:['#f3f1ea'],orangerie:['#f1eee4'],marstall:['#a9583e','#8f3f2b'],kirche:['#fbf0cc'],bahnhof:['#a34f39','#4c4a4e']};
+export const WZ=ORT?({binz:{588:'kurhaus'},granitz:{3:'jagdschloss'},spyker:{25:'spyker'},ranzow:{44:'ranzow'},altefaehr:{444:'ziegelkirche'},wiek:{295:'ziegelkirche'},bergen:{2157:'ziegelkirche'},garz:{75:'ziegelhaus',78:'ziegelhaus'}}[ORT]||{}):{2745:'bahnhof',1117:'theater',1114:'orangerie',866:'marstall',1209:'kirche',2489:'bahnhof'};
+export const WZ_FARBE={jagdschloss:['#ecd9a8','#6d6f70'],spyker:['#a8332a','#5f7268'],ranzow:['#f4f1ea','#a5432e'],ziegelkirche:['#b56a52','#9c4232'],ziegelhaus:['#b06048','#a5432e'],kurhaus:['#f6f0dc','#a5432e'],theater:['#f3f1ea'],orangerie:['#f1eee4'],marstall:['#a9583e','#8f3f2b'],kirche:['#fbf0cc'],bahnhof:['#a34f39','#4c4a4e']};
 
 export function wahrzeichen(X,netz,glas){if(ORT&&!Object.keys(WZ).length)return()=>false;const{T,D,H}=X,V=(x,y,h)=>new T.Vector3(x,h,-y),W=new Map(),glow=netz(T),stein=netz(T);
 /* Wände je Gebäude: Anfang, Richtung, Außenseite, Breite, Höhe */
