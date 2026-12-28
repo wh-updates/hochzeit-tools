@@ -4,6 +4,9 @@ import {netz} from './stadt.js';
 const seite=(o,a)=>[o[0]+o[3]*a,o[1]-o[2]*a]; /* rechts neben der Fahrtrichtung */
 /* vor dem Aufbau der Hindernisse: Masten und Zapfsäulen als Hindernis vormerken */
 export function strasseSperren(D,GR){
+/* Leitpfosten an freien Landstraßen: alle 50 m, nur ohne Gehweg und ohne Häuser in der Nähe */
+{const Z=28,haus=new Set(D.B.map(b=>Math.floor(b[0][1][0][0]/10/Z)+'|'+Math.floor(b[0][1][0][1]/10/Z))),kl=(x,y)=>{const i=Math.floor(x+1900),j=Math.floor(y+2100);return i<0||j<0||i>=3800||j>=3600?99:GR[j*3800+i]},frei=(x,y)=>{const i=Math.floor(x/Z),j=Math.floor(y/Z);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(haus.has((i+a)+'|'+(j+b)))return false;return true};
+for(const[k,w,p,,mi,m]of D.W){if(mi||m!=='A'||!/primary|secondary|tertiary/.test(k)||w<5.5)continue;let e=20;for(let i=1;i<p.length;i++){const[ax,ay]=p[i-1],[bx,by]=p[i],l=Math.hypot(bx-ax,by-ay);if(l<.1)continue;const c=(bx-ax)/l,s=(by-ay)/l;for(;e<l;e+=50)for(const v of[-1,1]){const x=ax+c*e-s*v*(w/2+.9),y=ay+s*e+c*v*(w/2+.9),g=kl(x,y),h=kl(x-s*v*1.5,y+c*v*1.5);if(g&48||[3,4,5,6].includes(g&7)||(h&7)===5||(h&7)===3||!frei(x,y))continue;D.FU.push(['leit',x,y,Math.atan2(s,c)+(v>0?Math.PI:0),'',2])}e-=l}}}
 for(const a of D.AM||[]){const[x,y]=seite(a,a[4]+.55);D.FU.push(['s_ampel',x,y,0,'',2])}
 for(const a of D.OT||[]){const[x,y]=seite(a,a[4]+.9);D.FU.push(['s_ort',x,y,0,'',2])}
 for(const[tx,ty,h]of D.TS||[])for(const u of[-2.2,2.2]){const x=tx+Math.cos(h)*u,y=ty+Math.sin(h)*u;for(let a=-.5;a<=.5;a+=.5)for(let b=-.5;b<=.5;b+=.5){const i=Math.floor(x+a+1900),j=Math.floor(y+b+2100);if(i>=0&&j>=0&&i<3800&&j<3600)GR[j*3800+i]|=16}}}
