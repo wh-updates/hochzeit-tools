@@ -36,7 +36,8 @@ float wS=M(a.g);vec3 st=TX(1.,P/2.);col=mix(col,st*(.85+.35*n1),wS);mN=mix(mN,TM
 float fu=(1.-smoothstep(.1,.2,dot(st,vec3(.33))))*wS+(1.-smoothstep(.1,.17,pl))*wP*(1.-wS);col=mix(col,vec3(.055,.075,.022),fu*smoothstep(.55,.8,n2*.6+n1*.45)*.8);
 /* Asphalt mit Flicken, Rissen und dunkler Fahrspur */
 float wA=M(a.r);if(wA>.001){float al=dot(TX(0.,P/3.),vec3(.33));vec3 as=vec3(.098,.1,.106)*(al/.22)*(.82+.36*n3+.12*n1);
-vec2 fz=floor(P/vec2(7.,5.)),fp=fract(P/vec2(7.,5.));float fh=hs(fz+3.7);if(fh>.8){vec2 r0=vec2(.12+.3*hs(fz),.15+.2*hs(fz+9.)),r1=r0+vec2(.2+.3*hs(fz+2.),.3);vec2 e=min(fp-r0,r1-fp)*vec2(7.,5.);float ed=min(e.x,e.y);as*=mix(1.,.68,smoothstep(0.,.03,ed));as*=1.-.45*smoothstep(.05,0.,abs(ed));}
+vec2 fz=floor(P/vec2(7.,5.)),fp=fract(P/vec2(7.,5.));float fh=hs(fz+3.7);if(fh>.87){vec2 r0=vec2(.12+.3*hs(fz),.15+.2*hs(fz+9.)),r1=r0+vec2(.2+.3*hs(fz+2.),.3);vec2 e=min(fp-r0,r1-fp)*vec2(7.,5.);float ed=min(e.x,e.y);as*=mix(1.,.86,smoothstep(0.,.03,ed));as*=1.-.22*smoothstep(.04,0.,abs(ed));}
+as*=1.+(vn(P*24.)-.5)*.34*(1.-smoothstep(6.,26.,far));
 float ri=abs(vn(P*.33+vec2(vn(P*2.),vn(P*2.+9.))*.5+vn(P*7.)*.06)-.5);as*=1.-.38*smoothstep(.0035,.0008,ri)*smoothstep(.6,.8,n3);
 col=mix(col,as,wA);mN=mix(mN,TM(0.,P/3.),wA);gR=mix(gR,.86,wA);}
 /* Bordstein */
