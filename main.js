@@ -44,6 +44,7 @@ if(coarse&&!lade('leicht1',false)){merke('leicht1',true);merke('grafik',0);merke
 if(coarse&&!lade('leicht5',false)){merke('leicht5',true);merke('last',0);merke('deckel',9);merke('laden',false)}
 if(coarse&&!lade('leicht4',false)){merke('leicht4',true);merke('meide',[]);merke('not',1);merke('versuche',0);merke('mini0',false);merke('laden',false)}
 if(coarse&&!lade('leicht3',false)){merke('leicht3',true);merke('meide',[]);merke('grafik',0);merke('mini',true);merke('not',1);merke('versuche',0);merke('mini0',false);merke('laden',false)}
+/* 2.0.3: Ursache der Abbrüche behoben, Sperren zurücknehmen und wieder mit voller Ausstattung starten */if(coarse&&!lade('leicht6',false)){merke('leicht6',true);merke('grafik',1);merke('mini',false);merke('not',1);merke('last',2);merke('schlicht',false);merke('meide',[]);merke('versuche',0);merke('mini0',false);merke('laden',false);merke('deckel',9)}
 /* erste Stufe nach Gerät wählen, danach passt sich das Spiel selbst an */
 const AUTO=lade('auto',lade('grafik',null)===null||coarse);merke('auto',AUTO);
 const geraet=()=>{if(coarse)return 0;let n='';try{const g=document.createElement('canvas').getContext('webgl'),e=g.getExtension('WEBGL_debug_renderer_info');n=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER));g.getExtension('WEBGL_lose_context')?.loseContext()}catch{return 0}
@@ -404,7 +405,10 @@ Object.assign(window,{FASSADE:(x,y)=>fassade(x,y),SZ,ABS:()=>absteigen(),SPR:()=
 {const vz=document.createElement('small');set.append(vz);fetch('./version.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{vz.textContent='Fassung '+d.version+(NOT>1?' · Minimalstufe':'')+' · '+gpu;}).catch(()=>{})}
 POL.bauen();if(NOT)nachziehen=einfach(sc,LI,truebe,NOT>1,teile);
 TAG=baueTag(X,{sun,sun2,dome,himF,wolken,scheibe,weit:q.weit,setB0:b=>{B0=b;ren.toneMappingExposure=b*bel},setEl:()=>{if(himmel){const a=Math.atan2(sd.z,sd.x);himmel.offset.x=.5+bk-(a/2/Math.PI+.5)}},datum:zp,fest:UH===-1?new Date().getHours()+new Date().getMinutes()/60:UH,wart:WART});
-if(coarse||NOT){$('lt').textContent='Grafik wird vorbereitet …';const ok=await schonstart(ren,sc,cam,teile,step,(a,n,f,z='')=>{stelle=(a==='T'?'Bild ':'')+n+(z?' '+z:'');schl='TPW'.includes(a)?a+' '+n:null;$('lb').style.width=f*100+'%'},()=>comp?comp.render(.016):ren.render(sc,cam),MEIDE,laden);schl=null;if(!ok)await new Promise(()=>{});if(NOT)WACHE=waechter(ren,sc,cam,nachziehen)}
+if(coarse||NOT){$('lt').textContent='Grafik wird vorbereitet …';
+/* Manche Dinge (Müllwagen, Marktstände, Fahrgäste) entstehen erst beim ersten Bild. Erst trocken laufen lassen und vereinfachen, sonst gehen sie ungeprüft an die Grafik und das Handy bricht ab */
+{const R=ren.render;ren.render=()=>{};try{for(let i=1;i<9;i++)step(performance.now()+i*300)}finally{ren.render=R}if(NOT){nachziehen?.();WACHE=waechter(ren,sc,cam,nachziehen)}await new Promise(r=>setTimeout(r,20))}
+const ok=await schonstart(ren,sc,cam,teile,step,(a,n,f,z='')=>{stelle=(a==='T'?'Bild ':'')+n+(z?' '+z:'');schl='TPW'.includes(a)?a+' '+n:null;$('lb').style.width=f*100+'%'},()=>comp?comp.render(.016):ren.render(sc,cam),MEIDE,laden);schl=null;if(!ok)await new Promise(()=>{})}
 /* alles einmal übersetzen, damit beim Fahren nichts stockt */else{$('lt').textContent='Grafik wird vorbereitet …';try{if(comp)ren.setRenderTarget(comp.renderTarget1);const u=ren.compileAsync(sc,cam);ren.setRenderTarget(null);await Promise.race([u,new Promise(r=>setTimeout(r,8000))])}catch{ren.setRenderTarget(null)}}
 /* Am PC alle Grafikdaten vorab laden, damit unterwegs nichts nachkommt */
 if(!coarse&&Q&&(navigator.deviceMemory||8)>=8&&lade('vorlad',true)){$('lt').textContent='Die Stadt wird vorgeladen …';q.kachel=1e9;await B.alle(f=>$('lb').style.width=f*80+'%');
