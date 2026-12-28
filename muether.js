@@ -4,15 +4,17 @@ import{ORT}from './ortk.js';
 const MX=338,MY=-164;
 export const muetherWeg=(x,y)=>ORT==='binz'&&Math.hypot(x-MX,y-MY)<8;
 export function muether(X){if(ORT!=='binz')return;
-/* Ring mit abgerundet quadratischem Grundriss */
-const N=48,z0=X.H(MX,MY),g=new T.Group(),weiss=new T.MeshStandardMaterial({color:0xeeece6,roughness:.55,side:T.DoubleSide}),glas=new T.MeshStandardMaterial({color:0x1c2b36,roughness:.08,metalness:.6,side:T.DoubleSide}),P=(r,h,i)=>{const a=i/N*Math.PI*2,c=Math.cos(a),s=Math.sin(a),k=Math.pow(c**4+s**4,-.25);return[r*k*c,h,r*k*s]};
-const band=(prof,mat)=>{const p=[],ix=[];for(const[r,h]of prof)for(let i=0;i<=N;i++)p.push(...P(r,h,i));for(let j=0;j<prof.length-1;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;ix.push(a,b,a+1,a+1,b,b+1)}const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(p,3));q.setIndex(ix);q.computeVertexNormals();const m=new T.Mesh(q,mat);m.castShadow=X.Q>0;m.receiveShadow=true;g.add(m)};
-band([[1.15,-.6],[.8,.3],[.72,2.2],[.95,2.7]],weiss);
-band([[.95,2.7],[1.9,2.85],[2.7,3.2],[3.15,3.65],[3.25,3.85]],weiss);
-band([[3.18,3.85],[3.32,4.6],[3.18,5.35]],glas);
-band([[3.25,5.35],[3.15,5.55],[2.6,6.05],[1.7,6.45],[.7,6.68],[.02,6.73]],weiss);
-/* Fensterholme an den vier Seiten */
-for(let i=0;i<N;i+=4){const a=P(3.3,3.85,i),b=P(3.36,5.35,i),s=new T.Mesh(new T.BoxGeometry(.07,1.52,.07),weiss);s.position.set((a[0]+b[0])/2,4.6,(a[2]+b[2])/2);g.add(s)}
-/* Treppe zur Kapsel */
-for(let i=0;i<14;i++){const s=new T.Mesh(new T.BoxGeometry(.34,.1,1.1),weiss);s.position.set(-6.6+i*.3,.15+i*.2,0);g.add(s)}
-g.position.set(MX,z0,-MY);X.sc.add(g)}
+/* Betonschale: abgerundet quadratischer Grundriss, auf jeder Seite ein großes Fenster mit runden Ecken (nach Foto) */
+const N=200,J=64,z0=X.H(MX,MY),g=new T.Group(),W0=1.75,HO=3.35,R0=3.5,weiss=new T.MeshStandardMaterial({color:0xefede8,roughness:.5,side:T.DoubleSide}),glas=new T.MeshStandardMaterial({color:0x6d8794,roughness:.06,metalness:.5,transparent:true,opacity:.5,side:T.DoubleSide,depthWrite:false}),braun=new T.MeshStandardMaterial({color:0x3a2d28,roughness:.5}),stahl=new T.MeshStandardMaterial({color:0x5b4c46,roughness:.55,metalness:.3});
+const r=t=>{/* Höhe 0–1: unten bauchig, oben flach */const v=t*2-1,e=v<0?2.3:3.2;return R0*Math.pow(Math.max(0,1-Math.pow(Math.abs(v),e)),1/e)},P=(t,i,f=1)=>{const a=i/N*Math.PI*2,c=Math.cos(a),s=Math.sin(a),k=Math.pow(c**6+s**6,-1/6),q=r(t)*f;return[q*k*c,W0+t*HO,q*k*s]};
+const T_=j=>.5-.5*Math.cos(j/J*Math.PI),fenster=(t,i)=>{const a=(i/N*4+.5)%1-.5,u=Math.abs(Math.tan(a*Math.PI/2))/.82,v=Math.abs(t-.53)/.3;return u**5+v**5<1};
+const wand=[],sch=[];for(let j=0;j<J;j++)for(let i=0;i<N;i++){const t0=T_(j),t1=T_(j+1),f=fenster((t0+t1)/2,i+.5),k=f?.985:1,A=P(t0,i,k),B=P(t0,i+1,k),C=P(t1,i+1,k),D=P(t1,i,k);(f?sch:wand).push(...A,...D,...B,...B,...D,...C)}
+const netz=(p,m,s=true)=>{const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(p,3));q.computeVertexNormals();const o=new T.Mesh(q,m);o.castShadow=s&&X.Q>0;o.receiveShadow=true;g.add(o)};
+/* weiche Normalen für die Schale */{const q=new T.BufferGeometry(),p=new Float32Array(wand),n=new Float32Array(wand.length),v=new T.Vector3();for(let i=0;i<p.length;i+=3){const x=p[i],y=(p[i+1]-W0-HO/2)*2.1,z=p[i+2];v.set(x**5/R0**4+x*.05,y*Math.abs(y)/HO*1.3,z**5/R0**4+z*.05).normalize();n.set([v.x,v.y,v.z],i)}q.setAttribute('position',new T.BufferAttribute(p,3));q.setAttribute('normal',new T.BufferAttribute(n,3));const o=new T.Mesh(q,weiss);o.castShadow=X.Q>0;o.receiveShadow=true;g.add(o)}netz(sch,glas,false);
+const box=(x,y,z,a,b,c,m,ry=0,rz=0)=>{const o=new T.Mesh(new T.BoxGeometry(a,b,c),m);o.position.set(x,y,z);o.rotation.set(0,ry,rz);o.castShadow=X.Q>0;g.add(o);return o};
+/* Fensterrahmen und Sprossen: zwei senkrecht, eine waagerecht */for(let s=0;s<4;s++){const w=s*Math.PI/2,h=new T.Group();h.rotation.y=w;g.add(h);const b2=(y,z,a,b)=>{const o=new T.Mesh(new T.BoxGeometry(.07,a,b),braun);o.position.set(R0*.99,y,z);h.add(o)};const M=W0+HO*.53,HH=HO*.3;for(const z of[-.95,.95])b2(M,z,HH*1.96,.09);b2(M-HH*.36,0,.09,R0*1.6);const l=[];for(let k=0;k<=48;k++){const a=k/48*Math.PI*2,c=Math.cos(a),q=Math.sin(a);l.push(new T.Vector3(R0*.99,M+Math.sign(q)*Math.abs(q)**.4*HH,Math.sign(c)*Math.abs(c)**.4*R0*.82))}h.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(l,true),96,.045,6,true),braun))}
+/* Boden, Decke, Fuß */box(0,W0+HO*.2,0,5.2,.08,5.2,new T.MeshStandardMaterial({color:0x9a8a74,roughness:.8}));box(0,W0+HO*.36,0,1.7,.06,.9,weiss);for(const[x,z]of[[-1.2,.2],[1.2,-.2],[.2,1],[-.3,-1]])box(x,W0+HO*.29,z,.42,.5,.42,weiss);
+{const f=new T.Mesh(new T.LatheGeometry([[1.05,-1],[.72,.1],[.66,1],[.74,1.6],[1.2,W0+.12]].map(p=>new T.Vector2(...p)),32),weiss);f.castShadow=X.Q>0;g.add(f)}const kn=new T.Mesh(new T.SphereGeometry(.16,14,10),weiss);kn.position.y=W0+HO+.08;g.add(kn);
+/* Stahltreppe mit Podest und Geländer an der Landseite */const X0=-R0-.75,ho=W0+HO*.21;box(X0,ho,0,1.4,.06,1.3,stahl);for(const z of[-.6,.6])for(const x of[X0-.6,X0+.5])box(x,ho/2-.3,z,.07,ho+.6,.07,stahl);const st=11;for(let i=0;i<st;i++)box(X0+.1,ho-(i+1)*ho/st,.85+i*.27,1,.05,.26,stahl);for(const x of[X0-.4,X0+.6]){const L=Math.hypot(ho,st*.27),o=box(x,ho/2-.05,.8+st*.135,.06,.16,L,stahl);o.rotation.x=Math.atan2(ho,st*.27);const q=box(x,ho/2+.9,.8+st*.135,.045,.045,L,stahl);q.rotation.x=Math.atan2(ho,st*.27);for(let i=0;i<=st;i+=3)box(x,ho-i*ho/st+.45,.75+i*.27,.04,.95,.04,stahl)}
+for(const[x,z,a,c]of[[X0,-.63,1.4,.04],[X0-.68,0,.04,1.3]])for(const y of[.5,.95])box(x,ho+y,z,a,.04,c,stahl);
+g.position.set(MX,z0,-MY);X.sc.add(g);(X.wz||(X.wz=[])).push([MX,MY,1]);for(let i=0;i<9;i++)X.wz.push([MX+X0+.1,MY-.9-i*.33,.62])}
