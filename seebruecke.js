@@ -44,6 +44,9 @@ if(!nahUmriss(x,y)){f.tri(E[0],E[1],E[2],k);f.tri(E[0],E[2],E[3],k)}
 const h=hoehe(x,y),rand=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>!drin(x+a,y+b)&&H0(x+a,y+b)<h-.35);
 for(const[a,b]of rand){const rx=x+a*.5,ry=y+b*.5;if(!nahUmriss(x,y))f.box(rx,h-.22,-ry,a?.14:1.04,.42,a?1.04:.14,0x6e5a44,0)}
 if((i%4===0&&j%4===0&&nahUmriss(x,y))||(rand.length&&(i+j)%4===0&&!nahUmriss(x,y))){const g=Math.min(H0(x,y),SEE)-1.5;if(h-g>1)f.rohr([x,g,-y],[x,h-.2,-y],.17,0x5a4a38,.15,7)}}
+/* Plankenfugen quer zur Brücke */
+{const a=teile[0],o=a.reduce((m,q)=>H0(q[0],q[1])>H0(m[0],m[1])?q:m),e=a.reduce((m,q)=>Math.hypot(q[0]-o[0],q[1]-o[1])>Math.hypot(m[0]-o[0],m[1]-o[1])?q:m),l=Math.hypot(e[0]-o[0],e[1]-o[1])||1,ux=(e[0]-o[0])/l,uy=(e[1]-o[1])/l,w=Math.atan2(uy,ux);
+for(let t=0;t<l;t+=.6)for(let s=-14;s<=14;s++){const x=o[0]+ux*t-uy*s,y=o[1]+uy*t+ux*s;if(teile.some(p=>[-.5,0,.5].every(d=>inUmriss(p,x-uy*d,y+ux*d))))feld(holz,x,y).box(x,hoehe(x,y)+.03,-y,.09,.02,1.02,0x4d3d2c,w)}}
 /* Geländer und Laternen entlang der Umrisse */
 for(const p of teile){const zu=Math.hypot(p[0][0]-p.at(-1)[0],p[0][1]-p.at(-1)[1])<.5;let weit=0;
 for(let i=1;i<p.length;i++){const[ax,ay]=p[i-1],[bx,by]=p[i],l=Math.hypot(bx-ax,by-ay);if(l<.3)continue;const ux=(bx-ax)/l,uy=(by-ay)/l;

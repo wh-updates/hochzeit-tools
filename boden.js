@@ -28,6 +28,7 @@ vec3 ton=jz<.5?vec3(.98,.97,.62):jz<1.5?vec3(.8,1.12,.5):jz<2.5?vec3(.85,1.08,.5
 vec3 kies=TX(4.,P/2.2),offen=min(luft,vec3(.34,.32,.28))*(kies/vec3(.4,.38,.33))*vec3(.86,.8,.7);vec3 laub=mix(TX(5.,P/2.1),TX(5.,P.yx/3.7),.4)*1.9;
 if(jz>.5&&jz<2.5)laub=mix(laub,gras*.8,.35);
 /* offener Boden: gedämpft und mit Grasflecken statt Sandfläche */offen*=vec3(.74,.76,.72);wB*=.08+.6*smoothstep(.46,.76,vn(P*.21)*.75+vn(P*.9)*.25);col=mix(gras,offen,wB);col=mix(col,laub,wL*(1.-wB));
+/* heller Sand bleibt hell (Strand) */float san=smoothstep(.15,.27,lh)*smoothstep(-.025,.005,luft.r-luft.g)*smoothstep(-.035,.0,luft.g-luft.b);col=mix(col,luft*vec3(1.02,.97,.88)*(.86+.2*n2+.1*n1),san);
 vec3 mN=mix(mix(TM(3.,P/2.6),TM(4.,P/2.2),wB),TM(5.,P/2.1),wL*(1.-wB));gR=.97;
 /* Wege */
 float w=M(gr+(n2-.5)*.35);col=mix(col,kies*vec3(.78,.68,.5)*(.8+.3*n1),w);mN=mix(mN,TM(4.,P/2.2),w);

@@ -24,6 +24,8 @@ stein.rohr([x+.19*d,f+1,Z],[x+.34*d,f+.82,Z+.06],.055,k,.045,6).rohr([x+.34*d,f+
 if(ORT){const kirche=W.has('ziegelkirche');
 for(const w of W.get('ziegelkirche')||[]){if(w.b<3.5||w.h0>3||w.h1<5)continue;const h=Math.min(w.h1,13);reihe(w,3.4,u=>bogen(w,u,1.3,Math.min(1.3,w.b*.4),h-2.6,0xe6d6c0));sims(w,.35,.16,0x8a6a5a,.7)}
 for(const w of[...(W.get('jagdschloss')||[])]){if(w.h1<12||w.b<.8)continue;const n=Math.max(1,Math.round(w.b/1.5));for(let i=0;i<n;i++)box(w,(i+.5)*w.b/n,w.h1+.35,-.18,w.b/n*.55,.75,.4,0xecd9a8);sims(w,w.h1-.35,.22,0xc9a86a,.3)}
+/* Kurhaus Binz: Rundbogen im Erdgeschoss, Fensterachsen und Gesimse darüber */
+for(const w of W.get('kurhaus')||[]){if(w.b<2.2||w.h0>3)continue;const n=Math.min(6,Math.floor((w.h1-.6)/3.4));if(n<1)continue;reihe(w,3,u=>{bogen(w,u,.8,1.5,2.6,0xfdfaf0);for(let k=1;k<n;k++)bogen(w,u,.9+k*3.4,1.15,1.9,0xfdfaf0)},.5);sims(w,3.8,.22,0xfdfaf0,.3);sims(w,n*3.4+.5,.4,0xfdfaf0,.4);sims(w,.35,.14,0xbdb4a0,.7);for(let i=0;i<=Math.floor(w.b/6);i++){const u=Math.min(w.b-.2,.2+i*6);box(w,u,(n*3.4+.5)/2,.08,.34,n*3.4+.5,.16,0xfdfaf0)}}
 for(const n of[stein,glow]){const o=new T.Mesh(n.bau(),new T.MeshStandardMaterial({vertexColors:true,roughness:n===glow?.15:.85,side:T.DoubleSide}));o.castShadow=X.Q>0;o.receiveShadow=true;X.sc.add(o)}
 return kirche?nahWand:()=>false}
 /* ---------- Theater: Säulenvorhalle mit Giebel, Rundbogenreihen ---------- */
