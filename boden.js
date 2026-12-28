@@ -24,10 +24,10 @@ float aa=max(.012,fwidth(P.x)+fwidth(P.y))*.6;float n1=vn(P*.35),n2=vn(P*1.7),n3
 float wB=smoothstep(.66,.84,kl+(n2-.5)*.18),wL=1.-smoothstep(.12,.4,kl+(n2-.5)*.2);
 vec3 g1=mix(TX(3.,P/2.6),TX(3.,P.yx/6.1),.45)/vec3(.28,.245,.112);vec3 luft=clamp(A,vec3(.02),vec3(.6));
 float lh=dot(luft,vec3(.3,.6,.1));vec3 gras=luft*min(1.,.115/max(lh,.001))*g1*1.05;float gl=dot(gras,vec3(.3,.6,.1));
-vec3 ton=jz<.5?vec3(.98,.97,.62):jz<1.5?vec3(.8,1.12,.5):jz<2.5?vec3(.85,1.08,.5):vec3(1.12,.98,.55);gras=mix(gras,gl*ton*1.25,jz<.5?.55:.42);
+vec3 ton=jz<.5?vec3(.98,.97,.62):jz<1.5?vec3(.8,1.12,.5):jz<2.5?vec3(.85,1.08,.5):vec3(1.12,.98,.55);gras=mix(gras,gl*ton*1.25,jz<.5?.55:.68);
 vec3 kies=TX(4.,P/2.2),offen=min(luft,vec3(.34,.32,.28))*(kies/vec3(.4,.38,.33))*vec3(.86,.8,.7);vec3 laub=mix(TX(5.,P/2.1),TX(5.,P.yx/3.7),.4)*1.9;
 if(jz>.5&&jz<2.5)laub=mix(laub,gras*.8,.35);
-/* offener Boden: gedämpft und mit Grasflecken statt Sandfläche */offen*=vec3(.74,.76,.72);wB*=.3+.7*smoothstep(.38,.68,vn(P*.21)*.75+vn(P*.9)*.25);col=mix(gras,offen,wB);col=mix(col,laub,wL*(1.-wB));
+/* offener Boden: gedämpft und mit Grasflecken statt Sandfläche */offen*=vec3(.74,.76,.72);wB*=.08+.6*smoothstep(.46,.76,vn(P*.21)*.75+vn(P*.9)*.25);col=mix(gras,offen,wB);col=mix(col,laub,wL*(1.-wB));
 vec3 mN=mix(mix(TM(3.,P/2.6),TM(4.,P/2.2),wB),TM(5.,P/2.1),wL*(1.-wB));gR=.97;
 /* Wege */
 float w=M(gr+(n2-.5)*.35);col=mix(col,kies*vec3(.78,.68,.5)*(.8+.3*n1),w);mN=mix(mN,TM(4.,P/2.2),w);
