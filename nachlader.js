@@ -1,0 +1,7 @@
+/* Lädt die übrigen Orte in einem eigenen Prozess, unabhängig von der Grafik. Auftrag: {l:[[Pfad,Prüfsumme,Größe,gepackt]],gleich,gross,basis,C} */
+const sha=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join(''),warte=ms=>new Promise(r=>setTimeout(r,ms)),packt='DecompressionStream'in self;
+onmessage=async({data:{l,gleich,gross,basis,C}})=>{const c=await caches.open(C),ges=l.reduce((s,q)=>s+(packt&&q[3]||q[2]),0),t0=performance.now();let ist=0,dick=0,zuletzt=0,voll=false;
+const einer=async()=>{while(l.length&&!voll){const i=dick>=gross?l.findIndex(q=>q[2]<1.5e6):0;if(i<0){await warte(60);continue}const[p,h,n,z]=l.splice(i,1)[0],d=n>=1.5e6;dick+=d;
+for(let v=0;v<3;v++){try{const g=packt&&z&&!v,r=await fetch(`${basis}${p}${g?'.jz.txt':''}?frisch=${h.slice(0,8)}${v||''}`,{cache:'no-store'});if(r.ok){let b=await r.arrayBuffer();const u=new Uint8Array(b,0,Math.min(2,b.byteLength));if(g&&u[0]===31&&u[1]===139)b=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();if(await sha(b)===h){await c.put(basis+'__d/'+h,new Response(b,{headers:{'Content-Type':g?'application/json':r.headers.get('Content-Type')||''}}));break}}}catch(e){if(e?.name==='QuotaExceededError'){voll=true;break}}await warte(400*(v+1))}
+dick-=d;ist+=packt&&z||n;const t=performance.now();if(t-zuletzt>500){zuletzt=t;postMessage([ist,ges,ist/1048.576/(t-t0)])}}};
+await Promise.all(Array.from({length:gleich},einer));postMessage('fertig')}
