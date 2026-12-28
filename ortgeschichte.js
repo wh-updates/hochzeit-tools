@@ -2,6 +2,18 @@
    Schritte: [Person, Aufgabe, Gespräch] oder [Ort (Suchmuster), Aufgabe, 'foto'|'hin', Name] */
 const S='Sebastian',U='Uwe',P='Frau Petersen',M='Mia',F='Fiete',R='Polizistin Lange';
 const G={
+dranske:{t:'Die Kugel am Bug',g:210,s:[
+['boje','Fiete rätselt über eine Steinkugel',[[F,'In Dranske liegt eine Kugel aus Sandstein, eine halbe Tonne schwer. Wer rollt denn sowas herum?'],[S,'Ich sehe sie mir an.']]],
+[/Hartsandstein/,'Fotografier die Steinkugel','foto','Steinkugel'],[/Marinehistor/,'Frag im Heimatmuseum nach','foto','Heimatmuseum'],[/Friedhofskapelle/,'Und schau an der Kapelle vorbei','foto','Friedhofskapelle'],
+['boje','Berichte Fiete',[[F,'Und, weggerollt ist sie nicht?'],[S,'Keinen Zentimeter.']]]]},
+trent:{t:'Müller, Gutsherr, Küster',g:210,s:[
+['lindemann','Frau Petersen ordnet alte Postkarten',[[P,'Drei Karten aus Trent, ohne Beschriftung: eine Mühle, ein Gutshaus, eine Kirche. Gibt es die noch?'],[S,'Ich fahre hin.']]],
+[/Windmühle/,'Fotografier die Windmühle','foto','Windmühle'],[/Gutshaus/,'Dann das Gutshaus','foto','Gutshaus'],[/Katharina/,'Zuletzt St. Katharina','foto','St. Katharina'],
+['lindemann','Bring Frau Petersen die Bilder',[[P,'Jetzt kann ich die Karten beschriften. Danke.']]]]},
+lietzow:{t:'Der Turm über dem Bodden',g:210,s:[
+['jette','Mia zeichnet Türme',[[M,'In Lietzow steht die Ruine eines Wasserturms. Und von oben soll man bis Ralswiek sehen.'],[S,'Du willst Beweise?'],[M,'Zwei Fotos reichen.']]],
+[/Wasserturmruine/,'Fotografier die Wasserturmruine','foto','Wasserturmruine'],[/Blick nach Ralswiek/,'Such den Blick nach Ralswiek','foto','Blick nach Ralswiek'],
+['jette','Zeig Mia die Bilder',[[M,'Der Turm sieht müde aus. Den male ich trotzdem.']]]]},
 middelhagen:{t:'Das Heft aus der alten Schule',g:210,s:[
 ['lindemann','Frau Petersen hat ein Schulheft gefunden',[[P,'Ein altes Schulheft, mit Tinte geschrieben. Auf jeder Seite ist etwas aus Middelhagen gemalt.'],[S,'Und was fehlt?'],[P,'Die letzte Seite. Vielleicht findest du, was darauf sein sollte.']]],
 [/Schulmuseum/,'Fang beim Schulmuseum an','foto','Schulmuseum'],[/Katharinen/,'Fotografier die Kirche','foto','St.-Katharinen-Kirche'],
