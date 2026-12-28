@@ -1,7 +1,7 @@
 import{ORT}from'./ortk.js';
 /* Wahrzeichen nach Fotos: Zierrat auf den amtlichen LoD2-Wänden (Theater, Orangerie, Marstall, Schlosskirche, Bahnhof, Obelisk) */
-export const WZ=ORT?{}:{2745:'bahnhof',1117:'theater',1114:'orangerie',866:'marstall',1209:'kirche',2489:'bahnhof'};
-export const WZ_FARBE={theater:['#f3f1ea'],orangerie:['#f1eee4'],marstall:['#a9583e','#8f3f2b'],kirche:['#fbf0cc'],bahnhof:['#a34f39','#4c4a4e']};
+export const WZ=ORT?(ORT==='binz'?{588:'kurhaus'}:{}):{2745:'bahnhof',1117:'theater',1114:'orangerie',866:'marstall',1209:'kirche',2489:'bahnhof'};
+export const WZ_FARBE={kurhaus:['#f6f0dc','#a5432e'],theater:['#f3f1ea'],orangerie:['#f1eee4'],marstall:['#a9583e','#8f3f2b'],kirche:['#fbf0cc'],bahnhof:['#a34f39','#4c4a4e']};
 
 export function wahrzeichen(X,netz,glas){if(ORT)return()=>false;const{T,D,H}=X,V=(x,y,h)=>new T.Vector3(x,h,-y),W=new Map(),glow=netz(T),stein=netz(T);
 /* Wände je Gebäude: Anfang, Richtung, Außenseite, Breite, Höhe */
