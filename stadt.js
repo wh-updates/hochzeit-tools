@@ -4,6 +4,7 @@ import {radG} from './wagenbau.js';
 import {mitRaedern,modell,parkbar,mische} from './autos.js';
 import {TANKE} from './tanke.js';
 import {brueckenFeld,brueckenBau} from './seebruecke.js';
+import {skywalk} from './skywalk.js';
 import {tuerme} from './tuerme.js';
 import {baederstil} from './baeder.js';
 import {wahrzeichen,WZ,WZ_FARBE} from './wahrzeichen.js';
@@ -40,7 +41,7 @@ const zier=new T.MeshStandardMaterial({vertexColors:true,roughness:.85});
 /* Traufgesims, Stockwerksband und Steinsockel entlang einer Wand */
 const gesims=(p,z0,bi,x0,y0)=>{let h1=-1e9;for(const a of p)h1=Math.max(h1,a.y-z0);if(h1<2.6||h1>13)return;const o=p.filter(a=>a.y-z0>h1-.15),u=p.filter(a=>a.y-z0<.35);if(o.length<2||u.length<2)return;let nx=0,ny=0;p.forEach((a,i)=>{const b=p[(i+1)%p.length];nx+=(-a.z+b.z)*(a.y+b.y);ny+=(a.y-b.y)*(a.x+b.x)});const l=Math.hypot(nx,ny);if(!l)return;nx/=l;ny/=l;const f=feld(zier,x0,y0,false),leiste=(q,h,hh,t,k)=>{let a=q[0],b=q[1],m=0;for(const c of q)for(const d of q){const e=(c.x-d.x)**2+(c.z-d.z)**2;if(e>m){m=e;a=c;b=d}}const L=Math.sqrt(m);if(L<2.2)return;f.box((a.x+b.x)/2+nx*t/2,z0+h,(a.z+b.z)/2-ny*t/2,L,hh,t,k,Math.atan2(-(b.z-a.z),b.x-a.x))};const hell=[0xf2efe6,0xe3ded0,0xcfc8b8][bi%3];leiste(o,h1-.12,.2,.2,hell);leiste(o,h1-.3,.08,.11,hell);if(h1>5.2&&bi%3<2)leiste(u,3.15,.14,.1,hell);leiste(u,.28,.56,.07,[0x8d877b,0x77726a,0x9a8f7e][bi%3])};
 const AO=new Map(),kontakt=(p,z0)=>{const u=p.filter(a=>a.y-z0<.35);if(u.length<2)return;let a=u[0],b=u[1],m=0;for(const c of u)for(const d of u){const e=(c.x-d.x)**2+(c.z-d.z)**2;if(e>m){m=e;a=c;b=d}}if(m<2.2)return;let nx=0,ny=0;p.forEach((c,i)=>{const d=p[(i+1)%p.length];nx+=(-c.z+d.z)*(c.y+d.y);ny+=(c.y-d.y)*(c.x+d.x)});const l=Math.hypot(nx,ny);if(!l)return;nx/=l;ny/=l;const k=Math.floor(a.x/200)+'|'+Math.floor(-a.z/200);let f=AO.get(k);if(!f)AO.set(k,f={p:[],c:[],x:(Math.floor(a.x/200)+.5)*200,y:(Math.floor(-a.z/200)+.5)*200});const n=Math.max(1,Math.ceil(Math.sqrt(m)/4)),P=(t,o)=>{const x=a.x+(b.x-a.x)*t+nx*o,y=-(a.z+(b.z-a.z)*t)+ny*o;return[x,H(x,y)+.035,-y]},S=[[0,.5],[.55,.2],[1.7,0]];for(let i=0;i<n;i++)for(let j=0;j<2;j++){const[o0,a0]=S[j],[o1,a1]=S[j+1],A=P(i/n,o0),B=P((i+1)/n,o0),C=P((i+1)/n,o1),E=P(i/n,o1);f.p.push(...A,...B,...C,...A,...C,...E);for(const v of[a0,a0,a1,a0,a1,a1])f.c.push(0,0,0,v)}};
-const BRUECKE=brueckenFeld(X),BAEDER=baederstil(X),TURM=tuerme(X),WEG=(x,y)=>!!(BRUECKE?.gondel(x,y)||TURM?.weg(x,y));
+const BRUECKE=brueckenFeld(X),BAEDER=baederstil(X),TURM=tuerme(X),SKY=skywalk(X),WEG=(x,y)=>!!(BRUECKE?.gondel(x,y)||TURM?.weg(x,y));
 D.B.forEach((bd,bi)=>{const x0=bd[0][1][0][0]/10,y0=bd[0][1][0][1]/10;if(TANKE.innen(x0,y0)||WEG(x0,y0))return;const see=BRUECKE?.haus(x0,y0);/* die zwei Schlosspergolen sind im Gebäudemodell nur Klötze, sie baut leben.js */if(Math.hypot(x0+307,y0+477.5)<9||Math.hypot(x0+315,y0+451.5)<9)return;const w=Math.hypot(x0,y0)<250?wc[bi%4]:wc[bi%7],dach=new T.Color().setHex(D.RC[bi],T.SRGBColorSpace),hl=dach.getHSL({});{const bl=hl.h>.24&&hl.h<.75;dach.setHSL(bl?.6:hl.h,bl?hl.s*.18:hl.s,Math.max(.1,bl?hl.l*.8:hl.l))}const z0=D.BZ[bi],ty=D.TY[bi],h7=(bi*7919)%101/101,wm_=ty===0?(h7<.45?brett:h7<.6?back:putz):ty===1?(h7<.7?back:altputz):ty===4?platte:ty===3&&h7<.16?back:h7>.93&&ty<4?altputz:putz,wf_=wm_===back?WEI:wm_===brett?HB[bi%4]:ty===3||ty===0?KP[bi%8]:ty===5?NB[bi%4]:ty===4?NB[1+bi%3]:w;
 const wz=WZ_FARBE[WZ[bi]];if(wz){if(wz[1])dach.set(wz[1]);else dach.set('#66696e')}
 for(const[t,R_]of bd){const rs=R_.map(r=>{const a=[];for(let i=0;i<r.length;i+=3)a.push(V(r[i]/10,r[i+1]/10,z0+(r[i+2]<3&&!see?-2:r[i+2]/10)));return a}),o=rs[0];if(o.length<3)continue;
@@ -50,7 +51,7 @@ if(t==='W')kontakt(o,z0);
 const n=new T.Vector3();o.forEach((a,i)=>{const b=o[(i+1)%o.length];n.x+=(a.y-b.y)*(a.z+b.z);n.y+=(a.z-b.z)*(a.x+b.x);n.z+=(a.x-b.x)*(a.y+b.y)});n.normalize();if(t==='R'&&n.y<0){n.negate();rs.forEach(r=>r.reverse())}
 const u=Y.clone().cross(n);if(u.lengthSq()<1e-4)u.set(1,0,0);u.normalize();const v=n.clone().cross(u),pr=r=>r.map(p=>new T.Vector2(p.dot(u),p.dot(v))),all=rs.flat(),fl=t==='R'&&Math.abs(n.y)>.99,m=t==='W'?(wz?(WZ[bi]==='marstall'||WZ[bi]==='bahnhof'?back:putz):wm_):fl?flach:ziegel,k=t==='W'?(BAEDER&&!wz&&BAEDER.villa(bi)&&wm_!==back?FC('#f4f2ea'):wz?(WZ[bi]==='marstall'||WZ[bi]==='bahnhof'?FC(WZ[bi]==='marstall'?'#f0b09a':'#c8705a'):FC(wz[0])):wf_):fl?grau:dach,f=feld(m,x0,y0);
 for(const tr of T.ShapeUtils.triangulateShape(pr(o),rs.slice(1).map(pr)))f.tri(...tr.map(i=>all[i]),k,tr.map(i=>{const p=all[i];return t==='W'?[p.dot(u),p.y-z0]:[p.dot(u),p.dot(v)]}))}});
-TURM?.bauen(feld,lack);
+TURM?.bauen(feld,lack);SKY?.bauen(feld,lack);
 if(BAEDER)X.baeder=BAEDER.bauen(feld,lack);
 /* Rinnen und Fallrohre */
 const zink=lack({roughness:.45,metalness:.5});const GU=new Float32Array(buf(RA.GU));
