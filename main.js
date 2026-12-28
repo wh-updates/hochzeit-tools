@@ -112,7 +112,7 @@ const [D,RA,ME,,HL,FR,FEIN]=await Promise.all([holJson(PFAD+'stadt.json'),holJso
 const rolle=(e,u)=>{const w=e.width,s=Math.round(u*w),d=new e.data.constructor(e.data.length);for(let y=0;y<e.height;y++)for(let x=0;x<w;x++)for(let c=0;c<4;c++)d[(y*w+((x+s)%w+w)%w)*4+c]=e.data[(y*w+x)*4+c];return d};
 const ed=new RGBELoader().parse(Uint8Array.from(atob(HL[['tag','abend','nacht'][LI]]),c=>c.charCodeAt(0)).buffer),envT=new T.DataTexture(rolle(ed,su-bk),ed.width,ed.height,T.RGBAFormat,ed.type);envT.minFilter=envT.magFilter=T.LinearFilter;envT.flipY=true;envT.needsUpdate=true;
 if(!NOT){envT.mapping=T.EquirectangularReflectionMapping;const pm=new T.PMREMGenerator(ren);sc.environment=pm.fromEquirectangular(envT).texture;pm.dispose()}envT.dispose();
-const buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
+const buf=s=>{const t=atob(s),n=t.length,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=t.charCodeAt(i);return u.buffer};
 const HD=new Int16Array(buf(RA.H));
 const auspack=async s=>!window.DecompressionStream?(await import('three/addons/libs/fflate.module.js')).unzlibSync(new Uint8Array(buf(s))):new Uint8Array(await new Response(new Blob([buf(s)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
 const GR=await auspack(RA.R);ladenLage(D);/* keine Bank mitten vor einem Lokaleingang */D.FU=D.FU.filter(b=>b[0]!=='bench'||!(D.SH||[]).some(t=>/ice_cream|cafe|restaurant|bakery|fast_food|pub|bar/.test(t[5])&&Math.hypot(b[1]-t[0],b[2]-t[1])<2));marktSperren(GR);tankeSperren(GR);strasseSperren(D,GR);inselSperren(D,GR);
