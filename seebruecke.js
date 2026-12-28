@@ -1,0 +1,61 @@
+/* Seebrücken nach Fotos: Plankendeck auf Pfählen, weißes Geländer, Laternen; Sellin mit Tauchgondel */
+import{ORT}from'./ortk.js';
+const HOCH={sellin:4.5,binz:3.2,goehren:3.2};
+
+export function brueckenFeld(X){const{D,H0,zelle,PLAT}=X;if(!HOCH[ORT])return null;
+const lang=p=>p.reduce((s,q,i)=>i?s+Math.hypot(q[0]-p[i-1][0],q[1]-p[i-1][1]):0,0),SEE=.22-D.Z0,top=SEE+HOCH[ORT];
+/* längster Steg und alles, was daran hängt */
+const teile=[D.piers.reduce((a,b)=>lang(b)>lang(a)?b:a)];
+for(let neu=true;neu;){neu=false;for(const p of D.piers)if(!teile.includes(p)&&p.some(q=>teile.some(t=>t.some(r=>Math.hypot(q[0]-r[0],q[1]-r[1])<30)))){teile.push(p);neu=true}}
+let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of teile)for(const[x,y]of p){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
+x0=Math.floor(x0)-4;y0=Math.floor(y0)-4;const W=Math.ceil(x1)+4-x0,N=Math.ceil(y1)+4-y0,zel=new Float32Array(W*N),weg=new Float32Array(W*N).fill(1e9),q=[];
+for(let j=0;j<N;j++)for(let i=0;i<W;i++)zel[j*W+i]=zelle(x0+i+.5,y0+j+.5)&64?1:0;
+const nachbarn=[[1,0],[-1,0],[0,1],[0,-1]];
+for(let j=1;j<N-1;j++)for(let i=1;i<W-1;i++){const k=j*W+i;if(!zel[k])continue;for(const[a,b]of nachbarn){const x=x0+i+a+.5,y=y0+j+b+.5;if(!zel[k+b*W+a]&&H0(x,y)>SEE+.6){weg[k]=0;q.push(k);break}}}
+for(let n=0;n<q.length;n++){const k=q[n];for(const[a,b]of nachbarn){const m=k+b*W+a;if(zel[m]&&weg[m]>weg[k]+1){weg[m]=weg[k]+1;q.push(m)}}}
+const drin=(x,y)=>{const i=Math.floor(x)-x0,j=Math.floor(y)-y0;return i>=0&&j>=0&&i<W&&j<N&&zel[j*W+i]>0};
+/* Höhe: vom Ufer in einer Rampe auf Deckhöhe, geglättet; zwischen den Zellmitten weich */
+let hz=new Float32Array(W*N);for(let k=0;k<W*N;k++)hz[k]=Math.min(top,SEE+.9+Math.min(weg[k],1e4)*.14);
+for(let it=0;it<10;it++){const n=hz.slice();for(let j=1;j<N-1;j++)for(let i=1;i<W-1;i++){const k=j*W+i;if(!zel[k])continue;let s=hz[k],c=1;for(const m of[k-1,k+1,k-W,k+W,k-W-1,k-W+1,k+W-1,k+W+1])if(zel[m]){s+=hz[m];c++}n[k]=s/c}hz=n}
+/* Höhen nach außen fortsetzen, damit die Kanten nicht absacken */
+const gilt=new Uint8Array(W*N);for(let k=0;k<W*N;k++)gilt[k]=zel[k];
+for(let it=0;it<80;it++){const neu=[];for(let j=1;j<N-1;j++)for(let i=1;i<W-1;i++){const k=j*W+i;if(gilt[k])continue;let s=0,c=0;for(const m of[k-1,k+1,k-W,k+W])if(gilt[m]){s+=hz[m];c++}if(c)neu.push([k,s/c])}for(const[k,h]of neu){hz[k]=h;gilt[k]=1}}
+const hoehe=(x,y)=>{const u=x-x0-.5,v=y-y0-.5,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j;let s=0,g=0;for(const[di,dj,w]of[[0,0,(1-a)*(1-b)],[1,0,a*(1-b)],[0,1,(1-a)*b],[1,1,a*b]]){const I=i+di,J=j+dj;if(I<0||J<0||I>=W||J>=N||!gilt[J*W+I]||w<=0)continue;s+=hz[J*W+I]*w;g+=w}return Math.max(H0(x,y),g>0?s/g:SEE+.9)};
+PLAT.push((x,y)=>drin(x,y)?hoehe(x,y):null);
+const nah=(x,y,r)=>{for(let a=-r;a<=r;a+=2)for(let b=-r;b<=r;b+=2)if(drin(x+a,y+b))return true;return false};
+return X.BRUECKE={teile,drin,hoehe,nah,top,SEE,x0,y0,W,N,
+/* Gebäude, das über dem Wasser steht */
+haus:(x,y)=>nah(x,y,6)&&H0(x,y)<SEE+1,gondel:(x,y)=>ORT==='sellin'&&Math.hypot(x-288,y-308)<14}}
+
+export function brueckenBau(X,BRUECKE,{feld,holz,weiss}){const{D,H0}=X,{teile,drin,hoehe,top,SEE,x0,y0,W,N}=BRUECKE;
+const planke=[0x9c8567,0x8f795d,0xa48d6e,0x957e61],V=(x,y,h)=>new X.T.Vector3(x,h,-y),F=n=>new X.T.Color(n);
+const geschl=p=>Math.hypot(p[0][0]-p.at(-1)[0],p[0][1]-p.at(-1)[1])<.5;
+const inUmriss=(p,x,y)=>{if(!geschl(p)){for(let i=1;i<p.length;i++){const[ax,ay]=p[i-1],dx=p[i][0]-ax,dy=p[i][1]-ay,l=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l));if(Math.hypot(ax+dx*t-x,ay+dy*t-y)<2.4)return true}return false}
+let in_=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>y)!==(p[j][1]>y)&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])in_=!in_;return in_};
+const nahUmriss=(x,y)=>teile.some(p=>{if(inUmriss(p,x,y))return true;for(let i=1;i<p.length;i++){const[ax,ay]=p[i-1],dx=p[i][0]-ax,dy=p[i][1]-ay,l=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l));if(Math.hypot(ax+dx*t-x,ay+dy*t-y)<3)return true}return false});
+/* Deck mit geraden Kanten: Umrisse füllen, fein geteilt, damit die Rampe glatt bleibt */
+const flaeche=(A,B,C,n)=>{const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),m=Math.max(d(A,B),d(B,C),d(C,A));if(m>2.5&&n<9){const[P,Q,R]=d(A,B)===m?[A,B,C]:d(B,C)===m?[B,C,A]:[C,A,B],M=[(P[0]+Q[0])/2,(P[1]+Q[1])/2];flaeche(P,M,R,n+1);flaeche(M,Q,R,n+1);return}
+const x=(A[0]+B[0]+C[0])/3,y=(A[1]+B[1]+C[1])/3,v=[A,B,C].map(([a,b])=>V(a,b,hoehe(a,b)+.012)),kreuz=(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0]);if(kreuz<0)v.reverse();feld(holz,x,y).tri(v[0],v[1],v[2],F(planke[0]))};
+for(const p of teile){if(geschl(p)){const r=p.slice(0,-1);for(const t of X.T.ShapeUtils.triangulateShape(r.map(q=>new X.T.Vector2(q[0],q[1])),[]))flaeche(r[t[0]],r[t[1]],r[t[2]],0)}
+else for(let i=1;i<p.length;i++){const[ax,ay]=p[i-1],[bx,by]=p[i],l=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/l*1.75,ny=(bx-ax)/l*1.75,A=[ax+nx,ay+ny],B=[ax-nx,ay-ny],C=[bx-nx,by-ny],E=[bx+nx,by+ny];flaeche(A,B,C,0);flaeche(A,C,E,0)}}
+/* Planken je Meterfeld, Pfähle im Raster */
+for(let j=0;j<N;j++)for(let i=0;i<W;i++){const x=x0+i+.5,y=y0+j+.5;if(!drin(x,y))continue;const f=feld(holz,x,y),E=[[x-.5,y-.5],[x+.5,y-.5],[x+.5,y+.5],[x-.5,y+.5]].map(([a,b])=>{return V(a,b,Math.max(hoehe(a,b),H0(x,y)))}),k=F(planke[(i+j)%4]);
+if(!nahUmriss(x,y)){f.tri(E[0],E[1],E[2],k);f.tri(E[0],E[2],E[3],k)}
+const h=hoehe(x,y),rand=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>!drin(x+a,y+b)&&H0(x+a,y+b)<h-.35);
+for(const[a,b]of rand){const rx=x+a*.5,ry=y+b*.5;if(!nahUmriss(x,y))f.box(rx,h-.22,-ry,a?.14:1.04,.42,a?1.04:.14,0x6e5a44,0)}
+if((i%4===0&&j%4===0&&nahUmriss(x,y))||(rand.length&&(i+j)%4===0&&!nahUmriss(x,y))){const g=Math.min(H0(x,y),SEE)-1.5;if(h-g>1)f.rohr([x,g,-y],[x,h-.2,-y],.17,0x5a4a38,.15,7)}}
+/* Geländer und Laternen entlang der Umrisse */
+for(const p of teile){const zu=Math.hypot(p[0][0]-p.at(-1)[0],p[0][1]-p.at(-1)[1])<.5;let weit=0;
+for(let i=1;i<p.length;i++){const[ax,ay]=p[i-1],[bx,by]=p[i],l=Math.hypot(bx-ax,by-ay);if(l<.3)continue;const ux=(bx-ax)/l,uy=(by-ay)/l;
+for(const s of zu?[0]:[-1.5,1.5]){const n=Math.ceil(l/2);let vor=null;for(let k=0;k<=n;k++){const t=l*k/n,x=ax+ux*t-uy*s,y=ay+uy*t+ux*s,h=hoehe(x,y);
+if(H0(x,y)>h-.35){vor=null;continue}const f=feld(weiss,x,y);f.rohr([x,h-.1,-y],[x,h+1.05,-y],.055,0xf1efe8,.055,6);
+if(vor){const[u,v,w]=vor;f.rohr([u,w-.18,-v],[x,h-.18,-y],.2,0x6e5a44,.2,5);f.rohr([u,w+1.05,-v],[x,h+1.05,-y],.05,0xf1efe8,.05,6);f.rohr([u,w+.55,-v],[x,h+.55,-y],.03,0xf1efe8,.03,5)}
+vor=[x,y,h]}}
+for(let t=16-weit;t<l;t+=16){const x=ax+ux*t-uy*(zu?0:1.5),y=ay+uy*t+ux*(zu?0:1.5),h=hoehe(x,y),f=feld(weiss,x,y);f.rohr([x,h,-y],[x,h+3.2,-y],.075,0x2f3a44,.055,8).rohr([x,h+3.2,-y],[x,h+3.55,-y],.19,0xf4efd8,.19,8).rohr([x,h+3.55,-y],[x,h+3.75,-y],.25,0x2f3a44,.03,8)}
+weit=(weit+l)%16}}
+/* Tauchgondel: Führungsmast, Glocke mit Bullaugen und Kuppel */
+if(ORT==='sellin'){const x=287,y=309,h=top,f=feld(weiss,x,y),z=-y;
+f.rohr([x,SEE-4,z],[x,h+7.5,z],.55,0xe9ecee,.45,14).rohr([x,h+7.5,z],[x,h+8,z],.8,0x2f4a63,.1,14);
+f.rohr([x,h+.6,z],[x,h+3.4,z],3.1,0x5f7f96,3.1,28).rohr([x,h+.35,z],[x,h+.6,z],3.35,0xe9ecee,3.35,28).rohr([x,h+3.4,z],[x,h+3.65,z],3.35,0xe9ecee,3.35,28);
+for(let k=0;k<5;k++){const a=k/5,b=(k+1)/5;f.rohr([x,h+3.65+1.9*Math.sin(a*1.45),z],[x,h+3.65+1.9*Math.sin(b*1.45),z],3.1*Math.cos(a*1.45),0x6d8da3,3.1*Math.cos(b*1.45),28)}
+for(let k=0;k<12;k++){const a=k/12*6.283,c=Math.cos(a),s=Math.sin(a);f.rohr([x+c*3,h+2,z+s*3],[x+c*3.2,h+2,z+s*3.2],.52,0xe9ecee,.52,14).rohr([x+c*3.12,h+2,z+s*3.12],[x+c*3.24,h+2,z+s*3.24],.38,0x1d3242,.38,14)}}}
