@@ -8,6 +8,7 @@ import {skywalk} from './skywalk.js';
 import {tuerme} from './tuerme.js';
 import {baederstil} from './baeder.js';
 import {wahrzeichen,WZ,WZ_FARBE} from './wahrzeichen.js';
+import {ORT} from './ortk.js';
 export function netz(T){ /* sammelt einfache Formen mit Farbe zu einem Netz; kompakte Zahlenfelder sparen Speicher */
 let N=96,z=0,p=new Float32Array(N*3),n=new Int8Array(N*3),c=new Uint8Array(N*3),u=new Float32Array(N*2);const K=new T.Color(),a=new T.Vector3(),b=new T.Vector3(),d=new T.Vector3(),B_=v=>v<0?0:v>1?255:v*255+.5|0;
 const platz=m=>{if(z+m<=N)return;while(N<z+m)N=Math.ceil(N*1.7);const w=(A,C,k)=>{const q=new C(N*k);q.set(A);return q};p=w(p,Float32Array,3);n=w(n,Int8Array,3);c=w(c,Uint8Array,3);u=w(u,Float32Array,2)};
@@ -49,7 +50,7 @@ if(BAEDER&&t==='W'&&!wz&&!see&&BAEDER.villa(bi))BAEDER.wand(o,z0,bi);
 if(Q&&t==='W'&&!wz)gesims(o,z0,bi,x0,y0);
 if(t==='W')kontakt(o,z0);
 const n=new T.Vector3();o.forEach((a,i)=>{const b=o[(i+1)%o.length];n.x+=(a.y-b.y)*(a.z+b.z);n.y+=(a.z-b.z)*(a.x+b.x);n.z+=(a.x-b.x)*(a.y+b.y)});n.normalize();if(t==='R'&&n.y<0){n.negate();rs.forEach(r=>r.reverse())}
-const u=Y.clone().cross(n);if(u.lengthSq()<1e-4)u.set(1,0,0);u.normalize();const v=n.clone().cross(u),pr=r=>r.map(p=>new T.Vector2(p.dot(u),p.dot(v))),all=rs.flat(),fl=t==='R'&&Math.abs(n.y)>.99,m=t==='W'?(wz?(WZ[bi]==='marstall'||WZ[bi]==='bahnhof'?back:putz):wm_):fl?flach:ziegel,k=t==='W'?(BAEDER&&!wz&&BAEDER.villa(bi)&&wm_!==back?FC('#f4f2ea'):wz?(WZ[bi]==='marstall'||WZ[bi]==='bahnhof'?FC(WZ[bi]==='marstall'?'#f0b09a':'#c8705a'):FC(wz[0])):wf_):fl?grau:dach,f=feld(m,x0,y0);
+const u=Y.clone().cross(n);if(u.lengthSq()<1e-4)u.set(1,0,0);u.normalize();const v=n.clone().cross(u),pr=r=>r.map(p=>new T.Vector2(p.dot(u),p.dot(v))),all=rs.flat(),fl=t==='R'&&Math.abs(n.y)>.99,m=t==='W'?(wz?(/marstall|bahnhof|ziegel/.test(WZ[bi])?back:putz):wm_):fl?flach:ziegel,k=t==='W'?(BAEDER&&!wz&&BAEDER.villa(bi)&&wm_!==back?FC('#f4f2ea'):wz?(WZ[bi]==='marstall'?FC('#f0b09a'):FC(wz[0])):wf_):fl?grau:ORT==='bergen'&&WZ[bi]&&o.every(p=>p.y-z0>29)?FC('#5f8f7a'):dach,f=feld(m,x0,y0);
 for(const tr of T.ShapeUtils.triangulateShape(pr(o),rs.slice(1).map(pr)))f.tri(...tr.map(i=>all[i]),k,tr.map(i=>{const p=all[i];return t==='W'?[p.dot(u),p.y-z0]:[p.dot(u),p.dot(v)]}))}});
 TURM?.bauen(feld,lack);SKY?.bauen(feld,lack);
 if(BAEDER)X.baeder=BAEDER.bauen(feld,lack);

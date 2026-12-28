@@ -1,9 +1,9 @@
 import{ORT}from'./ortk.js';
 /* Wahrzeichen nach Fotos: Zierrat auf den amtlichen LoD2-Wänden (Theater, Orangerie, Marstall, Schlosskirche, Bahnhof, Obelisk) */
-export const WZ=ORT?(ORT==='binz'?{588:'kurhaus'}:{}):{2745:'bahnhof',1117:'theater',1114:'orangerie',866:'marstall',1209:'kirche',2489:'bahnhof'};
-export const WZ_FARBE={kurhaus:['#f6f0dc','#a5432e'],theater:['#f3f1ea'],orangerie:['#f1eee4'],marstall:['#a9583e','#8f3f2b'],kirche:['#fbf0cc'],bahnhof:['#a34f39','#4c4a4e']};
+export const WZ=ORT?({binz:{588:'kurhaus'},granitz:{3:'jagdschloss'},spyker:{25:'spyker'},ranzow:{44:'ranzow'},altefaehr:{444:'ziegelkirche'},wiek:{295:'ziegelkirche'},bergen:{2157:'ziegelkirche'}}[ORT]||{}):{2745:'bahnhof',1117:'theater',1114:'orangerie',866:'marstall',1209:'kirche',2489:'bahnhof'};
+export const WZ_FARBE={jagdschloss:['#ecd9a8','#6d6f70'],spyker:['#a8332a','#5f7268'],ranzow:['#f4f1ea','#a5432e'],ziegelkirche:['#b56a52','#9c4232'],kurhaus:['#f6f0dc','#a5432e'],theater:['#f3f1ea'],orangerie:['#f1eee4'],marstall:['#a9583e','#8f3f2b'],kirche:['#fbf0cc'],bahnhof:['#a34f39','#4c4a4e']};
 
-export function wahrzeichen(X,netz,glas){if(ORT)return()=>false;const{T,D,H}=X,V=(x,y,h)=>new T.Vector3(x,h,-y),W=new Map(),glow=netz(T),stein=netz(T);
+export function wahrzeichen(X,netz,glas){if(ORT&&!Object.keys(WZ).length)return()=>false;const{T,D,H}=X,V=(x,y,h)=>new T.Vector3(x,h,-y),W=new Map(),glow=netz(T),stein=netz(T);
 /* Wände je Gebäude: Anfang, Richtung, Außenseite, Breite, Höhe */
 for(const i in WZ){const l=[],z0=D.BZ[i];for(const[t,R]of D.B[i]){if(t!=='W')continue;const r=R[0],p=[];for(let k=0;k<r.length;k+=3)p.push([r[k]/10,r[k+1]/10,r[k+2]/10]);let nx=0,ny=0;p.forEach((a,k)=>{const b=p[(k+1)%p.length];nx+=(a[1]-b[1])*(a[2]+b[2]);ny+=(a[2]-b[2])*(a[0]+b[0])});const n=Math.hypot(nx,ny);if(!n)continue;nx/=n;ny/=n;const ux=-ny,uy=nx;let u0=1e9,u1=-1e9,h1=0,h0=1e9,A;for(const a of p){const u=a[0]*ux+a[1]*uy;if(u<u0){u0=u;A=a}u1=Math.max(u1,u);h1=Math.max(h1,a[2]);h0=Math.min(h0,a[2])}const b=u1-u0,mx=A[0]+ux*b/2,my=A[1]+uy*b/2;l.push({x:A[0],y:A[1],ux,uy,nx,ny,b,h1,h0,mx,my,g:Math.max(z0,H(mx+nx*.6,my+ny*.6)),z0,i:+i})}W.set(WZ[i],[...(W.get(WZ[i])||[]),...l])}
 const nahWand=(x,y)=>{for(const l of W.values())for(const w of l){const dx=x-w.x,dy=y-w.y,u=dx*w.ux+dy*w.uy,o=dx*w.nx+dy*w.ny;if(u>-1&&u<w.b+1&&Math.abs(o)<1.3)return true}return false};
@@ -20,6 +20,12 @@ const fest=X.wz=[];const saeule=(x,y,g,h,r,k=0xf4f2ec)=>{fest.push([x,y,r*1.1]);
 const gewand=new T.LatheGeometry([[0,0],[.3,0],[.27,.16],[.2,.45],[.155,.72],[.185,.92],[.21,1.02],[.13,1.12],[.065,1.17],[0,1.18]].map(p=>new T.Vector2(...p)),12),kopf=new T.SphereGeometry(.12,10,8),dutt=new T.SphereGeometry(.07,8,6),M4=(x,y,z)=>new T.Matrix4().makeTranslation(x,y,z);
 const statue=(x,y,h,k=0xe8e4da)=>{const Z=-y,f=h+.3,d=(x*7+y*3|0)&1?1:-1;stein.box(x,h+.08,Z,.66,.16,.66,k).box(x,h+.23,Z,.5,.14,.5,k).geo(gewand,M4(x,f,Z),k).geo(kopf,M4(x,f+1.29,Z),k).geo(dutt,M4(x-.06*d,f+1.37,Z),k);
 stein.rohr([x+.19*d,f+1,Z],[x+.34*d,f+.82,Z+.06],.055,k,.045,6).rohr([x+.34*d,f+.82,Z+.06],[x+.3*d,f+1.12,Z+.14],.045,k,.035,6).rohr([x-.19*d,f+1,Z],[x-.25*d,f+.68,Z+.04],.055,k,.045,6).rohr([x-.25*d,f+.68,Z+.04],[x-.17*d,f+.5,Z+.12],.045,k,.035,6)};
+/* andere Orte: hohe Kirchenfenster und Zinnen auf den Schlosstürmen */
+if(ORT){const kirche=W.has('ziegelkirche');
+for(const w of W.get('ziegelkirche')||[]){if(w.b<3.5||w.h0>3||w.h1<5)continue;const h=Math.min(w.h1,13);reihe(w,3.4,u=>bogen(w,u,1.3,Math.min(1.3,w.b*.4),h-2.6,0xe6d6c0));sims(w,.35,.16,0x8a6a5a,.7)}
+for(const w of[...(W.get('jagdschloss')||[])]){if(w.h1<12||w.b<.8)continue;const n=Math.max(1,Math.round(w.b/1.5));for(let i=0;i<n;i++)box(w,(i+.5)*w.b/n,w.h1+.35,-.18,w.b/n*.55,.75,.4,0xecd9a8);sims(w,w.h1-.35,.22,0xc9a86a,.3)}
+for(const n of[stein,glow]){const o=new T.Mesh(n.bau(),new T.MeshStandardMaterial({vertexColors:true,roughness:n===glow?.15:.85,side:T.DoubleSide}));o.castShadow=X.Q>0;o.receiveShadow=true;X.sc.add(o)}
+return kirche?nahWand:()=>false}
 /* ---------- Theater: Säulenvorhalle mit Giebel, Rundbogenreihen ---------- */
 {const l=W.get('theater'),vorn=l.filter(w=>w.ny<-.8&&w.h1<12);
 if(vorn.length){const w=vorn.reduce((a,b)=>b.b>a.b?b:a),m=w.b/2,pb=11.4;for(let i=0;i<3;i++)box(w,m,.08+i*.16,2.4-i*.3,pb+1.4-i*.4,.17,3-i*.4,0xc9c4b8);
