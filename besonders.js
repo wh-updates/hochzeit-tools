@@ -1,0 +1,45 @@
+/* Einzelstücke nach Fotos: U-Boot-Museum H.M.S. Otus (Sassnitz), Schrägaufzug Göhren */
+import{ORT}from'./ortk.js';
+const BOOT=[-921.9,-645.2,-864.7,-576.9],TAL=[-28.1,-96.9],BERG=[-76,-172.3],
+/* Mitte, Achse längs, Länge, Breite */
+STAT=[[-26.45,-92.7,Math.atan2(7.6,4.7),8.9,7,3.6],[-78.35,-175.4,Math.atan2(6.3,4.4),7.7,5.4,3.5]];
+/* hier ersetzt das eigene Modell das Haus aus den Geodaten */
+export const besondersWeg=(x,y)=>{if(ORT==='sassnitz'){const[a,b,c,d]=BOOT,l=Math.hypot(c-a,d-b),u=((x-a)*(c-a)+(y-b)*(d-b))/l,v=Math.abs(((x-a)*(d-b)-(y-b)*(c-a))/l);return u>-3&&u<l+3&&v<7}
+if(ORT==='goehren')return STAT.some(([a,b,w,l,q])=>{const dx=x-a,dy=y-b,c=Math.cos(w),s=Math.sin(w);return Math.abs(dx*c+dy*s)<l/2+.9&&Math.abs(-dx*s+dy*c)<q/2+.9});return false};
+const glatt=(l,t)=>{for(let i=1;i<l.length;i++)if(t<=l[i][0]){const a=l[i-1],b=l[i],k=(t-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*k*k*(3-2*k)}return l.at(-1)[1]};
+function schild(T,text,b,h,g='#1c1f1c',f='#8fe03a'){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/b);const x=c.getContext('2d');x.fillStyle=g;x.fillRect(0,0,512,c.height);x.fillStyle=f;x.font=`700 ${Math.round(c.height*.62)}px Arial,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,c.height*.54,490);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return new T.Mesh(new T.PlaneGeometry(b,h),new T.MeshBasicMaterial({map:t,side:T.DoubleSide}))}
+export function besonderes(X,netz){const{T,D,H0,sc}=X;if(ORT!=='sassnitz'&&ORT!=='goehren')return;
+const matt=new T.MeshStandardMaterial({vertexColors:true,roughness:.7,side:T.DoubleSide}),dazu=(n,m=matt,o=sc)=>{const k=new T.Mesh(n.bau(),m);k.castShadow=X.Q>0;k.receiveShadow=true;o.add(k);return k};
+if(ORT==='sassnitz'){const S=.22-D.Z0,[ax,ay,bx,by]=BOOT,L=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/L,uy=(by-ay)/L,w=Math.atan2(uy,ux),n=netz(T),C=k=>new T.Color(k),
+P=(s,v,h)=>new T.Vector3(ax+ux*s-uy*v,S+h,-(ay+uy*s+ux*v)),q=t=>t*L,
+breit=[[0,.15],[.06,1.5],[.2,3.1],[.38,4],[.75,4],[.9,3.1],[.97,1.9],[1,.35]],hoch=[[0,.5],[.06,1],[.12,1.9],[.35,2.5],[.75,2.6],[.86,3.1],[1,3.7]],kast=[[0,.1],[.08,.5],[.2,1.2],[.8,1.45],[.92,1.7],[.97,1.4],[1,.3]];
+/* Rumpf: runder Druckkörper, darauf der schmale Aufbau */
+const ring=t=>{const b=glatt(breit,t),h=glatt(hoch,t),k=Math.min(b,glatt(kast,t)),r=Math.min(1.35,h*.55),l=[];for(const[a,c]of[[1,-1.4],[1,-.2],[.93,.45],[.74,.85],[.5,1]])l.push([Math.max(b*a,k),c<0?c:r*c]);l.push([k,h-.12],[k*.86,h]);return[...l,...l.slice().reverse().map(([a,c])=>[-a,c])]};
+const N=64;let vor=ring(0);for(let i=1;i<=N;i++){const r=ring(i/N),s0=q((i-1)/N),s1=q(i/N);for(let k=0;k<r.length-1;k++){const f=C(k===6?0x3f4347:k<1||k>11?0x5a463d:i%2?0x4a4e53:0x484c51),A=P(s0,...vor[k]),B=P(s0,...vor[k+1]),E=P(s1,...r[k+1]),F=P(s1,...r[k]);n.tri(A,B,E,f);n.tri(A,E,F,f)}vor=r}
+/* Flutschlitze im Aufbau */
+for(let s=9;s<L-10;s+=1.1){const t=s/L,k=Math.min(glatt(breit,t),glatt(kast,t)),h=glatt(hoch,t);for(const v of[-1,1]){const p=P(s,v*(k+.01),h-.65);n.box(p.x,p.y,p.z,.5,.22,.06,0x1d2023,w)}}
+/* Turm mit abgerundeten Enden */
+{const a=q(.335),b=q(.455),h0=2.3,h1=9.4,f=[0x55595e,0x4d5156],um=h=>{const l=[],r=h===h0?1.25:1.02,o=h===h0?0:.35;for(let i=0;i<=8;i++){const g=-Math.PI/2+i/8*Math.PI;l.push([b-r-o*1.6+Math.cos(g)*r*1.6,Math.sin(g)*r,h===h0?h0:h1-.55])}for(let i=0;i<=8;i++){const g=Math.PI/2+i/8*Math.PI;l.push([a+r+o+Math.cos(g)*r,Math.sin(g)*r,h])}return l},u=um(h0),v=um(h1);for(let i=0;i<u.length;i++){const j=(i+1)%u.length,A=P(...u[i]),B=P(...u[j]),E=P(...v[j]),F=P(...v[i]),k=C(f[i&1]);n.tri(A,B,E,k);n.tri(A,E,F,k);if(i>0&&i<u.length-1)n.tri(P(...v[0]),F,E,C(0x3a3e42))}
+for(const[s,h,r]of[[.375,4.2,.16],[.385,3.6,.12],[.4,5,.09],[.412,4.4,.2],[.425,3,.1]]){const p=P(q(s),0,h1-.6);n.rohr([p.x,p.y,p.z],[p.x,p.y+h,p.z],r,0x34383b,r,8)}{const p=P(q(.412),0,h1+3.8);n.box(p.x,p.y,p.z,.35,.3,1.6,0x3a3e42,w)}
+for(const v of[-1,1])for(const s of[.36,.4,.43]){const p=P(q(s),v*1.17,6.2);n.box(p.x,p.y,p.z,.35,.35,.05,0x1b1e20,w)}
+/* Heckflagge */{const p=P(q(.345),0,h1);n.rohr([p.x,p.y-.5,p.z],[p.x,p.y+2.4,p.z],.04,0xc9ced1,.03,6);const g=P(q(.33),0,h1+1.9);for(const[l,h,t,k]of[[1.5,.95,.03,0x1f3578],[1.5,.3,.04,0xf2f2ee],[.3,.95,.04,0xf2f2ee],[1.5,.16,.05,0xc0262c],[.16,.95,.05,0xc0262c]])n.box(g.x,g.y,g.z,l,h,t,k,w)}}
+/* Sonarkuppel vorn, Aufbauten, Eingänge fürs Museum */
+{const p=P(q(.955),0,3.5);n.rohr([p.x,p.y,p.z],[p.x,p.y+1.5,p.z],1.75,0x3c4044,1.6,20);n.rohr([p.x,p.y+1.5,p.z],[p.x,p.y+1.62,p.z],1.6,0x35393c,.2,20);for(const[s,l,h,b,k]of[[.12,2.2,2,1.5,0x2c5a9c],[.65,2.6,2.4,1.7,0x2c5a9c],[.7,3,1.7,1.5,0x4a4e53],[.79,2.4,1.8,1.7,0x44484c],[.84,1.8,1.5,2,0x44484c]]){const e=P(q(s),0,glatt(hoch,s)+h/2-.1);n.box(e.x,e.y,e.z,l,h,b,k,w)}
+/* Reling */for(let s=14;s<L-12;s+=2.4){if(s>q(.32)&&s<q(.47))continue;for(const v of[-1,1]){const h=glatt(hoch,s/L),k=glatt(kast,s/L)*.84,a=P(s,v*k,h);n.rohr([a.x,a.y,a.z],[a.x,a.y+1,a.z],.025,0x9aa0a3,.025,5);const b=P(s+2.4,v*glatt(kast,(s+2.4)/L)*.84,glatt(hoch,(s+2.4)/L));n.rohr([a.x,a.y+1,a.z],[b.x,b.y+1,b.z],.02,0x9aa0a3,.02,5)}}}
+/* Stege zum Kai */for(const s of[.13,.655]){const a=P(q(s),0,glatt(hoch,s)+.1),e=[ax+ux*q(s)-uy*13,ay+uy*q(s)+ux*13],h=Math.max(H0(...e),S+1)+.1;for(let i=0;i<10;i++){const t=(i+.5)/10,x=a.x+(e[0]-a.x)*t,z=a.z+(-e[1]-a.z)*t;n.box(x,a.y+(h-a.y)*t,z,1.3,.1,1.35,0x8f9599,w);for(const v of[-.65,.65])n.box(x+ux*v,a.y+(h-a.y)*t+.55,z-uy*v,.05,1,.05,0xc3c8ca,w)}}
+/* Kassenhaus */{const x=ax+ux*q(.4)-uy*17,y=ay+uy*q(.4)+ux*17,h=H0(x,y);n.box(x,h+1.4,-y,8,2.8,3,0xf1efe8,w).box(x,h+2.9,-y,8.4,.2,3.4,0x6d7276,w).box(x+uy*1.52,h+1.6,-(y-ux*1.52),4,1.1,.05,0x27333c,w).box(x+uy*1.55+ux*-3,h+1.05,-(y-ux*1.55-uy*3),.9,2,.06,0x9a2f2a,w);const t=schild(T,'U-Boot-Museum',7,1.1);t.position.set(x+uy*1.3,h+3.6,-(y-ux*1.3));t.rotation.y=w+Math.PI;sc.add(t);(X.wz||=[]).push([x,y,3])}
+dazu(n)}
+else{const n=netz(T),g=netz(T),L=Math.hypot(BERG[0]-TAL[0],BERG[1]-TAL[1]),ux=(BERG[0]-TAL[0])/L,uy=(BERG[1]-TAL[1])/L,w=Math.atan2(uy,ux),h0=H0(...TAL)+.5,h1=H0(...BERG)+.35,
+/* unten steil (40°), oben flach (rund 15°), mit weichem Übergang */
+roh=s=>{let h=0;for(let i=0;i<40;i++){const x=s*(i+.5)/40,k=Math.max(0,Math.min(1,(x-7)/16));h+=(.84+(.262-.84)*k*k*(3-2*k))*s/40}return h},f=(h1-h0)/roh(L),bahn=s=>{const k=Math.max(0,Math.min(L,s));return Math.max(h0+roh(k)*f,H0(TAL[0]+ux*k,TAL[1]+uy*k)+.35)},ort=s=>[TAL[0]+ux*s,TAL[1]+uy*s],M=60;
+for(let i=0;i<M;i++){const s0=L*i/M,s1=L*(i+1)/M,a=bahn(s0),b=bahn(s1),[x,y]=ort((s0+s1)/2),l=Math.hypot(s1-s0,b-a),rz=Math.atan2(b-a,s1-s0);for(const v of[-.5,.5]){n.box(x-uy*v,(a+b)/2-.3,-(y+ux*v),l+.04,.5,.22,0x8d969b,w,rz);n.box(x-uy*v,(a+b)/2,-(y+ux*v),l+.04,.1,.12,0xc5ccd0,w,rz)}if(i%2===0)n.box(x,(a+b)/2-.35,-y,.14,.2,1,0x7c858a,w)}
+/* Stützen als A-Böcke */for(let s=8;s<L-3;s+=11){const[x,y]=ort(s),h=bahn(s)-.5,b=H0(x,y);if(h-b<.7)continue;for(const v of[-1,1])n.rohr([x-uy*v*(.55+(h-b)*.13),b-.4,-(y+ux*v*(.55+(h-b)*.13))],[x-uy*v*.5,h,-(y+ux*v*.5)],.13,0x7c858a,.13,8);n.box(x,h,-y,.26,.26,1.4,0x7c858a,w)}
+/* Stationen aus Stahl und Glas */
+for(const[cx,cy,a,l,q,hh]of STAT){const h=Math.max(H0(cx,cy),Math.min(h0,h1)-1),c=Math.cos(a),s=Math.sin(a),p=(u,v)=>[cx+c*u-s*v,cy+s*u+c*v];n.box(cx,h+.04,-cy,l+.4,.12,q+.4,0xa9a69e,a).box(cx,h+hh+.1,-cy,l+1.6,.18,q+1.6,0x767c80,a).box(cx,h+hh-.05,-cy,l+.1,.22,q+.1,0x3d4347,a);
+for(const[A,B,lg]of[[[-l/2,-q/2],[l/2,-q/2],l],[[l/2,-q/2],[l/2,q/2],q],[[l/2,q/2],[-l/2,q/2],l],[[-l/2,q/2],[-l/2,-q/2],q]]){const m=Math.round(lg/1.35);for(let i=0;i<=m;i++){const[x,y]=p(A[0]+(B[0]-A[0])*i/m,A[1]+(B[1]-A[1])*i/m);n.box(x,h+hh/2,-y,.1,hh,.1,0x3d4347,a)}const[x,y]=p((A[0]+B[0])/2,(A[1]+B[1])/2),r=a+(A[1]===B[1]?0:Math.PI/2);for(const k of[1.05,2.2])n.box(x,h+k,-y,lg,.07,.08,0x3d4347,r);g.box(x,h+hh/2,-y,lg,hh-.1,.03,0x9fc0cc,r)}
+const t=schild(T,'AUFZUG',2.2,.5,'#3d4347','#ffffff'),[x,y]=p(0,-q/2-.85);t.position.set(x,h+hh+.45,-y);t.rotation.y=a;sc.add(t)}
+dazu(n);const gl=dazu(g,new T.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:.32,roughness:.08,metalness:.2,depthWrite:false,side:T.DoubleSide}));gl.castShadow=false;
+/* Kabine: creme, blauer Sockel, dunkle Scheiben, Bernstein auf dem Dach; fährt mit Halt an beiden Enden */
+const k=netz(T),G=new T.Group();k.box(0,.55,0,2.3,.75,1.9,0x213f9e,0).box(0,2.05,0,2.2,2.3,1.85,0xeee8d6,0).box(0,3.25,0,1.9,.14,1.7,0xe6dfca,0);for(const v of[-.94,.94])k.box(-.45,2.25,v,.75,1.3,.03,0x18242c,0).box(.45,2.15,v,.75,1.5,.03,0x18242c,0);for(const u of[-1.11,1.11])k.box(u,2.2,0,.03,1.35,1.4,0x18242c,0);dazu(k,matt,G);
+const am=new T.MeshStandardMaterial({color:0xd98a1c,emissive:0xd98a1c,emissiveIntensity:.15,roughness:.25}),be=new T.Mesh(new T.IcosahedronGeometry(.5,2),am);be.scale.set(1.25,.5,.8);be.position.y=3.5;G.add(be);X.beiLicht.push(q=>am.emissiveIntensity=.15+q*2.2);G.rotation.y=w;sc.add(G);
+const weg=()=>{const z=performance.now()/1000%110,t=z<8?0:z<55?(z-8)/47:z<63?1:1-(z-63)/47,s=3+(L-6)*t*t*(3-2*t),[x,y]=ort(s);G.position.set(x,bahn(s),-y)};weg();be.frustumCulled=false;be.onBeforeRender=weg}}

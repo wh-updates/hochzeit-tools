@@ -27,6 +27,7 @@ return X.BRUECKE={teile,drin,hoehe,nah,top,SEE,x0,y0,W,N,
 /* Gebäude, das über dem Wasser steht */
 haus:(x,y)=>nah(x,y,6)&&H0(x,y)<SEE+1,gondel:(x,y)=>ORT==='sellin'&&Math.hypot(x-288,y-308)<14}}
 
+const GO=ORT==='goehren'?1:0,GEL=GO?0x73684f:0xf1efe8;
 export function brueckenBau(X,BRUECKE,{feld,holz,weiss}){const{D,H0}=X,{teile,drin,hoehe,top,SEE,x0,y0,W,N}=BRUECKE;
 const planke=[0x9c8567,0x8f795d,0xa48d6e,0x957e61],V=(x,y,h)=>new X.T.Vector3(x,h,-y),F=n=>new X.T.Color(n);
 const geschl=p=>Math.hypot(p[0][0]-p.at(-1)[0],p[0][1]-p.at(-1)[1])<.5;
@@ -43,7 +44,7 @@ for(let j=0;j<N;j++)for(let i=0;i<W;i++){const x=x0+i+.5,y=y0+j+.5;if(!drin(x,y)
 if(!nahUmriss(x,y)){f.tri(E[0],E[1],E[2],k);f.tri(E[0],E[2],E[3],k)}
 const h=hoehe(x,y),rand=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>!drin(x+a,y+b)&&H0(x+a,y+b)<h-.35);
 for(const[a,b]of rand){const rx=x+a*.5,ry=y+b*.5;if(!nahUmriss(x,y))f.box(rx,h-.22,-ry,a?.14:1.04,.42,a?1.04:.14,0x6e5a44,0)}
-if((i%4===0&&j%4===0&&nahUmriss(x,y))||(rand.length&&(i+j)%4===0&&!nahUmriss(x,y))){const g=Math.min(H0(x,y),SEE)-1.5;if(h-g>1)f.rohr([x,g,-y],[x,h-.2,-y],.17,0x5a4a38,.15,7)}}
+if((i%4===0&&j%4===0&&nahUmriss(x,y))||(rand.length&&(i+j)%4===0&&!nahUmriss(x,y))){const g=Math.min(H0(x,y),SEE)-1.5;if(h-g>1)f.rohr([x,g,-y],[x,h-.2,-y],.17+GO*.2,GO?0x6b3f33:0x5a4a38,.15+GO*.22,GO?10:7)}}
 /* Plankenfugen quer zur Brücke */
 {const a=teile[0],o=a.reduce((m,q)=>H0(q[0],q[1])>H0(m[0],m[1])?q:m),e=a.reduce((m,q)=>Math.hypot(q[0]-o[0],q[1]-o[1])>Math.hypot(m[0]-o[0],m[1]-o[1])?q:m),l=Math.hypot(e[0]-o[0],e[1]-o[1])||1,ux=(e[0]-o[0])/l,uy=(e[1]-o[1])/l,w=Math.atan2(uy,ux);
 for(let t=0;t<l;t+=.6)for(let s=-14;s<=14;s++){const x=o[0]+ux*t-uy*s,y=o[1]+uy*t+ux*s;if(teile.some(p=>[-.5,0,.5].every(d=>inUmriss(p,x-uy*d,y+ux*d))))feld(holz,x,y).box(x,hoehe(x,y)+.03,-y,.09,.02,1.02,0x4d3d2c,w)}}
@@ -51,10 +52,10 @@ for(let t=0;t<l;t+=.6)for(let s=-14;s<=14;s++){const x=o[0]+ux*t-uy*s,y=o[1]+uy*
 for(const p of teile){const zu=Math.hypot(p[0][0]-p.at(-1)[0],p[0][1]-p.at(-1)[1])<.5;let weit=0;
 for(let i=1;i<p.length;i++){const[ax,ay]=p[i-1],[bx,by]=p[i],l=Math.hypot(bx-ax,by-ay);if(l<.3)continue;const ux=(bx-ax)/l,uy=(by-ay)/l;
 for(const s of zu?[0]:[-1.5,1.5]){const n=Math.ceil(l/2);let vor=null;for(let k=0;k<=n;k++){const t=l*k/n,x=ax+ux*t-uy*s,y=ay+uy*t+ux*s,h=hoehe(x,y);
-if(H0(x,y)>h-.35){vor=null;continue}const f=feld(weiss,x,y);f.rohr([x,h-.1,-y],[x,h+1.05,-y],.055,0xf1efe8,.055,6);
-if(vor){const[u,v,w]=vor;f.rohr([u,w-.18,-v],[x,h-.18,-y],.2,0x6e5a44,.2,5);f.rohr([u,w+1.05,-v],[x,h+1.05,-y],.05,0xf1efe8,.05,6);f.rohr([u,w+.55,-v],[x,h+.55,-y],.03,0xf1efe8,.03,5)}
+if(H0(x,y)>h-.35){vor=null;continue}const f=feld(weiss,x,y);f.rohr([x,h-.1,-y],[x,h+1.05,-y],.055+GO*.04,GEL,.055+GO*.04,6);
+if(vor){const[u,v,w]=vor;f.rohr([u,w-.18,-v],[x,h-.18,-y],.2+GO*.1,GO?0x9a968c:0x6e5a44,.2+GO*.1,5);f.rohr([u,w+1.05,-v],[x,h+1.05,-y],.05+GO*.02,GEL,.05+GO*.02,6);f.rohr([u,w+.55,-v],[x,h+.55,-y],.03+GO*.03,GEL,.03+GO*.03,5)}
 vor=[x,y,h]}}
-for(let t=16-weit;t<l;t+=16){const x=ax+ux*t-uy*(zu?0:1.5),y=ay+uy*t+ux*(zu?0:1.5),h=hoehe(x,y),f=feld(weiss,x,y);f.rohr([x,h,-y],[x,h+3.2,-y],.075,0x2f3a44,.055,8).rohr([x,h+3.2,-y],[x,h+3.55,-y],.19,0xf4efd8,.19,8).rohr([x,h+3.55,-y],[x,h+3.75,-y],.25,0x2f3a44,.03,8)}
+for(let t=16-weit;t<l;t+=16){const x=ax+ux*t-uy*(zu?0:1.5),y=ay+uy*t+ux*(zu?0:1.5),h=hoehe(x,y),f=feld(weiss,x,y);if(GO){f.rohr([x,h,-y],[x,h+4.6,-y],.075,0x93a0a8,.06,8).rohr([x,h+4.5,-y],[x+ux*1.3,h+4.6,-y-uy*1.3],.04,0x93a0a8,.04,6).rohr([x+ux*1.3,h+4.15,-y-uy*1.3],[x+ux*1.3,h+4.4,-y-uy*1.3],.42,0xf2f1ea,.16,14).rohr([x+ux*1.3,h+4.4,-y-uy*1.3],[x+ux*1.3,h+4.62,-y-uy*1.3],.2,0xe4e6e4,.08,12);continue}f.rohr([x,h,-y],[x,h+3.2,-y],.075,0x2f3a44,.055,8).rohr([x,h+3.2,-y],[x,h+3.55,-y],.19,0xf4efd8,.19,8).rohr([x,h+3.55,-y],[x,h+3.75,-y],.25,0x2f3a44,.03,8)}
 weit=(weit+l)%16}}
 /* Tauchgondel: Führungsmast, Glocke mit Bullaugen und Kuppel */
 if(ORT==='sellin'){const x=287,y=309,h=top,f=feld(weiss,x,y),z=-y;
