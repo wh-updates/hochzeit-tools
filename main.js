@@ -34,6 +34,7 @@ import {baueSteuerung,bild} from './steuerung.js';
 import {baueHindernisse} from './hindernis.js';
 import {schonstart,waechter,einfach,sicher} from './start.js';
 import {himmel as flachhimmel} from './stil.js';
+import {ladenLage} from './wandlage.js';
 
 /* ---------- Einstellungen ---------- */
 const $=i=>document.getElementById(i),coarse=matchMedia('(pointer:coarse)').matches;
@@ -114,7 +115,7 @@ if(!NOT){envT.mapping=T.EquirectangularReflectionMapping;const pm=new T.PMREMGen
 const buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
 const HD=new Int16Array(buf(RA.H));
 const auspack=async s=>!window.DecompressionStream?(await import('three/addons/libs/fflate.module.js')).unzlibSync(new Uint8Array(buf(s))):new Uint8Array(await new Response(new Blob([buf(s)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
-const GR=await auspack(RA.R);/* keine Bank mitten vor einem Lokaleingang */D.FU=D.FU.filter(b=>b[0]!=='bench'||!(D.SH||[]).some(t=>/ice_cream|cafe|restaurant|bakery|fast_food|pub|bar/.test(t[5])&&Math.hypot(b[1]-t[0],b[2]-t[1])<2));marktSperren(GR);tankeSperren(GR);strasseSperren(D,GR);inselSperren(D,GR);
+const GR=await auspack(RA.R);ladenLage(D);/* keine Bank mitten vor einem Lokaleingang */D.FU=D.FU.filter(b=>b[0]!=='bench'||!(D.SH||[]).some(t=>/ice_cream|cafe|restaurant|bakery|fast_food|pub|bar/.test(t[5])&&Math.hypot(b[1]-t[0],b[2]-t[1])<2));marktSperren(GR);tankeSperren(GR);strasseSperren(D,GR);inselSperren(D,GR);
 const HG=(i,j)=>HD[j*761+i]/100;
 /* Geländemodell im 1-m-Raster (ab Mittel) */
 let FH=null;if(FEIN){const a=await auspack(FEIN.F),n=3800*3600;FH=new Int16Array(n);for(let j=0,k=0;j<3600;j++){let r=0;for(let i=0;i<3800;i++,k++){const z=a[k]|a[k+n]<<8;r+=(z>>>1)^-(z&1);FH[k]=r+(j?FH[k-3800]:0)}}}
