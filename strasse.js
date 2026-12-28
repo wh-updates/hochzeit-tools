@@ -23,9 +23,9 @@ for(const q of AM){const x=q.x+q.fy*(q.hw+.55),y=q.y-q.fx*(q.hw+.55),z=H(x,y);st
 for(let i=0;i<3;i++){const m=new T.Mesh(kugel,lampen[q.g][i]);stelle(m,x-q.fx*.135,y-q.fy*.135,z+3.33-i*.28,q.fx,q.fy)}}
 const phase=(g,t)=>{const p=(t/1000+(g?12:0))%24;return p<9?2:p<11?1:0};let stand=[-1,-1];
 /* ---------- Tankstellen der Orte ---------- */
-for(const[tx,ty,h,name]of D.TS||[]){const c=Math.cos(h),s=Math.sin(h),an=(u,v)=>[tx+c*u-s*v,ty+s*u+c*v],z=H(tx,ty),box=(u,v,y,a,b,d,f)=>{const[x,w]=an(u,v);n.box(x,z+y,-w,a,b,d,f,h)};
-for(const u of[-3.6,3.6])for(const v of[-1.9,1.9]){const[x,y]=an(u,v);stab(x,y,z,z+4.1,.09,0xd8dcde)}
-box(0,0,4.3,9,.45,5.2,0xf3f4f2);box(0,0,4.02,9.06,.14,5.26,0xc1121c);
+for(const[tx,ty,h,name,dach]of D.TS||[]){const c=Math.cos(h),s=Math.sin(h),an=(u,v)=>[tx+c*u-s*v,ty+s*u+c*v],z=H(tx,ty),box=(u,v,y,a,b,d,f)=>{const[x,w]=an(u,v);n.box(x,z+y,-w,a,b,d,f,h)};
+if(!dach){for(const u of[-3.6,3.6])for(const v of[-1.9,1.9]){const[x,y]=an(u,v);stab(x,y,z,z+4.1,.09,0xd8dcde)}
+box(0,0,4.3,9,.45,5.2,0xf3f4f2);box(0,0,4.02,9.06,.14,5.26,0xc1121c)}
 for(const u of[-2.2,2.2]){box(u,0,.08,1.1,.16,.8,0xb8b8b2);box(u,0,.9,.55,1.5,.42,0x2a2e33);box(u,0,1.72,.6,.2,.46,0xc1121c)}
 const[mx,my]=an(6.2,0);stab(mx,my,z,z+4.4,.09,0x8c9195);const t=schild(1.5,2,256,340,(k,w,hh)=>{k.fillStyle='#10324f';k.fillRect(0,0,w,hh);k.fillStyle='#fff';k.textAlign='center';k.font='700 46px Arial';k.fillText(name,w/2,62,w-20);k.font='700 34px Arial';for(const[i,t]of[['Super','1,79'],['E10','1,73'],['Diesel','1,69']].entries()){k.textAlign='left';k.fillText(t[0],22,140+i*66);k.textAlign='right';k.fillText(t[1],w-22,140+i*66)}});
 t.material.side=T.DoubleSide;stelle(t,mx,my,z+3.6,c,s)}

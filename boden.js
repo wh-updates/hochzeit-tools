@@ -9,7 +9,7 @@ async function stapel(end,srgb){const a=new Uint8Array(n*n*4*namen.length),c=doc
 for(let i=0;i<namen.length;i++){const im=new Image();im.src='./tex/'+(Q?'':'klein/')+namen[i]+end+'.jpg';await im.decode();g.drawImage(im,0,0,n,n);a.set(g.getImageData(0,0,n,n).data,i*n*n*4)}
 const t=new T.DataArrayTexture(a,n,n,namen.length);t.format=T.RGBAFormat;t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=!X.vorsicht;if(X.vorsicht)t.minFilter=T.LinearFilter;t.anisotropy=Q?8:4;if(srgb)t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;t.onUpdate=()=>{t.image.data=null};return t}
 const tD=STIL?null:await stapel('_d',true),tN=STIL?null:await stapel('_n',false);
-const KOPF=`precision highp sampler2DArray;uniform sampler2DArray tD,tN;uniform sampler2D sd;uniform vec4 kv;uniform float jz;varying vec3 vP;varying float vFn;uniform vec4 uF;
+const KOPF=`precision highp sampler2DArray;uniform sampler2DArray tD,tN;uniform sampler2D sd,sam;uniform vec4 kv;uniform float jz;varying vec3 vP;varying float vFn;uniform vec4 uF;const vec4 uv0=vec4(-1900.,-2100.,3800.,3600.);
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
 vec3 TX(float l,vec2 u){return texture(tD,vec3(u,l)).rgb;}vec3 TM(float l,vec2 u){return texture(tN,vec3(u,l)).xyz*2.-1.;}
@@ -28,7 +28,7 @@ vec3 ton=jz<.5?vec3(.98,.97,.62):jz<1.5?vec3(.8,1.12,.5):jz<2.5?vec3(.85,1.08,.5
 vec3 kies=TX(4.,P/2.2),offen=min(luft,vec3(.34,.32,.28))*(kies/vec3(.4,.38,.33))*vec3(.86,.8,.7);vec3 laub=mix(TX(5.,P/2.1),TX(5.,P.yx/3.7),.4)*1.9;
 if(jz>.5&&jz<2.5)laub=mix(laub,gras*.8,.35);
 /* offener Boden: gedämpft und mit Grasflecken statt Sandfläche */offen*=vec3(.74,.76,.72);wB*=.08+.6*smoothstep(.46,.76,vn(P*.21)*.75+vn(P*.9)*.25);col=mix(gras,offen,wB);col=mix(col,laub,wL*(1.-wB));
-/* heller Sand bleibt hell (Strand) */float san=smoothstep(.15,.27,lh)*smoothstep(-.025,.005,luft.r-luft.g)*smoothstep(-.035,.0,luft.g-luft.b);col=mix(col,luft*vec3(1.02,.97,.88)*(.86+.2*n2+.1*n1),san);
+/* Strand: nur wo die Karte Sand zeigt */float san=texture2D(sam,(P-uv0.xy)/uv0.zw).r;col=mix(col,luft*vec3(1.02,.97,.88)*(.86+.2*n2+.1*n1),smoothstep(.25,.7,san+(n2-.5)*.25)*smoothstep(.1,.2,lh));
 vec3 mN=mix(mix(TM(3.,P/2.6),TM(4.,P/2.2),wB),TM(5.,P/2.1),wL*(1.-wB));gR=.97;
 /* Wege */
 float w=M(gr+(n2-.5)*.35);col=mix(col,kies*vec3(.78,.68,.5)*(.8+.3*n1),w);mN=mix(mN,TM(4.,P/2.2),w);
@@ -72,9 +72,10 @@ col=mix(col,vec3(.76,.8,.87),.82);
 #endif
 diffuseColor.rgb*=col;`;
 const uF={value:new T.Vector4(0,0,0,0)};
+const sandT=STIL?null:TL.load(ORT?'./'+PFAD+'tex/sand.png':'./tex/sand.png');if(sandT)sandT.generateMipmaps=false,sandT.minFilter=T.LinearFilter;
 const leer=new T.DataTexture(new Uint8Array([128,128,128,255]),1,1);leer.needsUpdate=true;
 function mat(map,sd,kv,nah){const m=new T.MeshStandardMaterial({map,roughness:1,envMapIntensity:.85});m.defines={STANDARD:'',OHNE_WETTER:1,WETTER:WE,STIL};if(Q)m.defines.FEIN=1;if(nah)m.defines.NAH=1;m.customProgramCacheKey=()=>'boden'+STIL+(nah?1:0);
-m.userData.patch=1;m.onBeforeCompile=s=>{Object.assign(s.uniforms,{...(STIL?{}:{tD:{value:tD},tN:{value:tN}}),sd:{value:sd||leer},kv:{value:kv},uF,jz:{value:JZ}});
+m.userData.patch=1;m.onBeforeCompile=s=>{Object.assign(s.uniforms,{...(STIL?{}:{tD:{value:tD},tN:{value:tN}}),sd:{value:sd||leer},sam:{value:sandT},kv:{value:kv},uF,jz:{value:JZ}});
 s.vertexShader='varying vec3 vP;varying float vFn;\n#ifdef FEIN\nattribute float fein;\n#endif\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;\n#ifdef FEIN\nvFn=fein;\n#else\nvFn=1.;\n#endif');
 if(STIL){s.fragmentShader=KOPF_FLACH+s.fragmentShader.replace('#include <map_fragment>',FARBE_FLACH);return}
 s.fragmentShader=KOPF+s.fragmentShader.replace('#include <map_fragment>',FARBE).replace('#include <roughnessmap_fragment>','float roughnessFactor=gR;').replace('#include <normal_fragment_maps>','normal=normalize(normal+(viewMatrix*vec4(gN,0.)).xyz);')};return m}
