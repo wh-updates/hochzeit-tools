@@ -5,11 +5,13 @@ const sha=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].
 const frag=(t,ms)=>new Promise(r=>{const w=navigator.serviceWorker.controller;if(!w)return r(0);const k=new MessageChannel;k.port1.onmessage=e=>r(e.data);w.postMessage(t,[k.port2]);setTimeout(()=>r(0),ms)});
 async function helfer(){await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});for(const t=Date.now();Date.now()-t<9000;await warte(150))if(await frag('da',700)===2)return true;return false}
 async function sammeln(neu,alt,c){
- const da=new Set((await c.keys()).map(r=>r.url.split('/').pop())),l=Object.entries(neu.d).filter(([p,[h]])=>!da.has(h)&&!p.startsWith('o/')),ges=l.reduce((s,[,q])=>s+q[1],0),mb=n=>(n/1048576).toLocaleString('de-DE',{maximumFractionDigits:n<1e7?1:0});let ist=0,falsch=0;if(!l.length)return 0;
+ const da=new Set((await c.keys()).map(r=>r.url.split('/').pop())),/* die ganze Insel: zuerst Putbus, dann alle Orte, jede Datei nur einmal */
+ l=Object.entries(neu.d).filter(([p,[h]])=>!da.has(h)&&da.add(h)).sort((a,b)=>a[0].startsWith('o/')-b[0].startsWith('o/')),ges=l.reduce((s,[,q])=>s+q[1],0),mb=n=>(n/1048576).toLocaleString('de-DE',{maximumFractionDigits:n<1e7?1:0});let ist=0,falsch=0;if(!l.length)return 0;
  const zeig=()=>{text(`${ges<1.5e7&&alt?'Neuerungen werden geladen':'Das Spiel wird einmalig komplett geladen'}: ${mb(ist)} von ${mb(ges)} MB`);$('lb').style.width=ist/ges*100+'%'};zeig();
- const einer=async()=>{for(let q;q=l.shift();){const[p,[h,n]]=q;let ok=false;for(let v=0;v<3&&!ok;v++){try{const r=await fetch(`./${p}?frisch=${h.slice(0,8)}${v||''}`,{cache:'no-store'});if(r.ok){const b=await r.arrayBuffer();if(await sha(b)===h){await c.put(D+h,new Response(b,{headers:{'Content-Type':r.headers.get('Content-Type')||''}}));ok=true}}}catch(e){if(e?.name==='QuotaExceededError')throw e}if(!ok)await warte(400*(v+1))}if(!ok&&!p.endsWith('.html'))falsch++;ist+=n;zeig()}};
+ const einer=async()=>{for(let q;q=l.shift();){const[p,[h,n]]=q;let ok=false;for(let v=0;v<3&&!ok;v++){try{const r=await fetch(`./${p}?frisch=${h.slice(0,8)}${v||''}`,{cache:'no-store'});if(r.ok){const b=await r.arrayBuffer();if(await sha(b)===h){await c.put(D+h,new Response(b,{headers:{'Content-Type':r.headers.get('Content-Type')||''}}));ok=true}}}catch(e){if(e?.name==='QuotaExceededError'){if(!p.startsWith('o/'))throw e;/* Speicher voll: die übrigen Orte kommen beim Besuch */l.length=0;return}}if(!ok)await warte(400*(v+1))}if(!ok&&!p.endsWith('.html'))falsch++;ist+=n;zeig()}};
  await Promise.all(Array.from({length:6},einer));return falsch}
 async function vorbereiten(){
+ navigator.storage?.persist?.().catch(()=>{});
  text('Suche nach Neuerungen …');const hilf=helfer().catch(()=>false);let fertig=false;const nach=fetch('./update.php?auto=1',{cache:'no-store'}).then(r=>r.json()).catch(()=>null).finally(()=>fertig=true);
  setTimeout(()=>fertig||text('Eine neue Fassung wird eingespielt …'),2500);await Promise.race([nach,warte(25000)]);fertig=true;
  if(!await hilf)return;const c=await caches.open(C),ar=await c.match('./__liste'),alt=ar?await ar.json():null;
