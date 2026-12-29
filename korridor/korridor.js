@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // derselbe schonende Bild-Upload wie im Spiel (ohne ihn bricht die Grafik auf Mali-Chips ab)
 import {sicher} from '../start.js';
 import {verkehr} from './verkehr.js?v=250';
-import {vorbereiten,ausstattung,hausdetail,hausAblage,hausFertig,lodSetzen} from './mehr.js?v=240';
+import {vorbereiten,ausstattung,hausdetail,hausAblage,hausFertig,lodSetzen} from './mehr.js?v=270';
 const S=await(await fetch('strecke.json?v=240')).json(),T=S.t,R=S.r,DA=new Set(S.k);
 const handy=matchMedia('(pointer:coarse)').matches,info=document.getElementById('info');
 let gl=null,cv0;for(let i=0;!gl;i++){cv0=document.createElement('canvas');const g=cv0.getContext('webgl2',{antialias:true,powerPreference:handy?'default':'high-performance',alpha:false,stencil:false});if(g&&!g.isContextLost())gl=g;else{info.textContent='Grafik ist nach einem Abbruch noch gesperrt. Es geht von selbst weiter …\nSonst Chrome ganz beenden und neu öffnen. ('+i*3+' s)';await new Promise(r=>setTimeout(r,3000))}}
@@ -27,7 +27,7 @@ const tGras=foto('gras',[214,1.5]),tAsphalt=foto('asphalt',[220,2]),tPflaster=fo
 const fenster=(g)=>{g.fillStyle='#8d8d8d';g.fillRect(70,42,116,150);g.fillStyle='#fafafa';g.fillRect(74,46,108,142);const v=g.createLinearGradient(0,50,0,184);v.addColorStop(0,'#8da2b8');v.addColorStop(.45,'#3f4d5c');v.addColorStop(1,'#2a333d');g.fillStyle=v;g.fillRect(82,54,92,126);g.fillStyle='#fafafa';g.fillRect(125,54,6,126);g.fillRect(82,96,92,5);g.fillStyle='#c9c9c9';g.fillRect(64,190,128,10);g.fillStyle='#777';g.fillRect(64,200,128,3)};
 const tPutz=foto('putz',[240,1.6],fenster),tZiegel=foto('backstein',null,fenster),tPutzGlatt=foto('putz',[240,1.6]),tZiegelGlatt=foto('backstein'),tDach=foto('ziegel',[222,1.1]);
 // Pflanzenbilder aus Blender (blender/pflanzen.py). Eigener schonender Upload: Farbe unter durchsichtigen Stellen, Laub wird in der Ferne nicht dünner
-async function pflanze(name){const im=await createImageBitmap(await(await fetch(`bilder/${name}.png?v=240`)).blob()),w=im.width,h=im.height,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.translate(0,h);g.scale(1,-1);g.drawImage(im,0,0);
+async function pflanze(name){const im=await createImageBitmap(await(await fetch(`bilder/${name}.png?v=270`)).blob()),w=im.width,h=im.height,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.translate(0,h);g.scale(1,-1);g.drawImage(im,0,0);
   let d=new Uint8Array(g.getImageData(0,0,w,h).data.buffer),m=[0,0,0],n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){m[0]+=d[i];m[1]+=d[i+1];m[2]+=d[i+2];n++}for(let i=0;i<d.length;i+=4)if(d[i+3]<8){d[i]=m[0]/n;d[i+1]=m[1]/n;d[i+2]=m[2]/n}
   // Zweierpotenzen sind nicht nötig; Stufen selbst rechnen
   const mips=[{data:d,width:w,height:h}];let a=w,b=h,stufe=0;while(a>1||b>1){const u=Math.max(1,a>>1),v=Math.max(1,b>>1),neu=new Uint8Array(u*v*4);stufe++;
@@ -57,7 +57,7 @@ const bodenAus=(h,ki,kj)=>(x,y)=>{const t=naechst(x,y,15.9);if(t){const n=t[0],n
     if(Math.abs(laengs)<6){const sei=q>0?0:1;if(a<OFF[0])return S.z[n];if(a<OFF[OFF.length-1]){let k=0;while(a>OFF[k+1])k++;const i=sei*OFF.length+k,f=(a-OFF[k])/(OFF[k+1]-OFF[k]);return S.z[n]+(S.q[n][i]+(S.q[n][i+1]-S.q[n][i])*f)/100+(S.o[n]&&a<5.6?.11:0)}}}
   return hoehe(h,x-ki*T,y-kj*T)};
 async function hole(k){holt++;const e={stufe:0};kacheln.set(k,e);try{
-  const[a,c]=await Promise.all([fetch(`tiles/k${k}.json?v=240`),fetch(`tiles/k${k}.jpg`)]);if(!a.ok||!c.ok)throw 0;
+  const[a,c]=await Promise.all([fetch(`tiles/k${k}.json?v=270`),fetch(`tiles/k${k}.jpg`)]);if(!a.ok||!c.ok)throw 0;
   const txt=await a.text(),blob=await c.blob();bytes+=txt.length+blob.size;
   e.d=JSON.parse(txt);e.blob=blob;e.bild=await bild(blob,true);fertig.push(k)}catch{setTimeout(()=>kacheln.delete(k),3000)}holt--}
 function baue(k){const e=kacheln.get(k);if(!e||!e.d)return;const[ki,kj]=k.split('_').map(Number),g=new THREE.Group(),d=e.d,h=d.h;g.position.set(ki*T,0,-kj*T);
@@ -78,7 +78,7 @@ function baue(k){const e=kacheln.get(k);if(!e||!e.d)return;const[ki,kj]=k.split(
       for(const tri of THREE.ShapeUtils.triangulateShape(flach,[]))for(const i of tri){const v=V[i];Z.p.push(v[0],v[2],-v[1]);Z.c.push(c.r,c.g,c.b);const u=v[0]*tx+v[1]*ty;
         if(dach){const nl=l||1,quer=(v[0]*nx+v[1]*ny)/nl;Z.u.push(u/2.4,l?quer*(Math.hypot(l,nz)/Math.abs(nz||1))/2.4:v[1]/2.4)}else Z.u.push(u/3,(v[2]-tief)/2.8)}}});
   const netz=(Z,m)=>{if(!Z.p.length)return;const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(Z.p,3));if(Z.c.length)b.setAttribute('color',new THREE.Float32BufferAttribute(Z.c,3));b.setAttribute('uv',new THREE.Float32BufferAttribute(Z.u,2));b.computeVertexNormals();g.add(new THREE.Mesh(b,m))};
-  netz(WP,mPutz);netz(WZ,mZiegel);netz(NP,mPutzGlatt);netz(NZ,mZiegelGlatt);netz(D,mDach);e.lod=[];hausFertig(g,A,fern,e.lod);ausstattung(g,e,d.x,ki,kj,boden,fern);e.fern=fern;
+  netz(WP,mPutz);netz(WZ,mZiegel);netz(NP,mPutzGlatt);netz(NZ,mZiegelGlatt);netz(D,mDach);e.lod=[];hausFertig(g,A,fern,e.lod);ausstattung(g,e,d.x,ki,kj,boden,fern,d.b);e.fern=fern;
   const arten=[[],[],[],[],[]];for(let i=0;i<d.t.length;i+=3){const x=d.t[i],y=d.t[i+1];if(naechst(ki*T+x,kj*T+y,7.5))continue;arten[d.x?.a[i/3]??(x*7+y*13)%3].push(i)}
   e.baeume=[];arten.forEach((l,a)=>{if(!l.length)return;const b=new THREE.InstancedMesh(baumGeo,mBaum[a],l.length),m=new THREE.Matrix4(),q=new THREE.Quaternion(),hoch=new THREE.Vector3(0,1,0),p=new THREE.Vector3(),sk=new THREE.Vector3();
     l.forEach((i,k)=>{const x=d.t[i],y=d.t[i+1],t=d.t[i+2],br=Math.min(15,Math.max(2.5,t*[.82,.75,1.02,.58,.55][a]));q.setFromAxisAngle(hoch,(x*31+y*17)%63/10);

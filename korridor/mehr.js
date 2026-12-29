@@ -20,12 +20,23 @@ function zeigen(g,mat,x,y,z,w,br,ho){const o=new THREE.Mesh(tafel,mat);o.positio
 const text=(g,t,x,y,gr,br)=>{g.font=`bold ${gr}px sans-serif`;g.textAlign='center';g.textBaseline='middle';while(g.measureText(t).width>br&&gr>10){gr-=2;g.font=`bold ${gr}px sans-serif`}g.fillText(t,x,y)};
 // Modelle aus Blender (blender/modelle.py): einmal laden, je Kachel vervielfältigen
 const MOD={};
-for(const[n,m]of Object.entries(await(await fetch('modelle.json?v=240')).json())){const P=new Float32Array(m.p.length),C=new Float32Array(m.p.length),f=m.f.map(h=>new THREE.Color(h));
+for(const[n,m]of Object.entries(await(await fetch('modelle.json?v=270')).json())){const P=new Float32Array(m.p.length),C=new Float32Array(m.p.length),f=m.f.map(h=>new THREE.Color(h));
   for(let i=0;i<m.p.length;i++)P[i]=m.p[i]/1000;for(let t=0;t<m.c.length;t++)for(let k=0;k<3;k++){const c=f[m.c[t]],o=(t*3+k)*3;C[o]=c.r;C[o+1]=c.g;C[o+2]=c.b}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.computeVertexNormals();g.computeBoundingSphere();MOD[n]=g}
+const SCHAU=Object.fromEntries(await Promise.all(['baeckerei','mode','schmuck','buecher','rad','essen','cafe','markt','geschenke'].map(async n=>{const im=await createImageBitmap(await(await fetch(`bilder/s_${n}.jpg?v=270`)).blob());return[n,new THREE.MeshBasicMaterial({map:bildTafel(512,384,c=>c.drawImage(im,0,0,512,384))})]})));
 const fensterArt=[MOD.fenster0,MOD.fenster1,MOD.fenster2],tuerArt=[0,1,2,3,4].map(i=>MOD['tuer'+i]);
 function modelle(g,liste,fern,weit){for(const[n,l]of Object.entries(liste)){const m=new THREE.InstancedMesh(MOD[n],mFest,l.length),M=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),p=new THREE.Vector3(),e=new THREE.Vector3(1,1,1);
   l.forEach(([x,y,z,w],i)=>m.setMatrixAt(i,M.compose(p.set(x,z,-y),q.setFromAxisAngle(Y,w),e)));m.computeBoundingSphere();g.add(m);fern.push([m,weit])}}
+// Art: [Unterzeile, Grund, Schrift, Schaufensterbild]
+const ART={baeckerei:['Bäckerei','#7a4a1f','#fff3d6','baeckerei'],mode:['Mode','#20242b','#f4f1ea','mode'],schmuck:['Schmuck','#4a2a12','#ffd98a','schmuck'],buecher:['Bücher','#1f4a33','#f2ead2','buecher'],rad:['Fahrräder','#f4f4f0','#14406b','rad'],essen:['Restaurant','#5a1f1f','#f7e6c4','essen'],cafe:['Café','#e8dcc4','#4a2c14','cafe'],
+  markt:['Markt','#f2f2ee','#1d5a33','markt'],geschenke:['Geschenke & Andenken','#1f3a5f','#ffffff','geschenke'],laden:['','#1f3a5f','#ffffff',null],toepferei:['Töpferei','#7a3b1f','#fff1dc','geschenke'],kiosk:['Kiosk','#20242b','#ffd23a','markt'],blumen:['Blumen','#2f5d3a','#ffffff','geschenke'],friseur:['Friseur','#2b2b30','#ffffff','mode'],optik:['Augenoptik','#ffffff','#10325c','schmuck'],
+  apotheke:['Apotheke','#ffffff','#b0161c','markt'],arzt:['','#ffffff','#1d2a36',null],hotel:['Hotel','#f3efe4','#27466b',null],museum:['Museum','#3a2b4a','#ffffff',null],galerie:['Galerie','#ffffff','#222222','geschenke'],handwerk:['','#5a5348','#ffffff',null],
+  feuerwehr:['Freiwillige Feuerwehr','#b3161a','#ffffff',null],schule:['Schule','#ffffff','#14406b',null],post:['Post','#f7c600','#111111',null],tanke:['Tankstelle','#ffffff','#14406b','markt'],kirche:['','#f1ede2','#2a2a2a',null],amt:['','#ffffff','#14406b',null],polizei:['Polizei','#14406b','#ffffff',null],info:['Tourist-Information','#14406b','#ffffff',null],bahnhof:['Bahnhof','#14406b','#ffffff',null]};
+// nächste Hauswand zum Kartenpunkt, die zur Straße zeigt
+function wandFinden(haeuser,px,py,rx,ry){let best=null,bd=14;for(const haus of haeuser||[])for(const f of haus){if(f[0])continue;let z0=1e9;for(let i=3;i<f.length;i+=3)z0=Math.min(z0,f[i]/10);const u=[];for(let i=1;i<f.length;i+=3)if(f[i+2]/10-z0<.6)u.push([f[i]/10,f[i+1]/10]);if(u.length<2)continue;
+  let a=u[0],b=u[0],L=0;for(const p of u)for(const q of u){const l=Math.hypot(p[0]-q[0],p[1]-q[1]);if(l>L){L=l;a=p;b=q}}if(L<2)continue;
+  const tx=(b[0]-a[0])/L,ty=(b[1]-a[1])/L,m=Math.min(1.9,L/2),t=Math.max(m,Math.min(L-m,(px-a[0])*tx+(py-a[1])*ty)),x=a[0]+tx*t,y=a[1]+ty*t;let nx=-ty,ny=tx;if(nx*(rx-x)+ny*(ry-y)<0){nx=-nx;ny=-ny}
+  const zur=(nx*(rx-x)+ny*(ry-y))/(Math.hypot(rx-x,ry-y)||1),d=Math.hypot(x-px,y-py)+(1-zur)*7;if(zur>.35&&d<bd){bd=d;best={x,y,w:Math.atan2(ny,nx),z0,breit:L,a,tx,ty,t}}}return best}
 const inPoly=(P,u,h)=>{let d=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>h)!==(b[1]>h)&&u<(b[0]-a[0])*(h-a[1])/(b[1]-a[1])+a[0])d=!d}return d};
 // Ein Haus nahe der Straße: echte Fensterrahmen, Tür, Sockel, Dachrinne, Schornstein
 export function hausdetail(A,haus,zahl,nx0,ny0){
@@ -67,7 +78,7 @@ export function vorbereiten(werkzeug){W=werkzeug;const zz=W.zz;
 const instanz=(g,mat,liste,fern,weit)=>{if(!liste.length)return;const m=new THREE.InstancedMesh(strauchGeo,mat,liste.length),M=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),p=new THREE.Vector3(),s=new THREE.Vector3(),c=new THREE.Color();
   liste.forEach(([x,z,y,br,ho,dreh],i)=>{q.setFromAxisAngle(Y,dreh);m.setMatrixAt(i,M.compose(p.set(x,z,y),q,s.set(br,ho,br)));m.setColorAt(i,c.setScalar(.9+((i*37)%19)/90))});m.computeBoundingSphere();g.add(m);fern.push([m,weit])};
 // Alles aus den Kartendaten für eine Kachel
-export function ausstattung(g,e,x,ki,kj,boden,fern){const T=W.T;if(!x)return;
+export function ausstattung(g,e,x,ki,kj,boden,fern,haeuser){const T=W.T;if(!x)return;
   const F=[sammler(),sammler(),sammler(),sammler()],Z=sammler(),Li=sammler();
   const hoch=(X,Y)=>boden(X+ki*T,Y+kj*T);
   // Nebenstraßen, Geh- und Feldwege
@@ -102,6 +113,12 @@ export function ausstattung(g,e,x,ki,kj,boden,fern){const T=W.T;if(!x)return;
     else if(art===3)stell('eimer');
     else if(art===4){k(0,.07,.07,2.6,0,'#8a8f94');vor(schild('halt',128,128,c=>{c.fillStyle='#f7d116';c.beginPath();c.arc(64,64,62,0,7);c.fill();c.strokeStyle='#0a7a35';c.lineWidth=10;c.beginPath();c.arc(64,64,52,0,7);c.stroke();c.fillStyle='#0a7a35';text(c,'H',64,69,72,90)}),2.35,.55,.55,Math.PI/2);
       stell('haus_halt',px-zx*1.9,py-zy*1.9)}
+    else if(art===12)stell('ladesaeule');
+    else if(art===13)stell('radbuegel');
+    else if(art===14)stell('glascontainer');
+    else if(art===15)stell('hydrant');
+    else if(art===16)stell('automat');
+    else if(art===17){k(0,.07,.07,2.4,0,'#8a8f94');vor(schild('parken',128,128,c=>{c.fillStyle='#1454a3';c.fillRect(2,2,124,124);c.strokeStyle='#fff';c.lineWidth=5;c.strokeRect(8,8,112,112);c.fillStyle='#fff';text(c,'P',64,68,92,100)}),2.15,.62,.62)}
     else if(art===5){for(const d of[-.55,.55])k(0,.08,.08,1.6,0,'#8a8f94',-.05,d);const m=schild('ort'+wert,256,160,(c,b,h)=>{c.fillStyle='#f7d116';c.fillRect(0,0,b,h);c.strokeStyle='#111';c.lineWidth=7;c.strokeRect(7,7,b-14,h-14);c.fillStyle='#111';text(c,wert,b/2,h*.4,48,b-30);text(c,'Kreis Vorpommern-Rügen',b/2,h*.72,19,b-30)});vor(m,1.55,1.4,.9)}
     else if(art===6){k(0,.08,.08,2.3,0,'#8a8f94');vor(schild('v'+wert,128,128,c=>{c.fillStyle='#fff';c.beginPath();c.arc(64,64,62,0,7);c.fill();c.strokeStyle='#cc1417';c.lineWidth=14;c.beginPath();c.arc(64,64,53,0,7);c.stroke();c.fillStyle='#111';text(c,String(wert),64,68,58,84)}),2.1,.7,.7)}
     else if(art===7)stell('briefkasten');
@@ -110,10 +127,20 @@ export function ausstattung(g,e,x,ki,kj,boden,fern){const T=W.T;if(!x)return;
     else if(art===10){k(0,.12,.12,2.6,0,'#d9d9d9');const m=schild('kreuz',128,128,c=>{for(const a of[.62,-.62]){c.save();c.translate(64,64);c.rotate(a);c.fillStyle='#cc1417';c.fillRect(-60,-12,120,24);c.fillStyle='#fff';c.fillRect(-42,-9,84,18);c.restore()}});m.userData.ohne=true;vor(m,2.5,1.1,1.1)}
     else if(art===11){const q=w;for(let v=-2.8;v<=2.81;v+=.8){const mx=px-Math.sin(q)*v,my=py+Math.cos(q)*v;kasten(Z,mx,my,boden(mx+ki*T,my+kj*T)-.004,q,3,.45,.016,'#ecebe4')}}}
   modelle(g,dinge,fern,380);
-  // Namen der Geschäfte und Gaststätten
-  for(const[px,py,name]of x.n){const i=W.naechst(px+ki*T,py+kj*T,60);if(!i)continue;const rx=W.R[i[0]][0]-ki*T,ry=W.R[i[0]][1]-kj*T,d=Math.hypot(rx-px,ry-py)||1,w=Math.atan2(ry-py,rx-px),
-      vx=px+(rx-px)/d*Math.max(0,Math.min(d-6.2,7)),vy=py+(ry-py)/d*Math.max(0,Math.min(d-6.2,7)),z=hoch(vx,vy);
-    kasten(Z,vx,vy,z,w,.08,.08,2.4,'#444a50');zeigen(g,schild('n'+name,384,96,(c,b,h)=>{c.fillStyle='#1f3a5f';c.fillRect(0,0,b,h);c.strokeStyle='#d8c27a';c.lineWidth=6;c.strokeRect(5,5,b-10,h-10);c.fillStyle='#fff';text(c,name,b/2,h/2+2,44,b-30)}),vx+Math.cos(w)*.07,vy+Math.sin(w)*.07,z+2.75,w,2.6,.65)}
+  // Läden und Einrichtungen: Schild (eigene Gestaltung, keine Firmenlogos) und Schaufenster an der Hauswand zur Straße
+  const belegt=[];
+  for(const[px,py,name,sorte='laden']of x.n){const i=W.naechst(px+ki*T,py+kj*T,130);if(!i)continue;const rx=W.R[i[0]][0]-ki*T,ry=W.R[i[0]][1]-kj*T;
+    const[unter,grund,schrift,schau]=ART[sorte]||ART.laden,wand=wandFinden(haeuser,px,py,rx,ry);
+    const tafelM=schild('n'+name+sorte,512,128,(c,b,h)=>{c.fillStyle=grund;c.fillRect(0,0,b,h);c.strokeStyle=schrift;c.lineWidth=4;c.strokeRect(7,7,b-14,h-14);c.fillStyle=schrift;text(c,name,b/2,unter&&unter!==name?50:h/2+2,54,b-40);if(unter&&unter!==name)text(c,unter,b/2,98,28,b-40)});
+    if(wand){// nebeneinander statt ineinander: freien Platz an derselben Wand suchen, sonst nur ein Schild darüber
+      const{w,z0,breit,a,tx,ty,t}=wand,m=Math.min(1.9,breit/2),frei=(X,Y)=>!belegt.some(p=>Math.hypot(p[0]-X,p[1]-Y)<3.5);
+      let platz=null;for(const v of[0,3.6,-3.6,7.2,-7.2,10.8,-10.8]){const u=t+v;if(u<m-.01||u>breit-m+.01)continue;const X=a[0]+tx*u,Y=a[1]+ty*u;if(frei(X,Y)){platz=[X,Y];break}}
+      if(!platz){const h=belegt.filter(p=>Math.hypot(p[0]-wand.x,p[1]-wand.y)<3.5).length;zeigen(g,tafelM,wand.x+Math.cos(w)*.23,wand.y+Math.sin(w)*.23,z0+2.75+h*.7,w,2.6,.65);belegt.push([wand.x,wand.y]);continue}
+      belegt.push(platz);const[wx,wy]=platz,zx=Math.cos(w),zy=Math.sin(w),br=Math.min(3.4,Math.max(1.6,breit-.3));
+      if(schau&&SCHAU[schau]){kasten(Z,wx+zx*.1,wy+zy*.1,z0+.32,w,.12,br+.14,2.02,'#3a3d40');zeigen(g,SCHAU[schau],wx+zx*.175,wy+zy*.175,z0+1.33,w,br,1.86)}
+      zeigen(g,tafelM,wx+zx*.21,wy+zy*.21,z0+2.75,w,Math.min(br+.3,3.2),Math.min(br+.3,3.2)/4)}
+    else{const d=Math.hypot(rx-px,ry-py)||1,w=Math.atan2(ry-py,rx-px),f=Math.max(0,Math.min(d-6.2,7)),vx=px+(rx-px)/d*f,vy=py+(ry-py)/d*f,z=hoch(vx,vy);
+      kasten(Z,vx,vy,z,w,.08,.08,2.4,'#444a50');zeigen(g,tafelM,vx+Math.cos(w)*.07,vy+Math.sin(w)*.07,z+2.75,w,2.4,.6)}}
   const fest=netz(g,Z,mFest);if(fest)fern.push([fest,650]);
   // Büsche aus den Höhendaten
   const S=x.s;for(let i=0;i<S.length;i+=3){const px=S[i],py=S[i+1],h=S[i+2];busch.push([px,hoch(px,py)-.25,-py,Math.max(1.6,h*1.5),h*1.15+.2,(px*7+py)%3])}
