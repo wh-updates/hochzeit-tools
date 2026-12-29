@@ -18,16 +18,14 @@ const L=o=>new THREE.MeshLambertMaterial(o);
 let saat=7;const zz=()=>(saat=(saat*16807)%2147483647)/2147483647;
 const male=(br,ho,f)=>{const c=document.createElement('canvas');c.width=br;c.height=ho;f(c.getContext('2d'),br,ho);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return sicher(t)};
 const korn=(g,br,ho,n,farben,gr)=>{for(let i=0;i<n;i++){g.fillStyle=farben[zz()*farben.length|0];g.fillRect(zz()*br,zz()*ho,gr*(.5+zz()),gr*(.5+zz()))}};
-const tGras=male(256,256,(g,b,h)=>{g.fillStyle='#d6d6d6';g.fillRect(0,0,b,h);korn(g,b,h,2600,['#a8a8a8','#c0c0c0','#f4f4f4','#b4b4b4'],3);g.lineWidth=1.4;for(let i=0;i<1400;i++){const x=zz()*b,y=zz()*h;g.strokeStyle=zz()<.5?'#9a9a9a':'#ffffff';g.beginPath();g.moveTo(x,y);g.lineTo(x+(zz()-.5)*5,y-3-zz()*6);g.stroke()}});
-const tAsphalt=male(256,256,(g,b,h)=>{g.fillStyle='#dcdcdc';g.fillRect(0,0,b,h);korn(g,b,h,7000,['#bdbdbd','#c9c9c9','#efefef','#fbfbfb','#a9a9a9'],2)});
-const tPflaster=male(128,128,(g,b,h)=>{g.fillStyle='#8c8c8c';g.fillRect(0,0,b,h);for(let y=0;y<8;y++)for(let x=-1;x<8;x++){const v=205+zz()*40|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x*16+(y&1)*8+1,y*16+1,14,14)}});
+// Fototexturen aus ComfyUI (Z-Image Turbo, blender/kacheln.py). grau: nur Struktur, die Farbe kommt aus Luftbild bzw. Material
+const FOTO=Object.fromEntries(await Promise.all(['putz','backstein','ziegel','asphalt','pflaster','sand','gras'].map(async n=>[n,await createImageBitmap(await(await fetch(`bilder/t_${n}.jpg?v=260`)).blob())])));
+const foto=(n,grau,dann)=>male(512,512,(g,b,h)=>{g.drawImage(FOTO[n],0,0,b,h);if(grau){const d=g.getImageData(0,0,b,h),p=d.data;let m=0;for(let i=0;i<p.length;i+=4)m+=.3*p[i]+.59*p[i+1]+.11*p[i+2];m/=p.length/4;
+    for(let i=0;i<p.length;i+=4){const v=grau[0]+(.3*p[i]+.59*p[i+1]+.11*p[i+2]-m)*grau[1];p[i]=p[i+1]=p[i+2]=v}g.putImageData(d,0,0)}if(dann){g.scale(b/256,h/256);dann(g)}});
+const tGras=foto('gras',[214,1.5]),tAsphalt=foto('asphalt',[220,2]),tPflaster=foto('pflaster',[215,1.3]),tSand=foto('sand');
 // Fassadenfeld 3 m × 2,8 m: Fenster mit Rahmen, Sprosse, Fensterbank und Sturz
 const fenster=(g)=>{g.fillStyle='#8d8d8d';g.fillRect(70,42,116,150);g.fillStyle='#fafafa';g.fillRect(74,46,108,142);const v=g.createLinearGradient(0,50,0,184);v.addColorStop(0,'#8da2b8');v.addColorStop(.45,'#3f4d5c');v.addColorStop(1,'#2a333d');g.fillStyle=v;g.fillRect(82,54,92,126);g.fillStyle='#fafafa';g.fillRect(125,54,6,126);g.fillRect(82,96,92,5);g.fillStyle='#c9c9c9';g.fillRect(64,190,128,10);g.fillStyle='#777';g.fillRect(64,200,128,3)};
-const tPutz=male(256,256,(g,b,h)=>{g.fillStyle='#f2f2f2';g.fillRect(0,0,b,h);korn(g,b,h,2500,['#e4e4e4','#fbfbfb','#dedede'],2);fenster(g)});
-const tZiegel=male(256,256,(g,b,h)=>{g.fillStyle='#c9c4bc';g.fillRect(0,0,b,h);for(let y=0;y<28;y++)for(let x=-1;x<12;x++){const v=200+zz()*55|0;g.fillStyle=`rgb(${v},${v*.95|0},${v*.92|0})`;g.fillRect(x*22+(y&1)*11,y*9.15,20,7.5)}fenster(g)});
-const tPutzGlatt=male(128,128,(g,b,h)=>{g.fillStyle='#f2f2f2';g.fillRect(0,0,b,h);korn(g,b,h,1400,['#e2e2e2','#fbfbfb','#dcdcdc'],2)});
-const tZiegelGlatt=male(256,256,(g,b,h)=>{g.fillStyle='#c9c4bc';g.fillRect(0,0,b,h);for(let y=0;y<28;y++)for(let x=-1;x<12;x++){const v=200+zz()*55|0;g.fillStyle=`rgb(${v},${v*.95|0},${v*.92|0})`;g.fillRect(x*22+(y&1)*11,y*9.15,20,7.5)}});
-const tDach=male(128,128,(g,b,h)=>{g.fillStyle='#e8e8e8';g.fillRect(0,0,b,h);for(let y=0;y<8;y++){for(let x=0;x<8;x++){const v=205+zz()*50|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x*16,y*16,15,13)}g.fillStyle='#7d7d7d';g.fillRect(0,y*16+13,b,3)}});
+const tPutz=foto('putz',[240,1.6],fenster),tZiegel=foto('backstein',null,fenster),tPutzGlatt=foto('putz',[240,1.6]),tZiegelGlatt=foto('backstein'),tDach=foto('ziegel',[222,1.1]);
 // Pflanzenbilder aus Blender (blender/pflanzen.py). Eigener schonender Upload: Farbe unter durchsichtigen Stellen, Laub wird in der Ferne nicht dünner
 async function pflanze(name){const im=await createImageBitmap(await(await fetch(`bilder/${name}.png?v=240`)).blob()),w=im.width,h=im.height,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.translate(0,h);g.scale(1,-1);g.drawImage(im,0,0);
   let d=new Uint8Array(g.getImageData(0,0,w,h).data.buffer),m=[0,0,0],n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){m[0]+=d[i];m[1]+=d[i+1];m[2]+=d[i+2];n++}for(let i=0;i<d.length;i+=4)if(d[i+3]<8){d[i]=m[0]/n;d[i+1]=m[1]/n;d[i+2]=m[2]/n}
@@ -42,12 +40,12 @@ const mBaum=PFL.slice(0,5).map(n=>new THREE.MeshBasicMaterial({map:pflBild[n],al
 const mPutz=L({map:tPutz,vertexColors:true,side:THREE.DoubleSide}),mZiegel=L({map:tZiegel,vertexColors:true,side:THREE.DoubleSide}),mDach=L({map:tDach,vertexColors:true,side:THREE.DoubleSide}),
   mGras=L({map:tGras,vertexColors:true,side:THREE.DoubleSide}),mWeg=L({map:tAsphalt,color:0x6a6c70,side:THREE.DoubleSide}),mGeh=L({map:tPflaster,color:0xaaa59d,side:THREE.DoubleSide}),mStr=L({color:0xf0efe8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 const mPutzGlatt=L({map:tPutzGlatt,vertexColors:true,side:THREE.DoubleSide}),mZiegelGlatt=L({map:tZiegelGlatt,vertexColors:true,side:THREE.DoubleSide});
-const WAND=['#e9e4d8','#ddd0b8','#efeae2','#d9d6cf','#e6d5a8','#f2f0ea','#cfd6d4','#e8c9a8'].map(c=>new THREE.Color(c)),ZIEG=['#b9624a','#a9543f','#c4745a'].map(c=>new THREE.Color(c));
+const WAND=['#e9e4d8','#ddd0b8','#efeae2','#d9d6cf','#e6d5a8','#f2f0ea','#cfd6d4','#e8c9a8'].map(c=>new THREE.Color(c)),ZIEG=['#f4ece8','#dccfca','#fff8f2'].map(c=>new THREE.Color(c));
 // Straßenachse: nächster Punkt und Höhenquerschnitt
 const OFF=S.off,N=R.length,NORM=R.map((p,i)=>{const a=R[Math.max(0,i-2)],b=R[Math.min(N-1,i+2)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[-(b[1]-a[1])/l,(b[0]-a[0])/l]});
 const gitter=new Map();R.forEach(([x,y],i)=>{const k=(x/20|0)+'_'+(y/20|0);(gitter.get(k)||gitter.set(k,[]).get(k)).push(i)});
 const naechst=(x,y,weit)=>{let best=weit*weit,bi=-1;const cx=x/20|0,cy=y/20|0;for(let i=cx-1;i<=cx+1;i++)for(let j=cy-1;j<=cy+1;j++)for(const n of gitter.get(i+'_'+j)||[]){const d=(R[n][0]-x)**2+(R[n][1]-y)**2;if(d<best){best=d;bi=n}}return bi<0?null:[bi,Math.sqrt(best)]};
-const mSand=L({map:tAsphalt,color:0x9b8a68,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),mWegHell=mWeg.clone();mWegHell.color.set(0x8d8f92);
+const mSand=L({map:tSand,color:0xd8d0c0,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),mWegHell=mWeg.clone();mWegHell.color.set(0x8d8f92);
 for(const m of[mWeg,mGeh,mWegHell]){}
 const mWegNeben=mWeg.clone(),mGehNeben=mGeh.clone();for(const m of[mWegNeben,mGehNeben,mWegHell]){m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-1}
 const extraProben=vorbereiten({bilder:pflBild,zz,T,R,NORM,o:S.o,naechst,mWeg:mWegNeben,mGeh:mGehNeben,mSand,mWegHell});
