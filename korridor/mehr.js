@@ -18,13 +18,14 @@ function schild(schluessel,br,ho,mal){let m=schilder.get(schluessel);if(!m){m=ne
 const tafel=new THREE.PlaneGeometry(1,1),scheibe=new THREE.CircleGeometry(.5,20),mRueck=L({color:0x8d9196});
 function zeigen(g,mat,x,y,z,w,br,ho){const o=new THREE.Mesh(tafel,mat);o.position.set(x,z,-y);o.rotation.y=w+Math.PI/2;o.scale.set(br,ho,1);o.userData.fest=true;g.add(o);if(mat.userData.ohne)return;const h=new THREE.Mesh(tafel,mRueck);h.position.copy(o.position);h.rotation.y=o.rotation.y+Math.PI;h.scale.copy(o.scale).multiplyScalar(.96);h.userData.fest=true;if(mat.userData.rund)h.geometry=scheibe;g.add(h)}
 const text=(g,t,x,y,gr,br)=>{g.font=`bold ${gr}px sans-serif`;g.textAlign='center';g.textBaseline='middle';while(g.measureText(t).width>br&&gr>10){gr-=2;g.font=`bold ${gr}px sans-serif`}g.fillText(t,x,y)};
-// Grundbausteine für Häuser: Fenster (drei Bauarten) und Tür, werden je Kachel vervielfältigt
-const bauteil=teile=>{const Z=sammler();for(const[x,y,br,ho,tief,f]of teile){const a=br/2;flaeche(Z,[[x-a,y,tief],[x+a,y,tief],[x+a,y+ho,tief],[x-a,y+ho,tief]],f);
-  flaeche(Z,[[x-a,y+ho,0],[x-a,y+ho,tief],[x+a,y+ho,tief],[x+a,y+ho,0]],f);flaeche(Z,[[x-a,y,0],[x-a,y,tief],[x-a,y+ho,tief],[x-a,y+ho,0]],f);flaeche(Z,[[x+a,y,0],[x+a,y,tief],[x+a,y+ho,tief],[x+a,y+ho,0]],f)}
-  const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(Z.p,3));b.setAttribute('color',new THREE.Float32BufferAttribute(Z.c,3));b.computeVertexNormals();return b};
-const fensterArt=[['#f4f4f0','#3b4a5c',1.1,1.35],['#5b3a26','#2e3844',1.0,1.4],['#e9e9e6','#46586b',1.6,1.25]].map(([r,gl,br,ho])=>bauteil([
-  [0,0,br+.16,ho+.14,.03,r],[-br/4,.07,br/2-.09,ho*.66,.05,gl],[br/4,.07,br/2-.09,ho*.66,.05,gl],[-br/4,.12+ho*.66,br/2-.09,ho*.3,.05,gl],[br/4,.12+ho*.66,br/2-.09,ho*.3,.05,gl],[0,-.1,br+.3,.09,.13,'#bdb9b0'],[0,ho+.14,br+.24,.1,.07,'#cfcabf']]));
-const tuerArt=['#4c3626','#7a1f1c','#1f4a33','#e8e8e4','#2b3f66'].map(f=>bauteil([[0,0,1.3,2.35,.03,'#e3dfd5'],[0,0,1.05,2.15,.06,f],[0,1.45,.55,.5,.075,'#44576b'],[.36,1.0,.09,.09,.11,'#c9b25a'],[0,0,1.6,.14,.45,'#9a968e'],[0,2.38,1.7,.1,.6,'#6b6a68']]));
+// Modelle aus Blender (blender/modelle.py): einmal laden, je Kachel vervielfältigen
+const MOD={};
+for(const[n,m]of Object.entries(await(await fetch('modelle.json?v=240')).json())){const P=new Float32Array(m.p.length),C=new Float32Array(m.p.length),f=m.f.map(h=>new THREE.Color(h));
+  for(let i=0;i<m.p.length;i++)P[i]=m.p[i]/1000;for(let t=0;t<m.c.length;t++)for(let k=0;k<3;k++){const c=f[m.c[t]],o=(t*3+k)*3;C[o]=c.r;C[o+1]=c.g;C[o+2]=c.b}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.computeVertexNormals();g.computeBoundingSphere();MOD[n]=g}
+const fensterArt=[MOD.fenster0,MOD.fenster1,MOD.fenster2],tuerArt=[0,1,2,3,4].map(i=>MOD['tuer'+i]);
+function modelle(g,liste,fern,weit){for(const[n,l]of Object.entries(liste)){const m=new THREE.InstancedMesh(MOD[n],mFest,l.length),M=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),p=new THREE.Vector3(),e=new THREE.Vector3(1,1,1);
+  l.forEach(([x,y,z,w],i)=>m.setMatrixAt(i,M.compose(p.set(x,z,-y),q.setFromAxisAngle(Y,w),e)));m.computeBoundingSphere();g.add(m);fern.push([m,weit])}}
 const inPoly=(P,u,h)=>{let d=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>h)!==(b[1]>h)&&u<(b[0]-a[0])*(h-a[1])/(b[1]-a[1])+a[0])d=!d}return d};
 // Ein Haus nahe der Straße: echte Fensterrahmen, Tür, Sockel, Dachrinne, Schornstein
 export function hausdetail(A,haus,zahl,nx0,ny0){
@@ -50,20 +51,21 @@ export function hausdetail(A,haus,zahl,nx0,ny0){
   if(hoch-tief>5.5&&vorn){let firstx=0,firsty=0,n=0;for(const f of haus)if(f[0])for(let i=1;i<f.length;i+=3)if(f[i+2]/10>hoch-.3){firstx+=f[i]/10;firsty+=f[i+1]/10;n++}
     if(n>1&&n<9){firstx/=n;firsty/=n;const wi=Math.atan2(vorn.ty,vorn.tx),d=(zahl%2?1:-1)*.9;kasten(A.fest,firstx+vorn.tx*d,firsty+vorn.ty*d,hoch-.9,wi,.55,.55,1.7,'#8a4a38');kasten(A.fest,firstx+vorn.tx*d,firsty+vorn.ty*d,hoch+.8,wi,.7,.7,.12,'#3c3c3e')}}}
 export const hausAblage=()=>({fenster:[[],[],[]],tuer:[[],[],[],[],[]],fest:sammler()});
-export function hausFertig(g,A,fern){const inst=(geo,l)=>{if(!l.length)return;const m=new THREE.InstancedMesh(geo,mFest,l.length);l.forEach((x,i)=>m.setMatrixAt(i,x));m.computeBoundingSphere();m.userData.eigen=false;g.add(m);fern.push([m,450])};
-  A.fenster.forEach((l,i)=>inst(fensterArt[i],l));A.tuer.forEach((l,i)=>inst(tuerArt[i],l));const f=netz(g,A.fest,mFest);if(f)fern.push([f,500])}
+// Fenster und Türen in zwei Stufen: nah mit allen Teilen, sonst nur Rahmen und Scheibe
+const fensterFern=[0,1,2].map(i=>MOD[`fenster${i}_fern`]),tuerFern=[0,1,2,3,4].map(i=>MOD[`tuer${i}_fern`]);
+export function lodSetzen(l,cx,cz){let a=0,b=0;for(const x of l.m){const p=x.elements,d=(p[12]-cx)**2+(p[14]-cz)**2;if(d<NAH*NAH)l.nah.setMatrixAt(a++,x);else if(d<320*320)l.weit.setMatrixAt(b++,x)}
+  l.nah.count=a;l.weit.count=b;l.nah.instanceMatrix.needsUpdate=l.weit.instanceMatrix.needsUpdate=true}
+const NAH=45;
+export function hausFertig(g,A,fern,lod){const inst=(geo,fernGeo,l)=>{if(!l.length)return;const [nah,weit]=[geo,fernGeo].map(ge=>{const m=new THREE.InstancedMesh(ge,mFest,l.length);l.forEach((x,i)=>m.setMatrixAt(i,x));m.computeBoundingSphere();m.count=0;g.add(m);fern.push([m,340]);return m});lod.push({nah,weit,m:l})};
+  A.fenster.forEach((l,i)=>inst(fensterArt[i],fensterFern[i],l));A.tuer.forEach((l,i)=>inst(tuerArt[i],tuerFern[i],l));const f=netz(g,A.fest,mFest);if(f)fern.push([f,500])}
 // Grashalme und Büsche: gekreuzte Bilder
 const kreuz=()=>{const P=[],U=[],I=[];for(let k=0;k<2;k++){const a=k*Math.PI/2,x=Math.cos(a)*.5,z=Math.sin(a)*.5,n=P.length/3;P.push(-x,0,-z,x,0,z,x,1,z,-x,1,-z);U.push(0,0,1,0,1,1,0,1);I.push(n,n+1,n+2,n,n+2,n+3)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g};
 const strauchGeo=kreuz();let mBusch,mGrasbueschel;
 export function vorbereiten(werkzeug){W=werkzeug;const zz=W.zz;
-  const tB=bildTafel(256,192,(g,b,h)=>{const ballen=[];for(let i=0;i<34;i++){const u=zz()*2-1;ballen.push([b/2+u*b*.34,h*.3+zz()*h*.55+Math.abs(u)*h*.1,18+zz()*22])}ballen.sort((a,c)=>c[1]-a[1]);
-    for(const[x,y,r]of ballen)for(let i=0;i<130;i++){const a=zz()*6.283,d=Math.sqrt(zz())*r,px=x+Math.cos(a)*d,py=Math.min(h-1,y+Math.sin(a)*d),hell=.42-((py-y)/r)*.25+(1-py/h)*.3+(zz()-.5)*.25;g.fillStyle=`hsl(${82+zz()*30},${28+zz()*16}%,${Math.max(10,Math.min(50,hell*46))}%)`;g.beginPath();g.ellipse(px,py,3.6,2.2,zz()*3.14,0,6.283);g.fill()}});
-  const tG=bildTafel(128,64,(g,b,h)=>{g.lineWidth=2;for(let i=0;i<150;i++){const x=8+zz()*(b-16),l=14+zz()*46;g.strokeStyle=`hsl(${68+zz()*40},${30+zz()*20}%,${22+zz()*24}%)`;g.beginPath();g.moveTo(x,h);g.quadraticCurveTo(x+(zz()-.5)*8,h-l*.6,x+(zz()-.5)*22,h-l);g.stroke()}
-    for(let i=0;i<5;i++){g.fillStyle=zz()<.5?'#e9e6c8':'#d9c14a';g.fillRect(10+zz()*(b-20),14+zz()*30,3,3)}});
-  mBusch=new THREE.MeshBasicMaterial({map:tB,alphaTest:.45,side:THREE.DoubleSide});mGrasbueschel=new THREE.MeshBasicMaterial({map:tG,alphaTest:.4,side:THREE.DoubleSide});
+  mBusch=new THREE.MeshBasicMaterial({map:W.bilder.busch,alphaTest:.4,side:THREE.DoubleSide});mGrasbueschel=new THREE.MeshBasicMaterial({color:0xc4c8bc,map:W.bilder.gras,alphaTest:.35,side:THREE.DoubleSide});
   return[new THREE.Mesh(strauchGeo,mBusch),new THREE.Mesh(strauchGeo,mGrasbueschel),new THREE.Mesh(tafel,mRueck),new THREE.Mesh(tafel,schild('probe',8,8,c=>{c.fillStyle='#fff';c.fillRect(0,0,8,8)})),new THREE.Mesh(fensterArt[0],mFest)]}
 const instanz=(g,mat,liste,fern,weit)=>{if(!liste.length)return;const m=new THREE.InstancedMesh(strauchGeo,mat,liste.length),M=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),p=new THREE.Vector3(),s=new THREE.Vector3(),c=new THREE.Color();
-  liste.forEach(([x,z,y,br,ho,dreh],i)=>{q.setFromAxisAngle(Y,dreh);m.setMatrixAt(i,M.compose(p.set(x,z,y),q,s.set(br,ho,br)));m.setColorAt(i,c.setScalar(.82+((i*37)%19)/60))});m.computeBoundingSphere();g.add(m);fern.push([m,weit])};
+  liste.forEach(([x,z,y,br,ho,dreh],i)=>{q.setFromAxisAngle(Y,dreh);m.setMatrixAt(i,M.compose(p.set(x,z,y),q,s.set(br,ho,br)));m.setColorAt(i,c.setScalar(.9+((i*37)%19)/90))});m.computeBoundingSphere();g.add(m);fern.push([m,weit])};
 // Alles aus den Kartendaten für eine Kachel
 export function ausstattung(g,e,x,ki,kj,boden,fern){const T=W.T;if(!x)return;
   const F=[sammler(),sammler(),sammler(),sammler()],Z=sammler(),Li=sammler();
@@ -90,22 +92,24 @@ export function ausstattung(g,e,x,ki,kj,boden,fern){const T=W.T;if(!x)return;
     else if(art===2){kasten(Z,mx,my,z-.2,w,d+.1,.35,1.3,'#93807a');kasten(Z,mx,my,z+1.1,w,d+.14,.45,.1,'#5f5a55')}
     else{kasten(Z,mx,my,z+.5,w,d,.08,.3,'#b9bec4');kasten(Z,ax,ay,z-.1,w,.1,.1,.9,'#777c82')}}
   // Einzelne Gegenstände
+  const dinge={};
   for(const[art,px,py,w,wert]of x.p){const z=hoch(px,py),k=(a,b,c,d,e2,f,dx=0,dy=0)=>kasten(Z,px+Math.cos(w)*dx-Math.sin(w)*dy,py+Math.sin(w)*dx+Math.cos(w)*dy,z+a,w,b,c,d,f);
     const zx=Math.cos(w),zy=Math.sin(w),vor=(m,h,br,ho,dreh=0)=>zeigen(g,m,px+Math.cos(w+dreh)*.08,py+Math.sin(w+dreh)*.08,z+h,w+dreh,br,ho);
-    if(art===0){k(-.1,.12,.12,1.1,0,'#ecece8');k(.78,.13,.13,.2,0,'#20242a');k(.82,.14,.05,.1,0,wert?'#e8e8e8':'#f29b1d',0,0)}
-    else if(art===1){kasten(Z,px,py,z,w,.14,.14,5.2,'#6b7075');k(5.1,1.1,.1,.1,0,'#6b7075',.5);k(5.0,.5,.3,.16,0,'#d9dbd0',1.0)}
-    else if(art===2){for(const d of[-.7,.7])k(0,.1,.45,.45,0,'#3b3b3b',0,d);kasten(Z,px,py,z+.45,w+Math.PI/2,1.8,.45,.08,'#8b5a2b');kasten(Z,px-zx*.24,py-zy*.24,z+.62,w+Math.PI/2,1.8,.07,.38,'#8b5a2b')}
-    else if(art===3){k(0,.35,.35,.9,0,'#3f4a3a');k(.9,.42,.42,.08,0,'#2b2f28')}
-    else if(art===4){k(0,.08,.08,2.6,0,'#8a8f94');vor(schild('halt',128,128,c=>{c.fillStyle='#f7d116';c.beginPath();c.arc(64,64,62,0,7);c.fill();c.strokeStyle='#0a7a35';c.lineWidth=10;c.beginPath();c.arc(64,64,52,0,7);c.stroke();c.fillStyle='#0a7a35';text(c,'H',64,69,72,90)}),2.35,.55,.55,Math.PI/2);
-      // Wartehäuschen
-      const hx=px-zx*1.9,hy=py-zy*1.9,hz=hoch(hx,hy),q=w+Math.PI/2;kasten(Z,hx-zx*.7,hy-zy*.7,hz,q,3,.08,2.2,'#7f9aa8');for(const d of[-1.5,1.5])kasten(Z,hx-Math.sin(w)*d,hy+Math.cos(w)*d,hz,q,.08,1.4,2.2,'#5f6a72');kasten(Z,hx,hy,hz+2.2,q,3.3,1.7,.12,'#40464c');kasten(Z,hx-zx*.45,hy-zy*.45,hz+.45,q,2.6,.4,.07,'#8b5a2b')}
+    const stell=(n,X=px,Y=py,wi=w,zz_=hoch(X,Y))=>(dinge[n]||(dinge[n]=[])).push([X,Y,zz_,wi]);
+    if(art===0)stell(wert?'pfosten_l':'pfosten_r');
+    else if(art===1)stell('laterne');
+    else if(art===2)stell('bank');
+    else if(art===3)stell('eimer');
+    else if(art===4){k(0,.07,.07,2.6,0,'#8a8f94');vor(schild('halt',128,128,c=>{c.fillStyle='#f7d116';c.beginPath();c.arc(64,64,62,0,7);c.fill();c.strokeStyle='#0a7a35';c.lineWidth=10;c.beginPath();c.arc(64,64,52,0,7);c.stroke();c.fillStyle='#0a7a35';text(c,'H',64,69,72,90)}),2.35,.55,.55,Math.PI/2);
+      stell('haus_halt',px-zx*1.9,py-zy*1.9)}
     else if(art===5){for(const d of[-.55,.55])k(0,.08,.08,1.6,0,'#8a8f94',-.05,d);const m=schild('ort'+wert,256,160,(c,b,h)=>{c.fillStyle='#f7d116';c.fillRect(0,0,b,h);c.strokeStyle='#111';c.lineWidth=7;c.strokeRect(7,7,b-14,h-14);c.fillStyle='#111';text(c,wert,b/2,h*.4,48,b-30);text(c,'Kreis Vorpommern-Rügen',b/2,h*.72,19,b-30)});vor(m,1.55,1.4,.9)}
     else if(art===6){k(0,.08,.08,2.3,0,'#8a8f94');vor(schild('v'+wert,128,128,c=>{c.fillStyle='#fff';c.beginPath();c.arc(64,64,62,0,7);c.fill();c.strokeStyle='#cc1417';c.lineWidth=14;c.beginPath();c.arc(64,64,53,0,7);c.stroke();c.fillStyle='#111';text(c,String(wert),64,68,58,84)}),2.1,.7,.7)}
-    else if(art===7){k(0,.1,.1,1.0,0,'#555');k(.95,.45,.3,.55,0,'#f2c200')}
+    else if(art===7)stell('briefkasten');
     else if(art===8){kasten(Z,px,py,z,w,.24,.24,8,'#6d5139');k(7.4,.08,1.4,.1,0,'#4a3a2c')}
     else if(art===9){for(const d of[-.7,.7])k(0,.1,.1,1.9,0,'#6d5139',0,d);vor(schild('info',192,128,(c,b,h)=>{c.fillStyle='#e8e4d6';c.fillRect(0,0,b,h);c.fillStyle='#8fb07a';c.fillRect(12,32,100,84);c.strokeStyle='#4a6fa5';c.lineWidth=5;c.beginPath();c.moveTo(12,90);c.lineTo(60,60);c.lineTo(112,72);c.stroke();c.fillStyle='#333';for(let i=0;i<6;i++)c.fillRect(122,36+i*13,56,5);text(c,'Information',b/2,17,22,b)}),1.35,1.5,1)}
     else if(art===10){k(0,.12,.12,2.6,0,'#d9d9d9');const m=schild('kreuz',128,128,c=>{for(const a of[.62,-.62]){c.save();c.translate(64,64);c.rotate(a);c.fillStyle='#cc1417';c.fillRect(-60,-12,120,24);c.fillStyle='#fff';c.fillRect(-42,-9,84,18);c.restore()}});m.userData.ohne=true;vor(m,2.5,1.1,1.1)}
     else if(art===11){const q=w;for(let v=-2.8;v<=2.81;v+=.8){const mx=px-Math.sin(q)*v,my=py+Math.cos(q)*v;kasten(Z,mx,my,boden(mx+ki*T,my+kj*T)-.004,q,3,.45,.016,'#ecebe4')}}}
+  modelle(g,dinge,fern,380);
   // Namen der Geschäfte und Gaststätten
   for(const[px,py,name]of x.n){const i=W.naechst(px+ki*T,py+kj*T,60);if(!i)continue;const rx=W.R[i[0]][0]-ki*T,ry=W.R[i[0]][1]-kj*T,d=Math.hypot(rx-px,ry-py)||1,w=Math.atan2(ry-py,rx-px),
       vx=px+(rx-px)/d*Math.max(0,Math.min(d-6.2,7)),vy=py+(ry-py)/d*Math.max(0,Math.min(d-6.2,7)),z=hoch(vx,vy);
@@ -117,6 +121,6 @@ export function ausstattung(g,e,x,ki,kj,boden,fern){const T=W.T;if(!x)return;
   // Grasbüschel und Blumen am Straßenrand
   const gras=[];let s=(ki*92821+kj*68917)>>>0;const z0=()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296;
   for(let n=0;n<W.R.length;n++){const[rx,ry]=W.R[n];if(Math.floor(rx/T)!==ki||Math.floor(ry/T)!==kj)continue;const stadt=W.o[n];
-    for(let k=0;k<(stadt?2:9);k++){const q=(z0()<.5?-1:1)*((stadt?6:3.7)+z0()*z0()*6),lang=z0()*3-1.5,nm=W.NORM[n],X=rx+nm[0]*q+nm[1]*lang,Y=ry+nm[1]*q-nm[0]*lang,h=.16+z0()*.3;gras.push([X-ki*T,boden(X,Y)-.03,-(Y-kj*T),h*2.2,h,z0()*3.14])}}
+    for(let k=0;k<(stadt?2:9);k++){const q=(z0()<.5?-1:1)*((stadt?6:3.7)+z0()*z0()*6),lang=z0()*3-1.5,nm=W.NORM[n],X=rx+nm[0]*q+nm[1]*lang,Y=ry+nm[1]*q-nm[0]*lang,h=.22+z0()*.34;gras.push([X-ki*T,boden(X,Y)-.03,-(Y-kj*T),h*2.4,h,z0()*3.14])}}
   instanz(g,mGrasbueschel,gras,fern,130);
 }

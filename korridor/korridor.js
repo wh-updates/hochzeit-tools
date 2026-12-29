@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 // derselbe schonende Bild-Upload wie im Spiel (ohne ihn bricht die Grafik auf Mali-Chips ab)
 import {sicher} from '../start.js';
-import {vorbereiten,ausstattung,hausdetail,hausAblage,hausFertig} from './mehr.js?v=232';
-const S=await(await fetch('strecke.json?v=230')).json(),T=S.t,R=S.r,DA=new Set(S.k);
+import {vorbereiten,ausstattung,hausdetail,hausAblage,hausFertig,lodSetzen} from './mehr.js?v=240';
+const S=await(await fetch('strecke.json?v=240')).json(),T=S.t,R=S.r,DA=new Set(S.k);
 const handy=matchMedia('(pointer:coarse)').matches,info=document.getElementById('info');
 let gl=null,cv0;for(let i=0;!gl;i++){cv0=document.createElement('canvas');const g=cv0.getContext('webgl2',{antialias:true,powerPreference:handy?'default':'high-performance',alpha:false,stencil:false});if(g&&!g.isContextLost())gl=g;else{info.textContent='Grafik ist nach einem Abbruch noch gesperrt. Es geht von selbst weiter …\nSonst Chrome ganz beenden und neu öffnen. ('+i*3+' s)';await new Promise(r=>setTimeout(r,3000))}}
 const re=new THREE.WebGLRenderer({canvas:cv0,context:gl});re.setPixelRatio(Math.min(devicePixelRatio,handy?1.25:1.5));document.body.prepend(re.domElement);
@@ -27,18 +27,17 @@ const tZiegel=male(256,256,(g,b,h)=>{g.fillStyle='#c9c4bc';g.fillRect(0,0,b,h);f
 const tPutzGlatt=male(128,128,(g,b,h)=>{g.fillStyle='#f2f2f2';g.fillRect(0,0,b,h);korn(g,b,h,1400,['#e2e2e2','#fbfbfb','#dcdcdc'],2)});
 const tZiegelGlatt=male(256,256,(g,b,h)=>{g.fillStyle='#c9c4bc';g.fillRect(0,0,b,h);for(let y=0;y<28;y++)for(let x=-1;x<12;x++){const v=200+zz()*55|0;g.fillStyle=`rgb(${v},${v*.95|0},${v*.92|0})`;g.fillRect(x*22+(y&1)*11,y*9.15,20,7.5)}});
 const tDach=male(128,128,(g,b,h)=>{g.fillStyle='#e8e8e8';g.fillRect(0,0,b,h);for(let y=0;y<8;y++){for(let x=0;x<8;x++){const v=205+zz()*50|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x*16,y*16,15,13)}g.fillStyle='#7d7d7d';g.fillRect(0,y*16+13,b,3)}});
-// Baumbilder: Stamm, Äste und viele einzelne Blätter
-const baumbild=(breit,unten)=>male(256,384,(g,b,h)=>{g.clearRect(0,0,b,h);const cy=h*unten/2+10,ry=h*unten/2-6,rx=b*breit/2;
-  g.strokeStyle='#5a4634';g.lineCap='round';const ast=(x,y,x2,y2,w)=>{g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke()};
-  ast(b/2,h,b/2,cy,13);for(let i=0;i<9;i++){const y=cy+ry*(.8-i*.17);ast(b/2,y+22,b/2+(i&1?1:-1)*rx*(.35+zz()*.45),y-18,5)}
-  const ballen=[];for(let i=0;i<46;i++){let u,v;do{u=zz()*2-1;v=zz()*2-1}while(u*u+v*v>1);ballen.push([b/2+u*rx*.82,cy+v*ry*.82,14+zz()*20])}
-  ballen.sort((a,c)=>c[1]-a[1]);
-  for(const[x,y,r]of ballen)for(let i=0;i<120;i++){const a=zz()*6.283,d=Math.sqrt(zz())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d,hell=.5-((py-y)/r)*.28+(1-py/h)*.22+(zz()-.5)*.25;
-    g.fillStyle=`hsl(${88+zz()*22},${30+zz()*14}%,${Math.max(12,Math.min(52,hell*48))}%)`;g.beginPath();g.ellipse(px,py,3.6,2.2,zz()*3.14,0,6.283);g.fill()}});
+// Pflanzenbilder aus Blender (blender/pflanzen.py). Eigener schonender Upload: Farbe unter durchsichtigen Stellen, Laub wird in der Ferne nicht dünner
+async function pflanze(name){const im=await createImageBitmap(await(await fetch(`bilder/${name}.png?v=240`)).blob()),w=im.width,h=im.height,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.translate(0,h);g.scale(1,-1);g.drawImage(im,0,0);
+  let d=new Uint8Array(g.getImageData(0,0,w,h).data.buffer),m=[0,0,0],n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){m[0]+=d[i];m[1]+=d[i+1];m[2]+=d[i+2];n++}for(let i=0;i<d.length;i+=4)if(d[i+3]<8){d[i]=m[0]/n;d[i+1]=m[1]/n;d[i+2]=m[2]/n}
+  // Zweierpotenzen sind nicht nötig; Stufen selbst rechnen
+  const mips=[{data:d,width:w,height:h}];let a=w,b=h,stufe=0;while(a>1||b>1){const u=Math.max(1,a>>1),v=Math.max(1,b>>1),neu=new Uint8Array(u*v*4);stufe++;
+    for(let y=0,k=0;y<v;y++)for(let x=0;x<u;x++,k+=4){let r=0,gr=0,bl=0,al=0,gw=0;for(const[dx,dy]of[[0,0],[1,0],[0,1],[1,1]]){const p=(Math.min(b-1,y*2+dy)*a+Math.min(a-1,x*2+dx))*4,q=d[p+3]+1;r+=d[p]*q;gr+=d[p+1]*q;bl+=d[p+2]*q;gw+=q;al+=d[p+3]}neu[k]=r/gw;neu[k+1]=gr/gw;neu[k+2]=bl/gw;neu[k+3]=Math.min(255,al/4*(stufe<5?1.12:1))}
+    mips.push({data:neu,width:u,height:v});d=neu;a=u;b=v}
+  const t=new THREE.DataTexture(mips[0].data,w,h);t.mipmaps=mips;t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=false;t.anisotropy=handy?2:4;t.needsUpdate=true;return t}
+const PFL=['linde','buche','eiche','kiefer','birke','busch','gras'],pflBild=Object.fromEntries(await Promise.all(PFL.map(async n=>[n,await pflanze(n)])));
 const baumGeo=(()=>{const P=[],U=[],I=[];for(let k=0;k<3;k++){const a=k*Math.PI/3,x=Math.cos(a)*.5,z=Math.sin(a)*.5,n=P.length/3;P.push(-x,0,-z,x,0,z,x,1,z,-x,1,-z);U.push(0,0,1,0,1,1,0,1);I.push(n,n+1,n+2,n,n+2,n+3)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);return g})();
-const nadel=()=>male(256,384,(g,b,h)=>{g.fillStyle='#4f3b2a';g.fillRect(b/2-7,h*.45,14,h*.55);for(let y=12;y<h*.84;y+=5){const r=8+(y/h)*b*.5;for(let i=0;i<r*1.5;i++){const u=(zz()*2-1),x=b/2+u*r*.85,py=y+Math.abs(u)*14+zz()*9;g.strokeStyle=`hsl(${105+zz()*30},${28+zz()*14}%,${12+zz()*17+(1-y/h)*8}%)`;g.lineWidth=2.4;g.beginPath();g.moveTo(x,py);g.lineTo(x+(u<0?-1:1)*(3+zz()*7),py+3+zz()*5);g.stroke()}}});
-const birke=()=>male(256,384,(g,b,h)=>{g.fillStyle='#e8e6df';g.fillRect(b/2-6,h*.2,12,h*.8);g.fillStyle='#333';for(let i=0;i<40;i++)g.fillRect(b/2-6,h*.2+zz()*h*.8,3+zz()*8,2);for(let i=0;i<30;i++){const x=b/2+(zz()-.5)*b*.55,y=h*.06+zz()*h*.55;for(let k=0;k<110;k++){g.fillStyle=`hsl(${70+zz()*25},${38+zz()*15}%,${27+zz()*22}%)`;g.beginPath();g.ellipse(x+(zz()-.5)*44,y+(zz()-.3)*62,2.8,1.8,zz()*3,0,6.3);g.fill()}}});
-const mBaum=[baumbild(.96,.72),baumbild(.7,.8),baumbild(.98,.62),nadel(),birke()].map(t=>new THREE.MeshBasicMaterial({map:t,alphaTest:.45,side:THREE.DoubleSide}));
+const mBaum=PFL.slice(0,5).map(n=>new THREE.MeshBasicMaterial({map:pflBild[n],alphaTest:.4,side:THREE.DoubleSide}));
 const mPutz=L({map:tPutz,vertexColors:true,side:THREE.DoubleSide}),mZiegel=L({map:tZiegel,vertexColors:true,side:THREE.DoubleSide}),mDach=L({map:tDach,vertexColors:true,side:THREE.DoubleSide}),
   mGras=L({map:tGras,vertexColors:true,side:THREE.DoubleSide}),mWeg=L({map:tAsphalt,color:0x6a6c70,side:THREE.DoubleSide}),mGeh=L({map:tPflaster,color:0xaaa59d,side:THREE.DoubleSide}),mStr=L({color:0xf0efe8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 const mPutzGlatt=L({map:tPutzGlatt,vertexColors:true,side:THREE.DoubleSide}),mZiegelGlatt=L({map:tZiegelGlatt,vertexColors:true,side:THREE.DoubleSide});
@@ -50,7 +49,7 @@ const naechst=(x,y,weit)=>{let best=weit*weit,bi=-1;const cx=x/20|0,cy=y/20|0;fo
 const mSand=L({map:tAsphalt,color:0x9b8a68,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),mWegHell=mWeg.clone();mWegHell.color.set(0x8d8f92);
 for(const m of[mWeg,mGeh,mWegHell]){}
 const mWegNeben=mWeg.clone(),mGehNeben=mGeh.clone();for(const m of[mWegNeben,mGehNeben,mWegHell]){m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-1}
-const extraProben=vorbereiten({zz,T,R,NORM,o:S.o,naechst,mWeg:mWegNeben,mGeh:mGehNeben,mSand,mWegHell});
+const extraProben=vorbereiten({bilder:pflBild,zz,T,R,NORM,o:S.o,naechst,mWeg:mWegNeben,mGeh:mGehNeben,mSand,mWegHell});
 const kacheln=new Map();let bytes=0,holt=0,fertig=[];
 const bild=async(blob,klein)=>createImageBitmap(blob,klein?{resizeWidth:256,resizeHeight:256,resizeQuality:'medium'}:{});
 const textur=b=>{const t=new THREE.Texture(b);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=handy?2:4;t.needsUpdate=true;sicher(t);re.initTexture(t);return t};
@@ -59,7 +58,7 @@ const bodenAus=(h,ki,kj)=>(x,y)=>{const t=naechst(x,y,15.9);if(t){const n=t[0],n
     if(Math.abs(laengs)<6){const sei=q>0?0:1;if(a<OFF[0])return S.z[n];if(a<OFF[OFF.length-1]){let k=0;while(a>OFF[k+1])k++;const i=sei*OFF.length+k,f=(a-OFF[k])/(OFF[k+1]-OFF[k]);return S.z[n]+(S.q[n][i]+(S.q[n][i+1]-S.q[n][i])*f)/100+(S.o[n]&&a<5.6?.11:0)}}}
   return hoehe(h,x-ki*T,y-kj*T)};
 async function hole(k){holt++;const e={stufe:0};kacheln.set(k,e);try{
-  const[a,c]=await Promise.all([fetch(`tiles/k${k}.json?v=230`),fetch(`tiles/k${k}.jpg`)]);if(!a.ok||!c.ok)throw 0;
+  const[a,c]=await Promise.all([fetch(`tiles/k${k}.json?v=240`),fetch(`tiles/k${k}.jpg`)]);if(!a.ok||!c.ok)throw 0;
   const txt=await a.text(),blob=await c.blob();bytes+=txt.length+blob.size;
   e.d=JSON.parse(txt);e.blob=blob;e.bild=await bild(blob,true);fertig.push(k)}catch{setTimeout(()=>kacheln.delete(k),3000)}holt--}
 function baue(k){const e=kacheln.get(k);if(!e||!e.d)return;const[ki,kj]=k.split('_').map(Number),g=new THREE.Group(),d=e.d,h=d.h;g.position.set(ki*T,0,-kj*T);
@@ -80,11 +79,11 @@ function baue(k){const e=kacheln.get(k);if(!e||!e.d)return;const[ki,kj]=k.split(
       for(const tri of THREE.ShapeUtils.triangulateShape(flach,[]))for(const i of tri){const v=V[i];Z.p.push(v[0],v[2],-v[1]);Z.c.push(c.r,c.g,c.b);const u=v[0]*tx+v[1]*ty;
         if(dach){const nl=l||1,quer=(v[0]*nx+v[1]*ny)/nl;Z.u.push(u/2.4,l?quer*(Math.hypot(l,nz)/Math.abs(nz||1))/2.4:v[1]/2.4)}else Z.u.push(u/3,(v[2]-tief)/2.8)}}});
   const netz=(Z,m)=>{if(!Z.p.length)return;const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(Z.p,3));if(Z.c.length)b.setAttribute('color',new THREE.Float32BufferAttribute(Z.c,3));b.setAttribute('uv',new THREE.Float32BufferAttribute(Z.u,2));b.computeVertexNormals();g.add(new THREE.Mesh(b,m))};
-  netz(WP,mPutz);netz(WZ,mZiegel);netz(NP,mPutzGlatt);netz(NZ,mZiegelGlatt);netz(D,mDach);hausFertig(g,A,fern);ausstattung(g,e,d.x,ki,kj,boden,fern);e.fern=fern;
+  netz(WP,mPutz);netz(WZ,mZiegel);netz(NP,mPutzGlatt);netz(NZ,mZiegelGlatt);netz(D,mDach);e.lod=[];hausFertig(g,A,fern,e.lod);ausstattung(g,e,d.x,ki,kj,boden,fern);e.fern=fern;
   const arten=[[],[],[],[],[]];for(let i=0;i<d.t.length;i+=3){const x=d.t[i],y=d.t[i+1];if(naechst(ki*T+x,kj*T+y,7.5))continue;arten[d.x?.a[i/3]??(x*7+y*13)%3].push(i)}
   e.baeume=[];arten.forEach((l,a)=>{if(!l.length)return;const b=new THREE.InstancedMesh(baumGeo,mBaum[a],l.length),m=new THREE.Matrix4(),q=new THREE.Quaternion(),hoch=new THREE.Vector3(0,1,0),p=new THREE.Vector3(),sk=new THREE.Vector3();
-    l.forEach((i,k)=>{const x=d.t[i],y=d.t[i+1],t=d.t[i+2],br=Math.min(11,Math.max(2.5,t*[.75,.55,.85,.45,.5][a]));q.setFromAxisAngle(hoch,(x*31+y*17)%63/10);
-      b.setMatrixAt(k,m.compose(p.set(x,hoehe(h,x,y)-.2,-y),q,sk.set(br,t*1.08,br)));b.setColorAt(k,col.setHSL(.2+((x*7+y*13)%10)/80,.18,.66+((x*3+y)%7)/28))});
+    l.forEach((i,k)=>{const x=d.t[i],y=d.t[i+1],t=d.t[i+2],br=Math.min(15,Math.max(2.5,t*[.82,.75,1.02,.58,.55][a]));q.setFromAxisAngle(hoch,(x*31+y*17)%63/10);
+      b.setMatrixAt(k,m.compose(p.set(x,hoehe(h,x,y)-.2,-y),q,sk.set(br,t*1.1,br)));b.setColorAt(k,col.setHSL(.2+((x*7+y*13)%10)/80,.16,.82+((x*3+y)%7)/40))});
     b.computeBoundingSphere();g.add(b);e.baeume.push(b)});
   // Straße: durchgehendes Band mit ebener Fahrbahn, Bankett/Gehweg und echten Böschungen
   {const F=neu(),G=neu(),Gr=neu(),Li=neu();
@@ -100,7 +99,7 @@ function baue(k){const e=kacheln.get(k);if(!e||!e.d)return;const[ki,kj]=k.split(
         {const a=punkt(n,3.2*vz,za),b=punkt(n+1,3.2*vz,zb),c=punkt(n+1,3.6*vz,zb-.02),d_=punkt(n,3.6*vz,za-.02);viereck(Gr,a,b,c,d_,.45,[[.13,.12,.09],[.13,.12,.09],gruen(c),gruen(d_)])}
         for(let k=0;k<OFF.length-1;k++){const i0=sei*OFF.length+k,a=punkt(n,OFF[k]*vz,za+S.q[n][i0]/100),b=punkt(n+1,OFF[k]*vz,zb+S.q[n+1][i0]/100),c=punkt(n+1,OFF[k+1]*vz,zb+S.q[n+1][i0+1]/100),d_=punkt(n,OFF[k+1]*vz,za+S.q[n][i0+1]/100);viereck(Gr,a,b,c,d_,.45,[gruen(a),gruen(b),gruen(c),gruen(d_)])}}}
     netz(F,mWeg);netz(G,mGeh);netz(Gr,mGras);netz(Li,mStr)}
-  e.g=g;e.d=null;e.h=h;e.stufe=1;sz.add(g)}
+  e.g=g;e.d=null;e.lx=undefined;e.h=h;e.stufe=1;sz.add(g)}
 function weg(k,e){if(e.g){sz.remove(e.g);e.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh&&!o.userData.fest)o.geometry.dispose()});e.mat.map.dispose();e.mat.dispose()}e.bild?.close();e.scharfBild?.close();kacheln.delete(k)}
 let schaerft=false;
 async function schaerfen(k,e){schaerft=true;const b=await bild(e.blob,false);if(kacheln.get(k)===e){e.mat.map.dispose();e.mat.map=textur(b);e.scharfBild=b;e.stufe=2}else b.close();schaerft=false}
@@ -109,6 +108,7 @@ function nachladen(x,y){const will=[];let scharf=null;
     if(d<750){if(!e)will.push([d,k]);else if(e.stufe===1&&d<260&&(!scharf||d<scharf[0]))scharf=[d,k,e]}
     else if(d>1000&&e&&e.g!==undefined){weg(k,e);continue}
     if(e?.stufe===2&&d>450){e.mat.map.dispose();e.mat.map=textur(e.bild);e.scharfBild.close();e.scharfBild=null;e.stufe=1}
+    if(e?.lod&&d<340){const[ki,kj]=k.split('_').map(Number),lx=x-ki*T,ly=y-kj*T;if(e.lx===undefined||Math.hypot(lx-e.lx,ly-e.ly)>6){e.lx=lx;e.ly=ly;for(const l of e.lod)lodSetzen(l,lx,-ly)}}
     if(e?.baeume)for(const m of e.baeume)m.visible=d<600;if(e?.fern)for(const[m,w]of e.fern)m.visible=d<w}
   will.sort((a,b)=>a[0]-b[0]);while(holt<2&&will.length)hole(will.shift()[1]);
   if(fertig.length)baue(fertig.shift());else if(scharf&&!schaerft)schaerfen(scharf[1],scharf[2])}
