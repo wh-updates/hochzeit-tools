@@ -1,7 +1,13 @@
 // Teststrecke Putbus–Binz: Kacheln werden während der Fahrt nachgeladen und wieder verworfen
-import * as THREE from '../lib/three.module.min.js';
+import * as THREE from 'three';
+// derselbe schonende Bild-Upload wie im Spiel (ohne ihn bricht die Grafik auf Mali-Chips ab)
+import {sicher} from '../start.js';
 const S=await(await fetch('strecke.json')).json(),T=S.t,R=S.r,DA=new Set(S.k);
-const re=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});re.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.prepend(re.domElement);
+const handy=matchMedia('(pointer:coarse)').matches,info=document.getElementById('info');
+let gl=null,cv0;for(let i=0;!gl;i++){cv0=document.createElement('canvas');const g=cv0.getContext('webgl2',{antialias:true,powerPreference:handy?'default':'high-performance',alpha:false,stencil:false});if(g&&!g.isContextLost())gl=g;else{info.textContent='Grafik ist nach einem Abbruch noch gesperrt. Es geht von selbst weiter …\nSonst Chrome ganz beenden und neu öffnen. ('+i*3+' s)';await new Promise(r=>setTimeout(r,3000))}}
+const re=new THREE.WebGLRenderer({canvas:cv0,context:gl});re.setPixelRatio(Math.min(devicePixelRatio,handy?1.25:1.5));document.body.prepend(re.domElement);
+const gpu=(()=>{const e=gl.getExtension('WEBGL_debug_renderer_info');return String(gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER)).slice(0,60)})();
+const bericht=t=>{if(location.protocol==='https:')fetch('../update.php?bericht=1',{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:`Teststrecke · ${t} · ${gpu}`}).catch(()=>{})};
 const sz=new THREE.Scene(),cam=new THREE.PerspectiveCamera(65,1,.3,1500),HIMMEL=0xbcd3ea;sz.background=new THREE.Color(HIMMEL);sz.fog=new THREE.Fog(HIMMEL,350,900);
 sz.add(new THREE.HemisphereLight(0xffffff,0x77705f,2.1));const so=new THREE.DirectionalLight(0xfff0d8,1.4);so.position.set(-.5,1,.6);sz.add(so);
 const groesse=()=>{re.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',groesse);groesse();
@@ -9,13 +15,13 @@ const boden=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000).rotateX(-Math.PI/2
 const L=o=>new THREE.MeshLambertMaterial(o);
 // Fensterfeld 3 m × 2,8 m
 const fc=document.createElement('canvas');fc.width=fc.height=64;{const g=fc.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,64,64);g.fillStyle='#e8e8e8';g.fillRect(17,14,30,34);g.fillStyle='#4a5866';g.fillRect(20,17,24,28);g.fillStyle='#e8e8e8';g.fillRect(31,17,2,28)}
-const ft=new THREE.CanvasTexture(fc);ft.wrapS=ft.wrapT=THREE.RepeatWrapping;ft.colorSpace=THREE.SRGBColorSpace;
+const ft=new THREE.CanvasTexture(fc);ft.wrapS=ft.wrapT=THREE.RepeatWrapping;ft.colorSpace=THREE.SRGBColorSpace;sicher(ft);
 const mWand=L({map:ft,vertexColors:true,side:THREE.DoubleSide}),mDach=L({vertexColors:true,side:THREE.DoubleSide}),mWeg=L({color:0x55585c,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),mStr=new THREE.MeshBasicMaterial({color:0xe6e6e0,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6});
 const krone=new THREE.IcosahedronGeometry(1,1),stamm=new THREE.CylinderGeometry(.13,.2,1,5,1,true).translate(0,.5,0),mKrone=L({color:0xffffff,flatShading:true}),mStamm=L({color:0x5c4a37});
 const WAND=['#e9e4d8','#d8cbb4','#c4745a','#efeae2','#b9624a','#d9d6cf','#e6d5a8','#f2f0ea'].map(c=>new THREE.Color(c));
 const kacheln=new Map();let bytes=0,holt=0,fertig=[];
-const bild=async(blob,klein)=>createImageBitmap(blob,{imageOrientation:'flipY',...klein?{resizeWidth:256,resizeHeight:256,resizeQuality:'medium'}:{}});
-const textur=b=>{const t=new THREE.Texture(b);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;re.initTexture(t);return t};
+const bild=async(blob,klein)=>createImageBitmap(blob,klein?{resizeWidth:256,resizeHeight:256,resizeQuality:'medium'}:{});
+const textur=b=>{const t=new THREE.Texture(b);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=handy?2:4;t.needsUpdate=true;sicher(t);re.initTexture(t);return t};
 // Höhe wie im sichtbaren Geländenetz (10-m-Raster, gleiche Dreiecksteilung)
 const hoehe=(h,x,y)=>{const u=Math.min(49.999,Math.max(0,x/10)),v=Math.min(49.999,Math.max(0,y/10)),i=u|0,j=v|0,a=u-i,b=v-j,p=j*202+i*2,o=h[p],r=h[p+2],n=h[p+202],m=h[p+204];return(a+b<=1?o+a*(r-o)+b*(n-o):m+(1-a)*(n-m)+(1-b)*(r-m))/10};
 async function hole(k){holt++;const e={stufe:0};kacheln.set(k,e);try{
@@ -34,7 +40,7 @@ function baue(k){const e=kacheln.get(k);if(!e||!e.d)return;const[ki,kj]=k.split(
     for(const f of haus){const dach=f[0],V=[];for(let i=1;i<f.length;i+=3)V.push([f[i]/10,f[i+1]/10,f[i+2]/10]);
       let nx=0,ny=0,nz=0;V.forEach((a,i)=>{const b=V[(i+1)%V.length];nx+=(a[1]-b[1])*(a[2]+b[2]);ny+=(a[2]-b[2])*(a[0]+b[0]);nz+=(a[0]-b[0])*(a[1]+b[1])});
       const ax=Math.abs(nx),ay=Math.abs(ny),az=Math.abs(nz),flach=V.map(v=>az>=ax&&az>=ay?new THREE.Vector2(v[0],v[1]):ax>=ay?new THREE.Vector2(v[1],v[2]):new THREE.Vector2(v[0],v[2]));
-      if(dach){let x=0,y=0;V.forEach(v=>{x+=v[0];y+=v[1]});const q=4*(Math.min(255,Math.max(0,y/V.length/T*256|0))*256+Math.min(255,Math.max(0,x/V.length/T*256|0)));col.setRGB(px[q]/255,px[q+1]/255,px[q+2]/255,THREE.SRGBColorSpace)}
+      if(dach){let x=0,y=0;V.forEach(v=>{x+=v[0];y+=v[1]});const q=4*((255-Math.min(255,Math.max(0,y/V.length/T*256|0)))*256+Math.min(255,Math.max(0,x/V.length/T*256|0)));col.setRGB(px[q]/255,px[q+1]/255,px[q+2]/255,THREE.SRGBColorSpace)}
       const l=Math.hypot(nx,ny)||1,tx=-ny/l,ty=nx/l,Z=dach?D:W,c=dach?col:wf;
       for(const tri of THREE.ShapeUtils.triangulateShape(flach,[]))for(const i of tri){const v=V[i];Z.p.push(v[0],v[2],-v[1]);Z.c.push(c.r,c.g,c.b);if(!dach)W.u.push((v[0]*tx+v[1]*ty)/3,(v[2]-tief)/2.8)}}});
   for(const[Z,m]of[[W,mWand],[D,mDach]])if(Z.p.length){const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(Z.p,3));b.setAttribute('color',new THREE.Float32BufferAttribute(Z.c,3));if(Z.u)b.setAttribute('uv',new THREE.Float32BufferAttribute(Z.u,2));b.computeVertexNormals();g.add(new THREE.Mesh(b,m))}
@@ -69,8 +75,14 @@ let s=Math.min(ENDE,+new URLSearchParams(location.search).get('m')||0),richtung=
 for(const b of document.querySelectorAll('button[data-v]'))b.onclick=()=>{kmh=+b.dataset.v;document.querySelectorAll('button[data-v]').forEach(x=>x.classList.toggle('an',x===b))};
 document.getElementById('um').onclick=()=>richtung=-richtung;
 const c=re.domElement;c.onpointerdown=e=>{zug=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!zug)return;blick+=(e.clientX-zug[0])*.005;neig=Math.max(-.6,Math.min(.9,neig+(e.clientY-zug[1])*.004));zug=[e.clientX,e.clientY]};c.onpointerup=c.onpointercancel=()=>zug=null;
-const info=document.getElementById('info');let vor=0,bilder=0,seit=0,fps=0,lang=[],haenger=0;const start=performance.now();
-re.setAnimationLoop(t=>{const dt=vor?(t-vor)/1000:0;vor=t;
+let vor=0,bilder=0,seit=0,fps=0,lang=[],haenger=0;const start=performance.now();
+// Grafikprogramme vor dem ersten Bild einzeln übersetzen
+{const p=new THREE.Scene();p.fog=sz.fog;p.add(new THREE.HemisphereLight(),new THREE.DirectionalLight());const d=new THREE.BoxGeometry(),dc=d.clone();dc.setAttribute('color',dc.attributes.position.clone());const leer=new THREE.DataTexture(new Uint8Array([128,128,128,255]),1,1);leer.colorSpace=THREE.SRGBColorSpace;leer.needsUpdate=true;
+  const ik=new THREE.InstancedMesh(krone,mKrone,1);ik.setColorAt(0,new THREE.Color());
+  for(const o of[new THREE.Mesh(d,L({map:leer})),new THREE.Mesh(dc,mWand),new THREE.Mesh(dc,mDach),new THREE.Mesh(d,mWeg),new THREE.Mesh(d,mStr),ik,new THREE.InstancedMesh(stamm,mStamm,1)]){p.add(o);await Promise.race([re.compileAsync(o,cam,p),new Promise(r=>setTimeout(r,3000))])}ik.dispose()}
+let tot=false,gemeldet=false;
+re.domElement.addEventListener('webglcontextlost',ev=>{ev.preventDefault();tot=true;re.setAnimationLoop(null);const t=`ABBRUCH nach ${((performance.now()-start)/1000)|0} s bei ${(s/1000).toFixed(1)} km · Kacheln ${kacheln.size} · Formen ${re.info.memory.geometries} Bilder ${re.info.memory.textures}`;bericht(t);info.textContent='Die Grafik ist abgebrochen.\n'+t+'\nBitte Foto an Claude schicken.'});
+re.setAnimationLoop(t=>{if(tot)return;const dt=vor?(t-vor)/1000:0;vor=t;
   const[x,y]=ort(s),e=kacheln.get(`${Math.floor(x/T)}_${Math.floor(y/T)}`),da=!!e?.g;
   nachladen(x,y);
   if(da){s+=richtung*kmh/3.6*Math.min(dt,.1);if(s>=ENDE){s=ENDE;richtung=-1}if(s<=0){s=0;richtung=1}
@@ -81,6 +93,7 @@ re.setAnimationLoop(t=>{const dt=vor?(t-vor)/1000:0;vor=t;
   cam.position.set(px,h,-py);cam.lookAt(px+Math.cos(w)*10,h-neig*6-.4,-(py+Math.sin(w)*10));
   re.render(sz,cam);
   if(performance.now()-start>8000&&dt>0){lang.push([t,dt]);if(dt>.1)haenger++}
+  if(!gemeldet&&performance.now()-start>20000){gemeldet=true;bericht(`LÄUFT ${fps.toFixed(0)} Bilder/s · Hänger ${haenger} · Kacheln ${kacheln.size}`)}
   bilder++;seit+=dt;if(seit>.5){fps=bilder/seit;bilder=0;seit=0;lang=lang.filter(v=>t-v[0]<5000);
     info.textContent=`Teststrecke Putbus–Binz\n${(s/1000).toFixed(1)} von ${(ENDE/1000).toFixed(1)} km${da?'':' · wartet auf Daten'}\n${fps.toFixed(0)} Bilder/s\nlängstes Bild (5 s): ${(Math.max(0,...lang.map(v=>v[1]))*1000).toFixed(0)} ms\nHänger über 0,1 s: ${haenger}\nKacheln: ${[...kacheln.values()].filter(v=>v.g).length} · geladen ${(bytes/1e6).toFixed(1)} MB`}
   window.stand={s,da,scharf:e?.stufe,fps,haenger,n:kacheln.size,tri:re.info.render.triangles,aufrufe:re.info.render.calls}});
