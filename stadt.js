@@ -9,6 +9,7 @@ import {skywalk} from './skywalk.js';
 import {tuerme} from './tuerme.js';
 import {baederstil} from './baeder.js';
 import {wahrzeichen,WZ,WZ_FARBE,ladeWZ} from './wahrzeichen.js';
+import {schloss} from './schloss.js';
 import {ORT} from './ortk.js';import {planeFronten,baueTueren,baueLaeden,baueStufen} from './front.js';
 export function netz(T,kopien){let KM=null,KC=null,KN=0;const KQ=kopien&&[new T.Vector3(),new T.Quaternion(),new T.Euler(),new T.Vector3(),new T.Matrix4()]; /* sammelt einfache Formen mit Farbe zu einem Netz; kompakte Zahlenfelder sparen Speicher */
 let N=96,z=0,p=new Float32Array(N*3),n=new Int8Array(N*3),c=new Uint8Array(N*3),u=new Float32Array(N*2);const K=new T.Color(),a=new T.Vector3(),b=new T.Vector3(),d=new T.Vector3(),B_=v=>v<0?0:v>1?255:v*255+.5|0;
@@ -106,7 +107,7 @@ baueLaeden(X,{netz,lack,feld,V,FC,BAEDER,LI});baueStufen(X,{feld,lack});const TU
 for(const[gi,geb]of D.B.entries()){const gz=D.BZ[gi];const kurz=[];let sx=0,sy=0,sn=0;for(const[t,rg]of geb){if(t!=='W'||!rg[0])continue;const r=rg[0];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<r.length;i+=3){const x=r[i]/10,y=r[i+1]/10,z=r[i+2]/10;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);z0=Math.min(z0,z);z1=Math.max(z1,z);sx+=x;sy+=y;sn++}const l=Math.hypot(x1-x0,y1-y0);
 if(l>.6&&l<2.6&&z1-z0>4.5){let p,q,d=-1;for(let i=0;i<r.length;i+=3)for(let j=i+3;j<r.length;j+=3){const e=Math.hypot(r[i]-r[j],r[i+1]-r[j+1]);if(e>d){d=e;p=i;q=j}}kurz.push([(r[p]+r[q])/20,(r[p+1]+r[q+1])/20,(r[q+1]-r[p+1])/10,(r[p]-r[q])/10,l,z0,Math.min(...r.filter((v,i)=>i%3===2&&v/10>(z0+z1)/2))/10])}}
 if(kurz.reduce((v,k)=>v+k[4],0)<8)continue;let weg_=1.6;for(const[x,y,nx,ny,l,z0,z1]of kurz){weg_+=l;if(weg_<2.6||WEG(x,y))continue;let frei=true;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)if(belegt.has((Math.round(x)+i)+','+(Math.round(y)+j)))frei=false;if(!frei)continue;weg_=0;const aus=(x-sx/sn)*nx+(y-sy/sn)*ny<0?-1:1,an=Math.atan2(ny*aus,nx*aus);for(let z=z0+.9;z<z1-1.9;z+=3)if(gz+z>H(x+Math.cos(an),y+Math.sin(an))+.8)WI.push([x+Math.cos(an)*.07,y+Math.sin(an)*.07,gz+z,an,0,Math.min(1.1,l+.1),1.5,3])}}}
-const nahWZ=wahrzeichen(X,netz,glas);besonderes(X,netz);baueBinz(X,netz);for(let i=WI.length-1;i>=0;i--)if(nahWZ(WI[i][0],WI[i][1])||besondersWeg(WI[i][0],WI[i][1])||TANKE.innen(WI[i][0],WI[i][1]))WI.splice(i,1);
+const nahWZ=wahrzeichen(X,netz,glas);besonderes(X,netz);baueBinz(X,netz);const nahSchloss=schloss(X);for(let i=WI.length-1;i>=0;i--)if(nahWZ(WI[i][0],WI[i][1])||besondersWeg(WI[i][0],WI[i][1])||TANKE.innen(WI[i][0],WI[i][1])||nahSchloss?.(WI[i][0],WI[i][1]))WI.splice(i,1);
 /* gemalte Haustüren nie zur Fahrbahn oder in ein Nachbarhaus: dort wird ein Fenster daraus */
 for(const w of WI){if(w[4]!==1)continue;const c=Math.cos(w[3]),s=Math.sin(w[3]);if([.4,.9,1.3].some(v=>X.WAND.nass(w[0]+c*v,w[1]+s*v)||X.WAND.innen(w[0]+c*v,w[1]+s*v)))w[4]=0}
 /* Fenster als Instanzen je Feld, nahe Fenster bekommen echte Rahmen */
