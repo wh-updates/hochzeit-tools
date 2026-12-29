@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 // derselbe schonende Bild-Upload wie im Spiel (ohne ihn bricht die Grafik auf Mali-Chips ab)
 import {sicher} from '../start.js';
-const S=await(await fetch('strecke.json')).json(),T=S.t,R=S.r,DA=new Set(S.k);
+const S=await(await fetch('strecke.json?v=220')).json(),T=S.t,R=S.r,DA=new Set(S.k);
 const handy=matchMedia('(pointer:coarse)').matches,info=document.getElementById('info');
 let gl=null,cv0;for(let i=0;!gl;i++){cv0=document.createElement('canvas');const g=cv0.getContext('webgl2',{antialias:true,powerPreference:handy?'default':'high-performance',alpha:false,stencil:false});if(g&&!g.isContextLost())gl=g;else{info.textContent='Grafik ist nach einem Abbruch noch gesperrt. Es geht von selbst weiter …\nSonst Chrome ganz beenden und neu öffnen. ('+i*3+' s)';await new Promise(r=>setTimeout(r,3000))}}
 const re=new THREE.WebGLRenderer({canvas:cv0,context:gl});re.setPixelRatio(Math.min(devicePixelRatio,handy?1.25:1.5));document.body.prepend(re.domElement);
@@ -13,49 +13,79 @@ sz.add(new THREE.HemisphereLight(0xffffff,0x77705f,2.1));const so=new THREE.Dire
 const groesse=()=>{re.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',groesse);groesse();
 const boden=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x7d8a68}));boden.position.y=-.6;sz.add(boden);
 const L=o=>new THREE.MeshLambertMaterial(o);
-// Fensterfeld 3 m × 2,8 m
-const fc=document.createElement('canvas');fc.width=fc.height=64;{const g=fc.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,64,64);g.fillStyle='#e8e8e8';g.fillRect(17,14,30,34);g.fillStyle='#4a5866';g.fillRect(20,17,24,28);g.fillStyle='#e8e8e8';g.fillRect(31,17,2,28)}
-const ft=new THREE.CanvasTexture(fc);ft.wrapS=ft.wrapT=THREE.RepeatWrapping;ft.colorSpace=THREE.SRGBColorSpace;sicher(ft);
-const mWand=L({map:ft,vertexColors:true,side:THREE.DoubleSide}),mDach=L({vertexColors:true,side:THREE.DoubleSide}),mWeg=L({color:0x55585c,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),mStr=new THREE.MeshBasicMaterial({color:0xe6e6e0,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6});
-const krone=new THREE.IcosahedronGeometry(1,1),stamm=new THREE.CylinderGeometry(.13,.2,1,5,1,true).translate(0,.5,0),mKrone=L({color:0xffffff,flatShading:true}),mStamm=L({color:0x5c4a37});
-const WAND=['#e9e4d8','#d8cbb4','#c4745a','#efeae2','#b9624a','#d9d6cf','#e6d5a8','#f2f0ea'].map(c=>new THREE.Color(c));
+let saat=7;const zz=()=>(saat=(saat*16807)%2147483647)/2147483647;
+const male=(br,ho,f)=>{const c=document.createElement('canvas');c.width=br;c.height=ho;f(c.getContext('2d'),br,ho);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return sicher(t)};
+const korn=(g,br,ho,n,farben,gr)=>{for(let i=0;i<n;i++){g.fillStyle=farben[zz()*farben.length|0];g.fillRect(zz()*br,zz()*ho,gr*(.5+zz()),gr*(.5+zz()))}};
+const tGras=male(256,256,(g,b,h)=>{g.fillStyle='#d6d6d6';g.fillRect(0,0,b,h);korn(g,b,h,2600,['#a8a8a8','#c0c0c0','#f4f4f4','#b4b4b4'],3);g.lineWidth=1.4;for(let i=0;i<1400;i++){const x=zz()*b,y=zz()*h;g.strokeStyle=zz()<.5?'#9a9a9a':'#ffffff';g.beginPath();g.moveTo(x,y);g.lineTo(x+(zz()-.5)*5,y-3-zz()*6);g.stroke()}});
+const tAsphalt=male(256,256,(g,b,h)=>{g.fillStyle='#dcdcdc';g.fillRect(0,0,b,h);korn(g,b,h,7000,['#bdbdbd','#c9c9c9','#efefef','#fbfbfb','#a9a9a9'],2)});
+const tPflaster=male(128,128,(g,b,h)=>{g.fillStyle='#8c8c8c';g.fillRect(0,0,b,h);for(let y=0;y<8;y++)for(let x=-1;x<8;x++){const v=205+zz()*40|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x*16+(y&1)*8+1,y*16+1,14,14)}});
+// Fassadenfeld 3 m × 2,8 m: Fenster mit Rahmen, Sprosse, Fensterbank und Sturz
+const fenster=(g)=>{g.fillStyle='#8d8d8d';g.fillRect(70,42,116,150);g.fillStyle='#fafafa';g.fillRect(74,46,108,142);const v=g.createLinearGradient(0,50,0,184);v.addColorStop(0,'#8da2b8');v.addColorStop(.45,'#3f4d5c');v.addColorStop(1,'#2a333d');g.fillStyle=v;g.fillRect(82,54,92,126);g.fillStyle='#fafafa';g.fillRect(125,54,6,126);g.fillRect(82,96,92,5);g.fillStyle='#c9c9c9';g.fillRect(64,190,128,10);g.fillStyle='#777';g.fillRect(64,200,128,3)};
+const tPutz=male(256,256,(g,b,h)=>{g.fillStyle='#f2f2f2';g.fillRect(0,0,b,h);korn(g,b,h,2500,['#e4e4e4','#fbfbfb','#dedede'],2);fenster(g)});
+const tZiegel=male(256,256,(g,b,h)=>{g.fillStyle='#c9c4bc';g.fillRect(0,0,b,h);for(let y=0;y<28;y++)for(let x=-1;x<12;x++){const v=200+zz()*55|0;g.fillStyle=`rgb(${v},${v*.95|0},${v*.92|0})`;g.fillRect(x*22+(y&1)*11,y*9.15,20,7.5)}fenster(g)});
+const tDach=male(128,128,(g,b,h)=>{g.fillStyle='#e8e8e8';g.fillRect(0,0,b,h);for(let y=0;y<8;y++){for(let x=0;x<8;x++){const v=205+zz()*50|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x*16,y*16,15,13)}g.fillStyle='#7d7d7d';g.fillRect(0,y*16+13,b,3)}});
+// Baumbilder: Stamm, Äste und viele einzelne Blätter
+const baumbild=(breit,unten)=>male(256,384,(g,b,h)=>{g.clearRect(0,0,b,h);const cy=h*unten/2+10,ry=h*unten/2-6,rx=b*breit/2;
+  g.strokeStyle='#5a4634';g.lineCap='round';const ast=(x,y,x2,y2,w)=>{g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke()};
+  ast(b/2,h,b/2,cy,13);for(let i=0;i<9;i++){const y=cy+ry*(.8-i*.17);ast(b/2,y+22,b/2+(i&1?1:-1)*rx*(.35+zz()*.45),y-18,5)}
+  const ballen=[];for(let i=0;i<46;i++){let u,v;do{u=zz()*2-1;v=zz()*2-1}while(u*u+v*v>1);ballen.push([b/2+u*rx*.82,cy+v*ry*.82,14+zz()*20])}
+  ballen.sort((a,c)=>c[1]-a[1]);
+  for(const[x,y,r]of ballen)for(let i=0;i<120;i++){const a=zz()*6.283,d=Math.sqrt(zz())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d,hell=.5-((py-y)/r)*.28+(1-py/h)*.22+(zz()-.5)*.25;
+    g.fillStyle=`hsl(${88+zz()*22},${30+zz()*14}%,${Math.max(12,Math.min(52,hell*48))}%)`;g.beginPath();g.ellipse(px,py,3.6,2.2,zz()*3.14,0,6.283);g.fill()}});
+const baumGeo=(()=>{const P=[],U=[],I=[];for(let k=0;k<3;k++){const a=k*Math.PI/3,x=Math.cos(a)*.5,z=Math.sin(a)*.5,n=P.length/3;P.push(-x,0,-z,x,0,z,x,1,z,-x,1,-z);U.push(0,0,1,0,1,1,0,1);I.push(n,n+1,n+2,n,n+2,n+3)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);return g})();
+const mBaum=[baumbild(.96,.72),baumbild(.7,.8),baumbild(.98,.62)].map(t=>new THREE.MeshBasicMaterial({map:t,alphaTest:.45,side:THREE.DoubleSide}));
+const mPutz=L({map:tPutz,vertexColors:true,side:THREE.DoubleSide}),mZiegel=L({map:tZiegel,vertexColors:true,side:THREE.DoubleSide}),mDach=L({map:tDach,vertexColors:true,side:THREE.DoubleSide}),
+  mGras=L({map:tGras,vertexColors:true,side:THREE.DoubleSide}),mWeg=L({map:tAsphalt,color:0x6a6c70,side:THREE.DoubleSide}),mGeh=L({map:tPflaster,color:0xaaa59d,side:THREE.DoubleSide}),mStr=L({color:0xf0efe8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const WAND=['#e9e4d8','#ddd0b8','#efeae2','#d9d6cf','#e6d5a8','#f2f0ea','#cfd6d4','#e8c9a8'].map(c=>new THREE.Color(c)),ZIEG=['#b9624a','#a9543f','#c4745a'].map(c=>new THREE.Color(c));
+// Straßenachse: nächster Punkt und Höhenquerschnitt
+const OFF=S.off,N=R.length,NORM=R.map((p,i)=>{const a=R[Math.max(0,i-2)],b=R[Math.min(N-1,i+2)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[-(b[1]-a[1])/l,(b[0]-a[0])/l]});
+const gitter=new Map();R.forEach(([x,y],i)=>{const k=(x/20|0)+'_'+(y/20|0);(gitter.get(k)||gitter.set(k,[]).get(k)).push(i)});
+const naechst=(x,y,weit)=>{let best=weit*weit,bi=-1;const cx=x/20|0,cy=y/20|0;for(let i=cx-1;i<=cx+1;i++)for(let j=cy-1;j<=cy+1;j++)for(const n of gitter.get(i+'_'+j)||[]){const d=(R[n][0]-x)**2+(R[n][1]-y)**2;if(d<best){best=d;bi=n}}return bi<0?null:[bi,Math.sqrt(best)]};
 const kacheln=new Map();let bytes=0,holt=0,fertig=[];
 const bild=async(blob,klein)=>createImageBitmap(blob,klein?{resizeWidth:256,resizeHeight:256,resizeQuality:'medium'}:{});
 const textur=b=>{const t=new THREE.Texture(b);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=handy?2:4;t.needsUpdate=true;sicher(t);re.initTexture(t);return t};
-// Höhe wie im sichtbaren Geländenetz (10-m-Raster, gleiche Dreiecksteilung)
-const hoehe=(h,x,y)=>{const u=Math.min(49.999,Math.max(0,x/10)),v=Math.min(49.999,Math.max(0,y/10)),i=u|0,j=v|0,a=u-i,b=v-j,p=j*202+i*2,o=h[p],r=h[p+2],n=h[p+202],m=h[p+204];return(a+b<=1?o+a*(r-o)+b*(n-o):m+(1-a)*(n-m)+(1-b)*(r-m))/10};
+const hoehe=(h,x,y)=>{const u=Math.min(99.999,Math.max(0,x/5)),v=Math.min(99.999,Math.max(0,y/5)),i=u|0,j=v|0,a=u-i,b=v-j,p=j*101+i,o=h[p],r=h[p+1],n=h[p+101],m=h[p+102];return(a+b<=1?o+a*(r-o)+b*(n-o):m+(1-a)*(n-m)+(1-b)*(r-m))/10};
 async function hole(k){holt++;const e={stufe:0};kacheln.set(k,e);try{
   const[a,c]=await Promise.all([fetch(`tiles/k${k}.json`),fetch(`tiles/k${k}.jpg`)]);if(!a.ok||!c.ok)throw 0;
   const txt=await a.text(),blob=await c.blob();bytes+=txt.length+blob.size;
   e.d=JSON.parse(txt);e.blob=blob;e.bild=await bild(blob,true);fertig.push(k)}catch{setTimeout(()=>kacheln.delete(k),3000)}holt--}
 function baue(k){const e=kacheln.get(k);if(!e||!e.d)return;const[ki,kj]=k.split('_').map(Number),g=new THREE.Group(),d=e.d,h=d.h;g.position.set(ki*T,0,-kj*T);
-  const pg=new THREE.PlaneGeometry(T,T,50,50),P=pg.attributes.position,U=pg.attributes.uv;
-  for(let j=0;j<51;j++)for(let i=0;i<51;i++){const n=j*51+i;P.setXYZ(n,i*10,h[j*202+i*2]/10,-j*10);U.setXY(n,i/50,j/50)}
+  const pg=new THREE.PlaneGeometry(T,T,100,100),P=pg.attributes.position,U=pg.attributes.uv;
+  for(let j=0;j<101;j++)for(let i=0;i<101;i++){const n=j*101+i;let z=h[n]/10;const t=naechst(ki*T+i*5,kj*T+j*5,11.5);if(t){const q=S.q[t[0]];let tief=0;for(const v of q)tief=Math.min(tief,v);z=Math.min(z,S.z[t[0]]+tief/100-.45)}P.setXYZ(n,i*5,z,-j*5);U.setXY(n,i/100,j/100)}
   const ix=pg.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i];ix[i]=ix[i+1];ix[i+1]=t}
   pg.computeVertexNormals();e.mat=L({map:textur(e.bild)});g.add(new THREE.Mesh(pg,e.mat));
   const cv=new OffscreenCanvas(256,256),cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(e.bild,0,0);const px=cx.getImageData(0,0,256,256).data;
-  const W={p:[],c:[],u:[]},D={p:[],c:[]},col=new THREE.Color();
+  const neu=()=>({p:[],c:[],u:[]}),WP=neu(),WZ=neu(),D=neu(),col=new THREE.Color(),farbe=(x,y)=>{const q=4*((255-Math.min(255,Math.max(0,y/T*256|0)))*256+Math.min(255,Math.max(0,x/T*256|0)));return col.setRGB(px[q]/255,px[q+1]/255,px[q+2]/255,THREE.SRGBColorSpace)};
   d.b.forEach((haus,hn)=>{let tief=1e9;for(const f of haus)for(let i=3;i<f.length;i+=3)tief=Math.min(tief,f[i]/10);
-    const wf=WAND[(hn*7+ki*3+kj)%WAND.length&7]||WAND[0];
+    const zahl=Math.abs(hn*7+ki*3+kj*5),zg=zahl%4===0,wf=zg?ZIEG[zahl%3]:WAND[zahl%8];
     for(const f of haus){const dach=f[0],V=[];for(let i=1;i<f.length;i+=3)V.push([f[i]/10,f[i+1]/10,f[i+2]/10]);
       let nx=0,ny=0,nz=0;V.forEach((a,i)=>{const b=V[(i+1)%V.length];nx+=(a[1]-b[1])*(a[2]+b[2]);ny+=(a[2]-b[2])*(a[0]+b[0]);nz+=(a[0]-b[0])*(a[1]+b[1])});
       const ax=Math.abs(nx),ay=Math.abs(ny),az=Math.abs(nz),flach=V.map(v=>az>=ax&&az>=ay?new THREE.Vector2(v[0],v[1]):ax>=ay?new THREE.Vector2(v[1],v[2]):new THREE.Vector2(v[0],v[2]));
-      if(dach){let x=0,y=0;V.forEach(v=>{x+=v[0];y+=v[1]});const q=4*((255-Math.min(255,Math.max(0,y/V.length/T*256|0)))*256+Math.min(255,Math.max(0,x/V.length/T*256|0)));col.setRGB(px[q]/255,px[q+1]/255,px[q+2]/255,THREE.SRGBColorSpace)}
-      const l=Math.hypot(nx,ny)||1,tx=-ny/l,ty=nx/l,Z=dach?D:W,c=dach?col:wf;
-      for(const tri of THREE.ShapeUtils.triangulateShape(flach,[]))for(const i of tri){const v=V[i];Z.p.push(v[0],v[2],-v[1]);Z.c.push(c.r,c.g,c.b);if(!dach)W.u.push((v[0]*tx+v[1]*ty)/3,(v[2]-tief)/2.8)}}});
-  for(const[Z,m]of[[W,mWand],[D,mDach]])if(Z.p.length){const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(Z.p,3));b.setAttribute('color',new THREE.Float32BufferAttribute(Z.c,3));if(Z.u)b.setAttribute('uv',new THREE.Float32BufferAttribute(Z.u,2));b.computeVertexNormals();g.add(new THREE.Mesh(b,m))}
-  const n=d.t.length/3;if(n){const kr=new THREE.InstancedMesh(krone,mKrone,n),st=new THREE.InstancedMesh(stamm,mStamm,n),m=new THREE.Matrix4(),q=new THREE.Quaternion(),p=new THREE.Vector3(),s=new THREE.Vector3();
-    for(let i=0;i<n;i++){const x=d.t[i*3],y=d.t[i*3+1],t=d.t[i*3+2],z=hoehe(h,x,y),r=Math.min(4.5,1+t*.17);
-      kr.setMatrixAt(i,m.compose(p.set(x,z+t-t*.42,-y),q,s.set(r,t*.42,r)));st.setMatrixAt(i,m.compose(p.set(x,z,-y),q,s.set(1,t*.45,1)));
-      kr.setColorAt(i,col.setHSL(.25+((x*7+y*13)%10)/250,.34,.23+((x*3+y)%7)/100))}
-    g.add(kr,st);e.baeume=[kr,st]}
-  // Fahrbahn aus den Streckenpunkten dieser Kachel
-  const weg=[],mitte=[];for(let i=0;i+1<R.length;i++){const[ax,ay]=R[i],[bx,by]=R[i+1];if(Math.floor(ax/T)!==ki||Math.floor(ay/T)!==kj)continue;
-    const l=Math.hypot(bx-ax,by-ay);if(!l)continue;const ox=-(by-ay)/l,oy=(bx-ax)/l;
-    const band=(z,br,auf,von,bis,nl,nq)=>{const e_=(t,q)=>{const x=ax+(bx-ax)*t+ox*br*q-ki*T,y=ay+(by-ay)*t+oy*br*q-kj*T;return[x,hoehe(h,x,y)+auf,-y]};
-      for(let u=0;u<nl;u++)for(let v=0;v<nq;v++){const t0=von+(bis-von)*u/nl,t1=von+(bis-von)*(u+1)/nl,q0=v*2/nq-1,q1=(v+1)*2/nq-1;z.push(...e_(t0,q0),...e_(t1,q0),...e_(t1,q1),...e_(t0,q0),...e_(t1,q1),...e_(t0,q1))}};
-    band(weg,2.9,.12,-.12,1.12,4,4);if(i%2)band(mitte,.08,.16,0,1,3,1)}
-  for(const[a,m]of[[weg,mWeg],[mitte,mStr]])if(a.length){const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(a,3));b.computeVertexNormals();g.add(new THREE.Mesh(b,m))}
+      let c=wf;if(dach){let x=0,y=0;V.forEach(v=>{x+=v[0];y+=v[1]});c=farbe(x/V.length,y/V.length);c.multiplyScalar(1.15)}
+      const l=Math.hypot(nx,ny),tx=l?-ny/l:1,ty=l?nx/l:0,Z=dach?D:zg?WZ:WP,steil=Math.hypot(1,nz?l/Math.abs(nz):0);
+      for(const tri of THREE.ShapeUtils.triangulateShape(flach,[]))for(const i of tri){const v=V[i];Z.p.push(v[0],v[2],-v[1]);Z.c.push(c.r,c.g,c.b);const u=v[0]*tx+v[1]*ty;
+        if(dach){const nl=l||1,quer=(v[0]*nx+v[1]*ny)/nl;Z.u.push(u/2.4,l?quer*(Math.hypot(l,nz)/Math.abs(nz||1))/2.4:v[1]/2.4)}else Z.u.push(u/3,(v[2]-tief)/2.8)}}});
+  const netz=(Z,m)=>{if(!Z.p.length)return;const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(Z.p,3));if(Z.c.length)b.setAttribute('color',new THREE.Float32BufferAttribute(Z.c,3));b.setAttribute('uv',new THREE.Float32BufferAttribute(Z.u,2));b.computeVertexNormals();g.add(new THREE.Mesh(b,m))};
+  netz(WP,mPutz);netz(WZ,mZiegel);netz(D,mDach);
+  const arten=[[],[],[]];for(let i=0;i<d.t.length;i+=3){const x=d.t[i],y=d.t[i+1];if(naechst(ki*T+x,kj*T+y,7.5))continue;arten[(x*7+y*13)%3].push(i)}
+  e.baeume=[];arten.forEach((l,a)=>{if(!l.length)return;const b=new THREE.InstancedMesh(baumGeo,mBaum[a],l.length),m=new THREE.Matrix4(),q=new THREE.Quaternion(),hoch=new THREE.Vector3(0,1,0),p=new THREE.Vector3(),sk=new THREE.Vector3();
+    l.forEach((i,k)=>{const x=d.t[i],y=d.t[i+1],t=d.t[i+2],br=Math.min(11,Math.max(2.5,t*[.75,.55,.85][a]));q.setFromAxisAngle(hoch,(x*31+y*17)%63/10);
+      b.setMatrixAt(k,m.compose(p.set(x,hoehe(h,x,y)-.2,-y),q,sk.set(br,t*1.08,br)));b.setColorAt(k,col.setHSL(.2+((x*7+y*13)%10)/80,.18,.66+((x*3+y)%7)/28))});
+    b.computeBoundingSphere();g.add(b);e.baeume.push(b)});
+  // Straße: durchgehendes Band mit ebener Fahrbahn, Bankett/Gehweg und echten Böschungen
+  {const F=neu(),G=neu(),Gr=neu(),Li=neu();
+    const punkt=(n,q,z)=>{const x=R[n][0]+NORM[n][0]*q-ki*T,y=R[n][1]+NORM[n][1]*q-kj*T;return[x,z,-y,x,y]};
+    const viereck=(Z,a,b,c,d_,us,cs)=>{const V=[a,b,c,d_];for(const k of[0,1,2,0,2,3]){const v=V[k];Z.p.push(v[0],v[1],v[2]);Z.u.push(v[3]*us,v[4]*us);if(cs){const f=cs[k];Z.c.push(f[0],f[1],f[2])}}};
+    const gruen=v=>{farbe(v[3],v[4]);const m=(col.r+col.g+col.b)/3;return[col.r*.45+m*.2+.05,col.g*.45+m*.2+.1,col.b*.45+m*.15+.02]};
+    for(let n=0;n+1<N;n++){if(Math.floor(R[n][0]/T)!==ki||Math.floor(R[n][1]/T)!==kj)continue;const za=S.z[n],zb=S.z[n+1],town=S.o[n];
+      const eben=(Z,q0,q1,auf,us)=>viereck(Z,punkt(n,q0,za+auf),punkt(n+1,q0,zb+auf),punkt(n+1,q1,zb+auf),punkt(n,q1,za+auf),us);
+      eben(F,-3.2,0,0,.4);eben(F,0,3.2,0,.4);
+      if(town){eben(G,3.2,3.35,.13,.8);eben(G,3.35,5.6,.11,.8);eben(G,-3.35,-3.2,.13,.8);eben(G,-5.6,-3.35,.11,.8);if(n%3===0)eben(Li,-.06,.06,.012,1)}
+      else{if(n%4<2)eben(Li,-.07,.07,.012,1);eben(Li,2.85,2.97,.012,1);eben(Li,-2.97,-2.85,.012,1)}
+      for(const sei of[0,1]){const vz=sei?-1:1,rand=town?1:0;
+        if(!town){const a=punkt(n,3.2*vz,za),b=punkt(n+1,3.2*vz,zb),c=punkt(n+1,3.6*vz,zb-.02),d_=punkt(n,3.6*vz,za-.02);viereck(Gr,a,b,c,d_,.45,[[.13,.12,.09],[.13,.12,.09],gruen(c),gruen(d_)])}
+        for(let k=rand;k<OFF.length-1;k++){const i0=sei*OFF.length+k,a=punkt(n,OFF[k]*vz,za+S.q[n][i0]/100),b=punkt(n+1,OFF[k]*vz,zb+S.q[n+1][i0]/100),c=punkt(n+1,OFF[k+1]*vz,zb+S.q[n+1][i0+1]/100),d_=punkt(n,OFF[k+1]*vz,za+S.q[n][i0+1]/100);viereck(Gr,a,b,c,d_,.45,[gruen(a),gruen(b),gruen(c),gruen(d_)])}}}
+    netz(F,mWeg);netz(G,mGeh);netz(Gr,mGras);netz(Li,mStr)}
   e.g=g;e.d=null;e.h=h;e.stufe=1;sz.add(g)}
 function weg(k,e){if(e.g){sz.remove(e.g);e.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh)o.geometry.dispose()});e.mat.map.dispose();e.mat.dispose()}e.bild?.close();e.scharfBild?.close();kacheln.delete(k)}
 let schaerft=false;
@@ -65,12 +95,13 @@ function nachladen(x,y){const will=[];let scharf=null;
     if(d<750){if(!e)will.push([d,k]);else if(e.stufe===1&&d<260&&(!scharf||d<scharf[0]))scharf=[d,k,e]}
     else if(d>1000&&e&&e.g!==undefined){weg(k,e);continue}
     if(e?.stufe===2&&d>450){e.mat.map.dispose();e.mat.map=textur(e.bild);e.scharfBild.close();e.scharfBild=null;e.stufe=1}
-    if(e?.baeume){e.baeume[0].visible=d<550;e.baeume[1].visible=d<200}}
+    if(e?.baeume)for(const m of e.baeume)m.visible=d<600}
   will.sort((a,b)=>a[0]-b[0]);while(holt<2&&will.length)hole(will.shift()[1]);
   if(fertig.length)baue(fertig.shift());else if(scharf&&!schaerft)schaerfen(scharf[1],scharf[2])}
 // Fahrt
 const M=[0];for(let i=1;i<R.length;i++)M.push(M[i-1]+Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]));const ENDE=M[M.length-1];
 const ort=s=>{s=Math.min(ENDE-.01,Math.max(0,s));let a=0,b=M.length-1;while(b-a>1){const m=a+b>>1;M[m]>s?b=m:a=m}const t=(s-M[a])/((M[b]-M[a])||1);return[R[a][0]+(R[b][0]-R[a][0])*t,R[a][1]+(R[b][1]-R[a][1])*t]};
+const voraus=m=>{m=Math.min(ENDE,Math.max(0,m));const i=Math.min(N-1,Math.round(m/ENDE*(N-1)));return S.z[i]};
 let s=Math.min(ENDE,+new URLSearchParams(location.search).get('m')||0),richtung=1,kmh=70,blick=0,neig=0,zug=null,hz=null;
 for(const b of document.querySelectorAll('button[data-v]'))b.onclick=()=>{kmh=+b.dataset.v;document.querySelectorAll('button[data-v]').forEach(x=>x.classList.toggle('an',x===b))};
 document.getElementById('um').onclick=()=>richtung=-richtung;
@@ -78,19 +109,19 @@ const c=re.domElement;c.onpointerdown=e=>{zug=[e.clientX,e.clientY];c.setPointer
 let vor=0,bilder=0,seit=0,fps=0,lang=[],haenger=0;const start=performance.now();
 // Grafikprogramme vor dem ersten Bild einzeln übersetzen
 {const p=new THREE.Scene();p.fog=sz.fog;p.add(new THREE.HemisphereLight(),new THREE.DirectionalLight());const d=new THREE.BoxGeometry(),dc=d.clone();dc.setAttribute('color',dc.attributes.position.clone());const leer=new THREE.DataTexture(new Uint8Array([128,128,128,255]),1,1);leer.colorSpace=THREE.SRGBColorSpace;leer.needsUpdate=true;
-  const ik=new THREE.InstancedMesh(krone,mKrone,1);ik.setColorAt(0,new THREE.Color());
-  for(const o of[new THREE.Mesh(d,L({map:leer})),new THREE.Mesh(dc,mWand),new THREE.Mesh(dc,mDach),new THREE.Mesh(d,mWeg),new THREE.Mesh(d,mStr),ik,new THREE.InstancedMesh(stamm,mStamm,1)]){p.add(o);await Promise.race([re.compileAsync(o,cam,p),new Promise(r=>setTimeout(r,3000))])}ik.dispose()}
+  const ik=new THREE.InstancedMesh(baumGeo,mBaum[0],1);ik.setColorAt(0,new THREE.Color());d.computeVertexNormals();
+  for(const o of[new THREE.Mesh(d,L({map:leer})),new THREE.Mesh(dc,mPutz),new THREE.Mesh(dc,mGras),new THREE.Mesh(d,mWeg),new THREE.Mesh(d,mStr),ik]){p.add(o);await Promise.race([re.compileAsync(o,cam,p),new Promise(r=>setTimeout(r,3000))])}ik.dispose()}
 let tot=false,gemeldet=false;
 re.domElement.addEventListener('webglcontextlost',ev=>{ev.preventDefault();tot=true;re.setAnimationLoop(null);const t=`ABBRUCH nach ${((performance.now()-start)/1000)|0} s bei ${(s/1000).toFixed(1)} km · Kacheln ${kacheln.size} · Formen ${re.info.memory.geometries} Bilder ${re.info.memory.textures}`;bericht(t);info.textContent='Die Grafik ist abgebrochen.\n'+t+'\nBitte Foto an Claude schicken.'});
 re.setAnimationLoop(t=>{if(tot)return;const dt=vor?(t-vor)/1000:0;vor=t;
   const[x,y]=ort(s),e=kacheln.get(`${Math.floor(x/T)}_${Math.floor(y/T)}`),da=!!e?.g;
   nachladen(x,y);
   if(da){s+=richtung*kmh/3.6*Math.min(dt,.1);if(s>=ENDE){s=ENDE;richtung=-1}if(s<=0){s=0;richtung=1}
-    const z=hoehe(e.h,x-Math.floor(x/T)*T,y-Math.floor(y/T)*T);hz=hz===null?z:hz+(z-hz)*Math.min(1,dt*6)}
+    let a=0,b=M.length-1;while(b-a>1){const m=a+b>>1;M[m]>s?b=m:a=m}hz=S.z[a]+(S.z[b]-S.z[a])*Math.min(1,(s-M[a])/((M[b]-M[a])||1))}
   const[ax,ay]=ort(s-richtung*4),[bx,by]=ort(s+richtung*10),w=Math.atan2(by-ay,bx-ax)-blick;
   // rechts fahren: 1,4 m neben der Mittellinie
-  const q=Math.atan2(by-ay,bx-ax),px=x+Math.sin(q)*1.4,py=y-Math.cos(q)*1.4,h=(hz??0)+1.9;
-  cam.position.set(px,h,-py);cam.lookAt(px+Math.cos(w)*10,h-neig*6-.4,-(py+Math.sin(w)*10));
+  const q=Math.atan2(by-ay,bx-ax),px=x+Math.sin(q)*1.4,py=y-Math.cos(q)*1.4,h=(hz??0)+1.5;
+  cam.position.set(px,h,-py);cam.lookAt(px+Math.cos(w)*10,h-neig*6-.35+(voraus(s+richtung*10)-(hz??0))*.8,-(py+Math.sin(w)*10));
   re.render(sz,cam);
   if(performance.now()-start>8000&&dt>0){lang.push([t,dt]);if(dt>.1)haenger++}
   if(!gemeldet&&performance.now()-start>20000){gemeldet=true;bericht(`LÄUFT ${fps.toFixed(0)} Bilder/s · Hänger ${haenger} · Kacheln ${kacheln.size}`)}
