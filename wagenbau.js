@@ -69,23 +69,26 @@ export const BUSX=[3.35,-2.75];
 export function busG(T,fein){const n=netz(T),g=netz(T),li=netz(T),br=netz(T),S2=[1,-1],ws=0xf4f4f1,bl=0x1c5c96,gb=0xf0b423,sw=0x14171a,R=.5,A=.6,B=1.25,mal=(f,s)=>(u,v)=>{const p=f(u,v);return[p[0],p[1],p[2]*s]};
 /* Grundriss: vorn und hinten gerundet; q Höhe */
 const vorn=(z,y)=>5.42-.2*Math.pow(Math.abs(z)/B,3)-.16*Math.pow(Math.max(0,(y-1)/1.95),2),hint=z=>-5.3+.1*Math.pow(Math.abs(z)/B,4),zs=reihe(-1,1,fein?16:10);
-const seite=(y0,y1,k,off=0,N=n,x0=-5.18,x1=5.19,m=22)=>{const xs=[...new Set([...reihe(x0,x1,m),...BUSX.flatMap(r=>[r-A-.002,r+A+.002,...reihe(-1,1,12).map(t=>r+Math.sin(t*1.5707)*A*.9999)])])].filter(x=>x>=x0-1e-6&&x<=x1+1e-6).sort((a,b)=>a-b);for(const s of S2)flaeche(T,N,xs,[0,1],mal((x,v)=>{let b=0;for(const r of BUSX)if(Math.abs(x-r)<A)b=R+Math.sqrt(A*A-(x-r)**2);return[x,Math.max(b,mix(y0,y1,v)),B+off]},s),k,s)};
-seite(.3,.62,bl);seite(.62,.68,gb);seite(.68,1.3,ws);seite(1.3,2.5,0x0f1317);seite(2.5,2.68,ws);
+const seite=(y0,y1,k,off=0,N=n,x0=-5.18,x1=5.19,m=22,SS=S2)=>{const xs=[...new Set([...reihe(x0,x1,m),...BUSX.flatMap(r=>[r-A-.002,r+A+.002,...reihe(-1,1,12).map(t=>r+Math.sin(t*1.5707)*A*.9999)])])].filter(x=>x>=x0-1e-6&&x<=x1+1e-6).sort((a,b)=>a-b);for(const s of SS)flaeche(T,N,xs,[0,1],mal((x,v)=>{let b=0;for(const r of BUSX)if(Math.abs(x-r)<A)b=R+Math.sqrt(A*A-(x-r)**2);return[x,Math.max(b,mix(y0,y1,v)),B+off]},s),k,s)};
+const TUEREN=[[4.08,5.14],[-.82,.82]],FL=[[-5.18,-.82],[.82,4.08],[5.14,5.19]];for(const[y0,y1,k]of[[.3,.62,bl],[.62,.68,gb],[.68,1.3,ws],[1.3,1.36,0x0f1317],[2.44,2.5,0x0f1317],[2.5,2.68,ws]]){seite(y0,y1,k,0,n,-5.18,5.19,22,[-1]);for(const[a,b]of y0<2.4?FL:[[-5.18,5.19]])seite(y0,y1,k,0,n,a,b,Math.max(2,Math.round((b-a)*2.2)),[1])}
 /* Dachrundung */
 const dq=[[B,2.68],[1.235,2.76],[1.17,2.85],[1.03,2.92],[.8,2.96],[0,2.985]];for(const s of S2)flaeche(T,n,reihe(-5.18,5.05,8),dq.map((_,i)=>i),mal((x,i)=>[x,dq[i][1],dq[i][0]],s),i=>ws,s);
 /* Front */
-const front=(y0,y1,k,off=0,N=n,p0=-1,p1=1,m=4)=>flaeche(T,N,reihe(p0,p1,fein?16:10),reihe(y0,y1,m),(p,y)=>[vorn(p*B,y)+off,y,p*B],k,-1);front(.3,.62,bl);front(.62,.68,gb);front(.68,1.16,ws);front(1.16,2.5,ws);front(2.5,2.9,sw,.004,n,-.93,.93);front(2.5,2.96,ws);
+const front=(y0,y1,k,off=0,N=n,p0=-1,p1=1,m=4)=>flaeche(T,N,reihe(p0,p1,fein?16:10),reihe(y0,y1,m),(p,y)=>[vorn(p*B,y)+off,y,p*B],k,-1);front(.3,.62,bl);front(.62,.68,gb);front(.68,1.16,ws);for(const q of[-1,1])front(1.16,2.5,ws,0,n,q<0?-1:.95,q<0?-.95:1,2);front(2.5,2.9,sw,.004,n,-.93,.93);front(2.5,2.96,ws);
 const GL=new T.Color(0x0b1014),GH=new T.Color(0x455a68),t=new T.Color(),gk=(a,b)=>(u,y)=>t.copy(GL).lerp(GH,Math.pow(Math.max(0,Math.min(1,(y-a)/(b-a))),1.8));
 front(1.2,2.5,gk(1.2,2.5),.012,n,-.95,.95,5);
 /* Heck */
-const heck=(y0,y1,k,off=0,p0=-1,p1=1,N=n)=>flaeche(T,N,reihe(p0,p1,10),reihe(y0,y1,3),(p,y)=>[hint(p*B)-off,y,p*B],k,1);heck(.3,.62,bl);heck(.62,.68,gb);heck(.68,2.96,ws);heck(1.62,2.45,gk(1.62,2.45),.01,-.78,.78);heck(.8,1.4,0x2a2e32,.006,-.6,.6);for(let i=0;i<7;i++)n.box(-5.312,.86+i*.08,0,.02,.02,1.44,0x101214);
+const heck=(y0,y1,k,off=0,p0=-1,p1=1,N=n)=>flaeche(T,N,reihe(p0,p1,10),reihe(y0,y1,3),(p,y)=>[hint(p*B)-off,y,p*B],k,1);heck(.3,.62,bl);heck(.62,.68,gb);heck(.68,1.62,ws);heck(2.45,2.96,ws);for(const q of[-1,1])heck(1.62,2.45,ws,0,q<0?-1:.78,q<0?-.78:1);heck(1.62,2.45,gk(1.62,2.45),.01,-.78,.78,g);heck(.8,1.4,0x2a2e32,.006,-.6,.6);for(let i=0;i<7;i++)n.box(-5.312,.86+i*.08,0,.02,.02,1.44,0x101214);
 flaeche(T,n,reihe(-1,1,8),[0,1],(p,v)=>[mix(hint(p*B),-5.18,v),2.96+.02*v*(1-p*p),p*B*.8],ws,1);
 /* Ecken schließen */
 for(const s of S2){flaeche(T,n,[0,1],reihe(.3,2.96,6),(u,y)=>[mix(5.19,vorn(B,y),u),y,s*B*(y>2.68?mix(1,.86,(y-2.68)/.28):1)],(u,y)=>y<.6?bl:ws,s);flaeche(T,n,[0,1],reihe(.3,2.96,6),(u,y)=>[mix(-5.18,hint(B),u),y,s*B*(y>2.68?mix(1,.86,(y-2.68)/.28):1)],(u,y)=>y<.6?bl:ws,-s)}
 /* Scheiben mit Stegen, eigene Fläche: abends leuchten sie */
 const scheibe=(x0,x1,y0,y1,s,N=g)=>flaeche(T,N,[x0,x1],reihe(y0,y1,3),(x,y)=>[x,y,s*(B+.012)],gk(y0,y1),s);
 const LI=[[4.55,5.1],[3.05,4.45],[1.55,2.95],[.05,1.45],[-1.45,-.05],[-2.95,-1.55],[-4.45,-3.05],[-5.1,-4.55]],RE=[[2.7,4.0],[.95,2.6],[-2.35,-.95],[-3.75,-2.45],[-5.1,-3.85]];for(const[a,b]of LI){scheibe(a,b,1.36,2.44,-1);if(b-a>1)n.box((a+b)/2,2.12,-B-.014,b-a-.04,.02,.012,sw)}for(const[a,b]of RE){scheibe(a,b,1.36,2.44,1);if(b-a>1.3)n.box((a+b)/2,2.12,B+.014,b-a-.04,.02,.012,sw)}
-for(const[a,b]of[[4.08,5.14],[-.82,.82]]){n.box((a+b)/2,1.42,B-.003,b-a,2.1,.02,sw);const m=(a+b)/2;for(const[c,d]of[[a+.05,m-.03],[m+.03,b-.05]]){scheibe(c,d,.5,2.4,1);n.rohr([m+(c<m?-.09:.09),.95,B+.035],[m+(c<m?-.09:.09),1.6,B+.035],.014,gb,.014,6)}n.box(m,.33,B+.01,b-a,.05,.06,0x8c9195)}
+/* Pfosten zwischen den Scheiben */
+for(const[L,z]of[[LI,-1],[RE,1]]){const l=L.slice().sort((p,q)=>p[0]-q[0]);if(z>0)l.push(...TUEREN);l.sort((p,q)=>p[0]-q[0]);let x=-5.18;for(const[a,b]of[...l,[5.19,5.19]]){if(a-x>.005)n.box((x+a)/2,1.9,z*(B-.004),a-x,1.1,.02,0x0f1317);x=Math.max(x,b)}}
+/* Türen: zwei Flügel je Einstieg, eigene Netze, sie schieben sich nach außen und zur Seite auf */
+const tueren=[];for(const[a,b]of TUEREN){const m=(a+b)/2;for(const[c,d,ri]of[[a+.02,m-.008,-1],[m+.008,b-.02,1]]){const f=netz(T),gl=netz(T),z=B+.004,w=d-c,x=(c+d)/2;for(const e of[c+.025,d-.025])f.box(e,1.42,z,.05,2.08,.035,sw);for(const[y,h]of[[.42,.14],[1.3,.06],[2.43,.08]])f.box(x,y,z,w,h,.035,sw);f.box(x,.88,z-.004,w-.08,.8,.02,bl);flaeche(T,gl,[c+.05,d-.05],reihe(1.33,2.39,3),(x_,y)=>[x_,y,z+.004],gk(1.33,2.39),1);const h=ri<0?d-.09:c+.09;f.rohr([h,.95,z+.04],[h,1.6,z+.04],.014,gb,.014,6);tueren.push({f,gl,ri,w})}n.box(m,.33,B+.01,b-a,.05,.06,0x8c9195).box(m,2.53,B-.01,b-a,.07,.03,0x14171a)}
 /* Schwung in Blau am Heck, Klappen, Fugen */
 for(const s of S2)flaeche(T,n,reihe(0,1,10),[0,1],(u,v)=>{const x=-5.17+3.4*u,h=.68+.62*Math.pow(1-u,1.6);return[x,v?h:.68,s*(B+.006)]},bl,s);for(const s of S2)for(const x of[-4.4,-3.55,-1.6,1.2,2.3])if(!(s>0&&Math.abs(x)<1.3))n.box(x,.74,s*(B+.003),.012,.86,.01,0x9ba0a3);
 /* Radläufe, Unterboden */
@@ -96,7 +99,15 @@ const huckel=(x0,x1,b,h)=>flaeche(T,n,reihe(x0,x1,8),reihe(-1,1,8),(x,p)=>{const
 for(const s of S2){const p=.76*s;flaeche(T,n,reihe(.6,.95,4),reihe(.64,1.0,3),(q,y)=>[vorn(q*B,y)+.008,y,q*B*s],0x1a1e22,-s);for(const[q,r]of[[.7,.085],[.86,.085]])dreh(T,li,vorn(q*B,.82)+.0,.82,q*B*s,[[.0,r],[.03,r*.9],[.034,.001]],0xffffff,14);flaeche(T,n,reihe(.62,.92,3),[.4,.5],(q,y)=>[vorn(q*B,y)+.01,y,q*B*s],0xd98a1e,-s);
 for(const y of[1.02,1.3,1.55])dreh(T,y<1.5?br:n,-5.27,y,s*1.08,[[-.05,.001],[-.045,.075],[-.02,.09]],y<1.5?0xffffff:0xd98a1e,12);n.rohr([5.15,2.62,s*1.1],[5.62,2.55,s*1.3],.026,sw,.026,8).rohr([5.62,2.55,s*1.3],[5.6,2.42,s*1.34],.026,sw,.026,8);n.geo(new T.SphereGeometry(1,12,8),new T.Matrix4().makeScale(.07,.23,.12).setPosition(5.6,2.22,s*1.36),sw);n.box(5.545,2.22,s*1.36,.02,.36,.17,0x6b7780);n.rohr([vorn(.1,1.2)+.03,1.2,s*.12],[vorn(s*.8,1.75)+.03,1.85,s*.75],.013,0x08090a,.01,5)}
 n.box(5.44,.5,0,.02,.12,.54,0xf4f4f0).box(-5.32,.52,0,.02,.12,.54,0xf4f4f0).box(5.36,.36,0,.12,.1,2.1,sw).box(-5.27,.36,0,.12,.1,2.2,sw);
-return{n,g,li:li.bau(),br:br.bau()}}
+/* Innenraum: Boden, Wände, Decke, Sitzreihen, Fahrerplatz, Haltestangen */
+const inn=netz(T),stoff=0x24406e,hell=0xd9d8d3,boden=0x4a4d52;inn.box(-.05,.34,0,10.3,.04,2.4,boden).box(-.3,2.72,0,9.6,.03,1.9,hell);
+for(const s of S2)for(const[a,b]of s>0?[[-5.12,-.84],[.84,4.06]]:[[-5.12,5.1]]){let l=[[a,b]];for(const rx of BUSX){const nl=[];for(const[p,q]of l){if(rx+A<=p||rx-A>=q)nl.push([p,q]);else{if(rx-A>p)nl.push([p,rx-A]);if(rx+A<q)nl.push([rx+A,q]);inn.box(rx,1.14,s*1.02,A*2,.06,.42,hell)}}l=nl}for(const[p,q]of l)inn.box((p+q)/2,.83,s*(B-.035),q-p,.95,.02,hell)}
+const sitz=(x,z,y=.82)=>{inn.box(x,y-.22,z,.12,.4,.12,0x55595f).box(x,y,z,.44,.09,.44,stoff).box(x-.21,y+.36,z,.08,.66,.44,stoff).box(x-.21,y+.74,z,.06,.1,.3,gb)};
+/* Sitzreihen und Fahrerplatz kommen aus dem grab3d-Businnenraum, hier nur die Rückbank */
+const reihen=[-4.4,-3.62,-2.84,-2.06,-1.28,1.5,2.28,3.06].map(x=>[x,BUSX.some(r=>Math.abs(x-r)<.8)?.66:x<-3.4?.54:.34]);
+for(const z of[-.92,-.46,0,.46,.92])sitz(-5.0,z,1.14);
+for(const x of[-3.4,-.95,.95,2.55,3.95])for(const z of[-.24,.24])inn.rohr([x,.36,z],[x,2.7,z],.018,gb,.018,8);for(const z of[-.24,.24])inn.rohr([-3.4,2.3,z],[3.95,2.3,z],.016,gb,.016,8);
+return{n,g,li:li.bau(),br:br.bau(),inn,tueren,reihen}}
 /* ---------- Lok 99 4633: vier gekuppelte Achsen, Wasserkästen, rotes Fahrwerk ---------- */
 export const LOKX=[1.95,.95,-.05,-1.05],LOKR=.425;
 export function lokG(T,fein){const n=netz(T),li=netz(T),s=0x24282c,m=0x30353a,r=0xa81f1a,ms=0xc49a3c,st=0xaab0b4,S2=[1,-1],D=fein?26:18,V=(x,y,z)=>new T.Matrix4().makeTranslation(x,y,z),ku=(x,y,z,k,R)=>n.geo(new T.SphereGeometry(R,8,6),V(x,y,z),k);

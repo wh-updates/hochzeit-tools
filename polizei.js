@@ -32,15 +32,16 @@ const bahn=(ax,ay,bx,by)=>{const l=Math.hypot(bx-ax,by-ay);for(let d=0;d<l;d+=.9
 let auff=0,st=0,fang=0,weg=0,gnade=8,zx=0,zy=0,gesehen=false,tS=0,streife=RT(25,50),kon=null,suchT=0,warnt=0,leicht=0,verst=0,neuT=0,letzte={};
 const VERST={person:[1.05,'Passant angefahren'],auto:[1.05,'Unfall verursacht'],wagen:[1.3,'Streifenwagen gerammt'],ding:[.4,'Sachen umgefahren'],rot:[.6,'Rote Ampel überfahren'],blinker:[.3,'Nicht geblinkt'],rettung:[.6,'Rettungswagen blockiert'],gehweg:[.55,'Zu schnell auf dem Gehweg'],links:[.55,'Auf der falschen Straßenseite'],rasen:[.55,'Zu schnell unterwegs']};
 const schwer=k=>k==='person'||k==='auto'||k==='wagen';
-let STU=1,DAU=1,AUS=false;function melde(k,eigen=true){if(AUS||!eigen||kon||gnade>0&&!schwer(k))return;const jetzt=performance.now();if(jetzt-(letzte[k]||-1e9)<3500)return;letzte[k]=jetzt;if(k==='ding'&&!gesehen&&st===0){auff=Math.min(.9,auff+.2);return}auff=Math.min(3.4,auff+VERST[k][0]);const alt=st;st=Math.min(3,Math.floor(auff));if(st>alt)toast(alt?`${VERST[k][1]}: Verstärkung kommt`:`${VERST[k][1]}! Die Polizei sucht dich`,3600);if(st&&!alt){weg=0;fang=0;suchT=0}}
+let STU=1,DAU=1,AUS=false;function melde(k,eigen=true){if(AUS||!eigen||kon||gnade>0&&!schwer(k))return;const jetzt=performance.now();if(jetzt-(letzte[k]||-1e9)<3500)return;letzte[k]=jetzt;if(k==='ding'&&!gesehen&&st===0){auff=Math.min(.9,auff+.2);return}if(k==='auto'&&!gesehen&&st===0){/* niemand hat es gesehen: erst nach 30 s ist jemand am Unfallort; wer dann weg ist, wird nicht gesucht */if(!unfall){unfall={x:lp[0],y:lp[1],t:30};toast('Unfall! Die Polizei braucht etwa 30 Sekunden',3200)}return}auff=Math.min(3.4,auff+VERST[k][0]);const alt=st;st=Math.min(3,Math.floor(auff));if(st>alt)toast(alt?`${VERST[k][1]}: Verstärkung kommt`:`${VERST[k][1]}! Die Polizei sucht dich`,3600);if(st&&!alt){weg=0;fang=0;suchT=0}}
 function fahndung(n){auff=Math.max(auff,n+.05);st=Math.max(st,n);gnade=0;weg=0}
 function hinstellen(w,px,py,cam,nah,weit){for(let t=0;t<220;t++){const i=Math.random()*N|0,k=kn[i];if(!k.n.length)continue;const d=Math.hypot(k.x-px,k.y-py);if(d<nah||d>weit)continue;cam.getWorldDirection(vw);if(d<150&&((k.x-px)*vw.x-(k.y-py)*vw.z)/d>.45&&frei(px,py,k.x,k.y,200))continue;if(VERK.autos.some(a=>!a.aus&&Math.hypot(a.x-k.x,a.y-k.y)<14)||wagen.some(o=>o!==w&&!o.aus&&Math.hypot(o.x-k.x,o.y-k.y)<16))continue;let b=k.n[0][0],bd=1e18;for(const[j]of k.n){const e=st?dist[j]:Math.hypot(kn[j].x-px,kn[j].y-py);if(e<bd){bd=e;b=j}}w.von=i;w.zu=b;w.x=k.x;w.y=k.y;w.h=Math.atan2(kn[b].y-k.y,kn[b].x-k.x);w.v=8;w.aus=false;w.st=0;w.z=undefined;w.halt=false;w.besatz=true;return true}return false}
 const vw=new T.Vector3(),P_={x:0,y:0};
 /* Punkt voraus auf dem Weg */
 function voraus(w,l){let a=kn[w.von],b=kn[w.zu],L=Math.hypot(b.x-a.x,b.y-a.y)||1,cx=(b.x-a.x)/L,cy=(b.y-a.y)/L,s=kl(0,L,(w.x-a.x)*cx+(w.y-a.y)*cy)+l,v=w.von,z=w.zu,k=0,knick=99;while(s>L&&k++<8){const n=naechster(w,v,z);if(n<0){s=L;break}s-=L;v=z;z=n;a=b;b=kn[z];L=Math.hypot(b.x-a.x,b.y-a.y)||1;const ox=cx,oy=cy;cx=(b.x-a.x)/L;cy=(b.y-a.y)/L;const wi=Math.acos(kl(-1,1,ox*cx+oy*cy));if(wi>.35&&knick>98)knick=wi}P_.x=a.x+cx*s+cy*w.off;P_.y=a.y+cy*s-cx*w.off;P_.k=knick;return P_}
 function naechster(w,v,z){if(st||kon){if(z===feldZ)return-1;return vor[z]}const l=kn[z].n.filter(n=>n[0]!==v);if(!l.length)return kn[z].n.length?v:-1;w.r=w.r||{};const k=v+'|'+z;if(w.r[k]===undefined){if(Object.keys(w.r).length>40)w.r={};w.r[k]=l[Math.random()*l.length|0][0]}return w.r[k]}
-let stoss=null;
-function fahren(w,dt,now,o){const{px,py,hd,v,fuss}=o,d=Math.hypot(px-w.x,py-w.y),c=Math.cos(w.h),s=Math.sin(w.h);let ziel,soll=st?15.5:7.5,direkt=false;w.horn=st>0&&!kon;
+let stoss=null,unfall=null,lp=[0,0];
+function amUnfall(o,dt){lp=[o.px,o.py];if(!unfall||(unfall.t-=dt)>0)return;const u=unfall;unfall=null;if(st||kon)return;if(Math.hypot(o.px-u.x,o.py-u.y)<45){toast('Die Polizei ist am Unfallort: Du wirst gesucht',3600);fahndung(1);return}if(lz)return;bauen();const w=wagen[0],k=kn[knoten(u.x,u.y)],n=k.n[0];if(!n)return;Object.assign(w,{von:kn.indexOf(k),zu:n[0],x:k.x,y:k.y,h:Math.atan2(kn[n[0]].y-k.y,kn[n[0]].x-k.x),v:0,aus:false,halt:true,bleib:25,besatz:true,sieht:false,z:undefined,ende:false,st:0,r:{},off:1.5})}
+function fahren(w,dt,now,o){const{px,py,hd,v,fuss}=o,d=Math.hypot(px-w.x,py-w.y),c=Math.cos(w.h),s=Math.sin(w.h);let ziel,soll=st?15.5:7.5,direkt=false;if(w.bleib>0){w.bleib-=dt;if(w.bleib<=0||st){w.bleib=0;w.halt=false}}w.horn=st>0&&!kon||w.bleib>0;
 /* am Ende der Kante weiterschalten */
 {const a=kn[w.von],b=kn[w.zu],L=Math.hypot(b.x-a.x,b.y-a.y)||1,t=((w.x-a.x)*(b.x-a.x)+(w.y-a.y)*(b.y-a.y))/L;if(t>L-2.5){const n=naechster(w,w.von,w.zu);if(n>=0){w.von=w.zu;w.zu=n}else w.ende=true}else w.ende=false}
 w.off+=((st?.5:1.55)-w.off)*Math.min(1,dt);
@@ -95,7 +96,7 @@ function anhalten(){let w=wagen.find(w=>!w.aus),b=leute.find(b=>b.an);kon={t:0,w
 function ruhe(){auff=0;st=0;weg=0;fang=0;feldZ=-1;for(const b of leute||[])if(b.an)b.zur=true;for(const w of wagen||[])w.r={};streife=RT(45,90)}
 function tick(o){const{px,py,hd,v,dt,now,over,fuss,sturz,cam}=o;stoss=null;gnade=Math.max(0,gnade-dt);if(!st)auff=Math.max(0,auff-dt*.012);
 if(over){for(const w of wagen||[])w.g.visible=false;for(const b of leute||[])b.g.visible=false;el.hidden=true;horn(1e9,now);return null}
-lasern(o);
+amUnfall(o,dt);lasern(o);
 if(!st&&!kon&&!lz){streife-=dt;if(streife<0){bauen();const w=wagen[0];if(w.aus){streife=hinstellen(w,px,py,cam,95,190)?RT(70,110):4;w.r={}}else if(Math.hypot(w.x-px,w.y-py)>90&&!w.sieht){w.aus=true;w.g.visible=false;streife=RT(35,70)}else streife=8}}
 if(st)bauen();if(!wagen){el.hidden=true;return null}
 /* Sicht fünfmal je Sekunde */

@@ -31,7 +31,7 @@ for(let x=-698;x<=-670;x+=2.7){matte(x,-264,x+.12,-258.8,strich,.07);matte(x,-25
 for(let y=-231;y<=-206;y+=2.7){matte(-716,y,-711.5,y+.12,strich,.07)}
 /* parkende Wagen */
 const farben=[0x2f6fb0,0xb8322b,0x8d9499,0x23262a,0xe9e4d8];
-const radM=radG(T,{seg:12});[[-695.3,-261.4],[-687.2,-261.4],[-676.4,-261.4],[-692.6,-250.9],[-681.8,-250.9]].forEach(([x,y],i)=>{const a=modell(T,modellNr(['hatchback','station-wagon','suv','sedan','microcar'][i]),0),k=netz(T);k.geo(a.rest,null,0xffffff);mitRaedern(T,k,radM,a.rad);for(const g of[a.st,a.br])k.geo(g,null,0xffffff);const M=new T.Matrix4().makeRotationY(Math.PI/2*(i%2?1:-1)).setPosition(x,H(x,y),-y),lack=a.kar.clone();lack.deleteAttribute('color');n.geo(lack,M,farben[i]).geo(k.bau(),M,0xffffff);for(let q=-2;q<=2;q++)for(let b=-1;b<=1;b++)fest(GR,x+b*.7,y+q)});
+const radM=radG(T,{seg:12});[[-695.3,-261.4],[-687.2,-261.4],[-676.4,-261.4],[-692.6,-250.9],[-681.8,-250.9]].forEach(([x,y],i)=>{const a=modell(T,modellNr(['hatchback','station-wagon','suv','sedan','compact-car'][i]),0),k=netz(T);k.geo(a.rest,null,0xffffff);mitRaedern(T,k,radM,a.rad);for(const g of[a.st,a.br])k.geo(g,null,0xffffff);const M=new T.Matrix4().makeRotationY(Math.PI/2*(i%2?1:-1)).setPosition(x,H(x,y),-y),lack=a.kar.clone();lack.deleteAttribute('color');n.geo(lack,M,farben[i]).geo(k.bau(),M,0xffffff);for(let q=-2;q<=2;q++)for(let b=-1;b<=1;b++)fest(GR,x+b*.7,y+q)});
 /* Unterstand mit Einkaufswagen */
 {const[ux,uy]=an(20,3.4),h=H(ux,uy),P=(u,d,z)=>{const x=ux+c*u+nx*d,y=uy+s*u+ny*d;return[x,h+z,-y]};
  for(const u of[-1.2,1.2])for(const d of[-1.6,1.6]){n.rohr(P(u,d,0),P(u,d,2.2),.045,0x8b9094);const q=P(u,d,0);fest(GR,q[0],-q[2])}

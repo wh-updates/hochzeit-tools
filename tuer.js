@@ -43,11 +43,11 @@ function bausatz(art,b,h,farbe){const g=new T.Group(),fl=[];quader(g,0,h/2,-.015
  return{g,auf(k){for(const q of fl){if(q.dreh)q.f.rotation.y=-k*(art==='auto'?1.15:1.7);else q.f.position.x=q.s*(b/4+k*b*.42)}}}}
 const kl=v=>Math.max(0,Math.min(1,v)),weich=v=>{v=kl(v);return v*v*(3-2*v)};
 /* o: art, x,y,z (Schwelle), n (Richtung nach außen), b, h, eltern+lokal (bei Fahrzeugen), farbe, raus, start|ziel [x,y], fertig */
-function los(o){if(S)ende(true);const k=bausatz(o.art,o.b,o.h,o.farbe);
+function los(o){if(S)ende(true);const k=o.w?.tuerAuf?{g:new T.Group(),auf:v=>o.w.tuerAuf(v)}:bausatz(o.art,o.b,o.h,o.farbe);
  if(o.eltern){k.g.position.set(...o.lokal);k.g.rotation.set(0,o.seite>0?0:Math.PI,0);o.eltern.add(k.g)}else{k.g.position.set(o.x,o.z,-o.y);k.g.rotation.y=o.n+Math.PI/2;sc.add(k.g)}
  const c=Math.cos(o.n),s=Math.sin(o.n),vor=[o.x+c*.75,o.y+s*.75],innen=[o.x-c*.55,o.y-s*.55];
  S={o,k,t:0,vor,innen,pos:o.raus?innen.slice():(o.start||vor).slice(),h:o.n+(o.raus?0:Math.PI)}}
-function ende(still){if(!S)return;const s=S;S=null;s.k.g.removeFromParent();s.k.g.traverse(q=>q.geometry?.dispose());if(!still)s.o.fertig?.()}
+function ende(still){if(!S)return;const s=S;S=null;s.k.auf(0);s.k.g.removeFromParent();s.k.g.traverse(q=>q.geometry?.dispose());if(!still)s.o.fertig?.()}
 /* Zeitplan in Sekunden: hinein: hingehen .5, öffnen .45, durchgehen .8, schließen .4 */
 function tick(dt){if(!S)return null;const q=S,o=q.o;q.t+=dt;const t=q.t;let auf,a,b,u,duck=0,da=true,h;
  const zu=o.ziel||q.vor;
