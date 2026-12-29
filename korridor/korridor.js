@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 // derselbe schonende Bild-Upload wie im Spiel (ohne ihn bricht die Grafik auf Mali-Chips ab)
 import {sicher} from '../start.js';
+import {verkehr} from './verkehr.js?v=250';
 import {vorbereiten,ausstattung,hausdetail,hausAblage,hausFertig,lodSetzen} from './mehr.js?v=240';
 const S=await(await fetch('strecke.json?v=240')).json(),T=S.t,R=S.r,DA=new Set(S.k);
 const handy=matchMedia('(pointer:coarse)').matches,info=document.getElementById('info');
@@ -121,6 +122,7 @@ for(const b of document.querySelectorAll('button[data-v]'))b.onclick=()=>{kmh=+b
 document.getElementById('um').onclick=()=>richtung=-richtung;
 const c=re.domElement;c.onpointerdown=e=>{zug=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!zug)return;blick+=(e.clientX-zug[0])*.005;neig=Math.max(-.6,Math.min(.9,neig+(e.clientY-zug[1])*.004));zug=[e.clientX,e.clientY]};c.onpointerup=c.onpointercancel=()=>zug=null;
 let vor=0,bilder=0,seit=0,fps=0,lang=[],haenger=0;const start=performance.now();
+const VK=await verkehr(sz,R,M,S.z,ort);extraProben.push(VK.probe);
 // Grafikprogramme vor dem ersten Bild einzeln übersetzen
 {const p=new THREE.Scene();p.fog=sz.fog;p.add(new THREE.HemisphereLight(),new THREE.DirectionalLight());const d=new THREE.BoxGeometry(),dc=d.clone();dc.setAttribute('color',dc.attributes.position.clone());const leer=new THREE.DataTexture(new Uint8Array([128,128,128,255]),1,1);leer.colorSpace=THREE.SRGBColorSpace;leer.needsUpdate=true;
   const ik=new THREE.InstancedMesh(baumGeo,mBaum[0],1);ik.setColorAt(0,new THREE.Color());d.computeVertexNormals();
@@ -130,7 +132,8 @@ re.domElement.addEventListener('webglcontextlost',ev=>{ev.preventDefault();tot=t
 re.setAnimationLoop(t=>{if(tot)return;const dt=vor?(t-vor)/1000:0;vor=t;
   const[x,y]=ort(s),e=kacheln.get(`${Math.floor(x/T)}_${Math.floor(y/T)}`),da=!!e?.g;
   nachladen(x,y);
-  if(da){s+=richtung*kmh/3.6*Math.min(dt,.1);if(s>=ENDE){s=ENDE;richtung=-1}if(s<=0){s=0;richtung=1}
+  const fahrt=VK.bild(Math.min(dt,.1),s,richtung,da?kmh/3.6*Math.min(dt,.1):0);
+  if(da){s+=richtung*fahrt;if(s>=ENDE){s=ENDE;richtung=-1}if(s<=0){s=0;richtung=1}
     let a=0,b=M.length-1;while(b-a>1){const m=a+b>>1;M[m]>s?b=m:a=m}hz=S.z[a]+(S.z[b]-S.z[a])*Math.min(1,(s-M[a])/((M[b]-M[a])||1))}
   const[ax,ay]=ort(s-richtung*4),[bx,by]=ort(s+richtung*10),w=Math.atan2(by-ay,bx-ax)-blick;
   // rechts fahren: 1,4 m neben der Mittellinie
