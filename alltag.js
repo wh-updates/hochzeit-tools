@@ -64,9 +64,9 @@ if(sicht(p,'schirm')){const links=!!h.R;p.dinge.schirm.scale.z=links?-1:1;h[link
 const f=p.partner;if(f&&f.folge===p&&!f.aus&&f.g.visible&&!h.R&&Math.hypot(f.x-p.x,f.y-p.y)<.8)h.R=V(0,(f.kind?.87:.9)/p.z,.25/p.z);
 const q=p.folge;if(q&&q.partner===p&&!h.L&&!(q.dinge&&['wagen','hund','tonne','besen','tuete','handy','eis','kamera'].some(n=>sicht(q,n)))&&Math.hypot(q.x-p.x,q.y-p.y)<.8)h.L=V(0,(p.kind?.87:.9)/(p.z*(p.kind?.62:1)),-(p.kind?.23:.25)/(p.z*(p.kind?.62:1)));
 return h.R||h.L?h:null}
-const stelle=(p,o,d,ph,v,arm)=>{p.g.position.set(p.x,H(p.x,p.y),-p.y);p.g.rotation.y=p.h;if(d<60){p.m.gehen(ph,v,p.blick||0,arm?{R:V(.2,1.55,.3)}:haende(p));p.m.fertig()}};
+const stelle=(p,o,d,ph,v,arm)=>{p.g.position.set(p.x,H(p.x,p.y),-p.y);p.g.rotation.y+=Math.atan2(Math.sin(p.h-p.g.rotation.y),Math.cos(p.h-p.g.rotation.y))*.18;if(d<60){p.m.gehen(ph,v,p.blick||0,arm?{R:V(.2,1.55,.3)}:haende(p));p.m.fertig()}};
 const dreh=(p,w,dt)=>{p.h+=Math.atan2(Math.sin(w-p.h),Math.cos(w-p.h))*Math.min(1,dt*5)};
-const laufZu=(p,x,y,v,dt)=>{const dx=x-p.x,dy=y-p.y,l=Math.hypot(dx,dy);if(l<.15)return true;const s=Math.min(l,v*dt);p.x+=dx/l*s;p.y+=dy/l*s;dreh(p,Math.atan2(dy,dx),dt);p.ph+=v*dt*4.25/p.z;return false};
+const laufZu=(p,x,y,v,dt)=>{const dx=x-p.x,dy=y-p.y,l=Math.hypot(dx,dy);if(l<.15)return true;const s=Math.min(l,v*dt);p.x+=dx/l*s;p.y+=dy/l*s;dreh(p,Math.atan2(dy,dx),dt);p.ph+=v*dt*3.7699/(.69*Math.max(.12,Math.min(1,Math.abs(v)/1.2)))/p.z;return false};
 const SMALL=['Moin!','Schöner Tag heute.','Der Wind hat wieder gedreht.','Am Hafen gibt’s frischen Fisch.','Haben Sie den Roland gehört?','Im Schlosspark blüht es.','Früher war hier weniger los.','Fotografieren Sie auch Hunde?'];
 /* ---------- Plätze ---------- */
 const RUF={verkauf:['Frische Fischbrötchen!','Wer will noch eins?','Heute besonders günstig!'],cafe:['Noch einen Kaffee, bitte.','Der Kuchen ist gut.','Herrlich hier.'],korb:['So lässt es sich aushalten.','Hast du die Sonnencreme?'],spiel:['Fang!','Zu hoch!'],fest:['Was soll die Lampe kosten?','Schöne Stimmung!','Gleich spielt die Kapelle.'],bus:['Der Bus kommt wieder spät.','Noch fünf Minuten.'],schlange:['Einmal mit Zwiebeln!','Ich war vor Ihnen.'],tuch:[]};
@@ -96,7 +96,7 @@ for(const q of l.slice(0,anfang?max-n:2)){const p=leute.find(p=>verfuegbar(p,px,
 anfang=false}
 /* vor dem Laufen: true, wenn die Figur hier schon fertig bewegt ist */
 function vor(p,o,d){const i=leute.indexOf(p),{dt,px,py,v,fuss,kfz}=o;if(!p.al)neu(p,i);const A=p.al;
-if(p.folge){const q=p.folge;if(q.aus){p.aus=true;p.g.visible=false;p.folge=null;p.al=null;return true}if(q.al?.drin){p.g.visible=false;return true}p.g.visible=true;const s=p.kind?.48:.5,zx=q.x+Math.sin(q.h)*s,zy=q.y-Math.cos(q.h)*s;const l=Math.hypot(zx-p.x,zy-p.y);if(l>6){p.x=zx;p.y=zy}const vv=q.al?.steht?0:q.vi??q.v;if(l>.05){const t=Math.min(1,dt*5);p.x+=(zx-p.x)*t;p.y+=(zy-p.y)*t}p.h=q.h;p.ph+=vv*dt*4.25/(p.z*(p.kind?.62:1));ding(p,'schirm',!!q.al?.schirm);stelle(p,o,d,p.ph,vv);return true}
+if(p.folge){const q=p.folge;if(q.aus){p.aus=true;p.g.visible=false;p.folge=null;p.al=null;return true}if(q.al?.drin){p.g.visible=false;return true}p.g.visible=true;const s=p.kind?.48:.5,zx=q.x+Math.sin(q.h)*s,zy=q.y-Math.cos(q.h)*s;const l=Math.hypot(zx-p.x,zy-p.y);if(l>6){p.x=zx;p.y=zy}const vv=q.al?.steht?0:q.vi??q.v;if(l>.05){const t=Math.min(1,dt*5);p.x+=(zx-p.x)*t;p.y+=(zy-p.y)*t}p.h=q.h;p.ph+=vv*dt*3.7699/(.69*Math.max(.12,Math.min(1,Math.abs(vv)/1.2)))/(p.z*(p.kind?.62:1));ding(p,'schirm',!!q.al?.schirm);stelle(p,o,d,p.ph,vv);return true}
 /* fester Platz: Strand, Café, Imbiss, Fest, Haltestelle */
 if(A.platz)return amPlatz(p,o,d);
 /* im Laden oder zu Hause */

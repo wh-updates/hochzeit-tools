@@ -36,6 +36,18 @@ export async function baueEinrichtung(X,pfad){
     const[unter,grund,schrift]=ART[sorte]||ART.info,g=gruppe(p.x,p.y),w=p.n,z=H(p.x+Math.cos(w)*.5,p.y+Math.sin(w)*.5),zwei=!name.toLowerCase().includes(unter.toLowerCase())&&name!=='WC';
     const mat=bild(512,160,(c,b,h)=>{c.fillStyle=grund;c.fillRect(0,0,b,h);c.strokeStyle=schrift;c.lineWidth=5;c.strokeRect(9,9,b-18,h-18);c.fillStyle=schrift;text(c,name,b/2,zwei?62:h/2+3,56,b-44);if(zwei)text(c,unter,b/2,122,32,b-44)});
     netz(g.g,tafel,mat,p.x+Math.cos(w)*.12,p.y+Math.sin(w)*.12,z+2.55,w+Math.PI/2,1.6,.5,1);belegt.push([p.x,p.y,.8]);E_.push([p.x,p.y,w])}
+  // Bahnsteige mit den Umrissen und Höhen aus OpenStreetMap, begehbar
+  const pm={paving_stones:0x9d9b95,asphalt:0x55585a,gravel:0x8f887a,compacted:0x9a917f,paved:0x8c8a85},kante=new T.MeshStandardMaterial({color:0xd9d6cc,roughness:.8}),sockel=new T.MeshStandardMaterial({color:0x6f6d68,roughness:.9,side:T.DoubleSide}),st=X.D.station,flach=[];
+  for(const[p0,h,art,zu]of D.S||[]){let p=p0;if(st&&Math.hypot(p[0][0]-st[0],p[0][1]-st[1])<220)continue;   // Putbus hat seinen Bahnsteig schon (leben.js)
+    if(!zu){if(p.length<2)continue;const l=[],r=[];p.forEach((a,i)=>{const u=p[Math.max(0,i-1)],v=p[Math.min(p.length-1,i+1)],d=Math.hypot(v[0]-u[0],v[1]-u[1])||1,nx=-(v[1]-u[1])/d*1.3,ny=(v[0]-u[0])/d*1.3;l.push([a[0]+nx,a[1]+ny]);r.unshift([a[0]-nx,a[1]-ny])});p=[...l,...r]}
+    const q=[];p.forEach((a,i)=>{const b=p[(i+1)%p.length],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/3));for(let k=0;k<n;k++)q.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])});
+    const oben=q.map(([x,y])=>new T.Vector3(x,X.H0(x,y)+h,-y)),V=[];for(const t of T.ShapeUtils.triangulateShape(q.map(a=>new T.Vector2(a[0],a[1])),[])){let[a,b,c]=t.map(i=>oben[i]);if((b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x)>0)[b,c]=[c,b];V.push(a,b,c)}
+    const belag=new T.BufferGeometry().setFromPoints(V);belag.computeVertexNormals();const g=new T.Group();g.userData.ohneKoll=1;g.add(new T.Mesh(belag,new T.MeshStandardMaterial({color:pm[art]||0x9d9b95,roughness:.95})));
+    const S_=[];oben.forEach((a,i)=>{const b=oben[(i+1)%oben.length],c=a.clone(),d=b.clone();c.y-=h+.35;d.y-=h+.35;S_.push(a,c,b,b,c,d);const l=Math.hypot(b.x-a.x,b.z-a.z);const k=new T.Mesh(mast,kante);k.position.set((a.x+b.x)/2,(a.y+b.y)/2-.02,(a.z+b.z)/2);k.scale.set(l,.07,.22);k.rotation.order='YZX';k.rotation.y=Math.atan2(-(b.z-a.z),b.x-a.x);k.rotation.z=Math.atan2(b.y-a.y,l);g.add(k)});
+    const sg=new T.BufferGeometry().setFromPoints(S_);sg.computeVertexNormals();g.add(new T.Mesh(sg,sockel));sc.add(g);
+    const xs=p.map(a=>a[0]),ys=p.map(a=>a[1]);flach.push({p,h,x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys),g})}
+  if(flach.length)X.PLAT.push((x,y)=>{for(const f of flach){if(x<f.x0||x>f.x1||y<f.y0||y>f.y1)continue;let c=false;for(let i=0,j=f.p.length-1;i<f.p.length;j=i++){const a=f.p[i],b=f.p[j];if(a[1]>y!==b[1]>y&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}if(c)return X.H0(x,y)+f.h}return null});
+  X.steige=flach;
   let lx=1e9,ly=0;const sicht=[180,260,360][X.Q]||260;
   const lod=(x,y)=>{if(Math.hypot(x-lx,y-ly)<20)return;lx=x;ly=y;for(const g of gruppen.values())g.g.visible=Math.hypot(g.x-x,g.y-y)<sicht+ZELLE*.7};
   lod(0,0);X.einr={schilder:E_};return{lod,gruppen}}

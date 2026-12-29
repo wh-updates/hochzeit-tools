@@ -36,7 +36,7 @@ import {baueHindernisse} from './hindernis.js';
 import {schonstart,waechter,einfach,sicher} from './start.js';
 import {himmel as flachhimmel} from './stil.js';
 import {ladenLage} from './wandlage.js';
-import {baueEinrichtung} from './einrichtung.js';
+import {baueEinrichtung} from './einrichtung.js?v=291';
 
 /* ---------- Einstellungen ---------- */
 const $=i=>document.getElementById(i),coarse=matchMedia('(pointer:coarse)').matches;
@@ -284,8 +284,8 @@ if(u<T0){const a=weich(u/T0);s.h=a*(.85-.2*s.vor);s.arm=-a;s.l=0;s.z=0}
 else if(u<T0+D){const f=u-T0,a=f/D;if(s.flug){const q=k(a);px=s.flug.x0+(s.flug.x1-s.flug.x0)*q;py=s.flug.y0+(s.flug.y1-s.flug.y0)*q}s.z=s.v0*f-4.905*f*f;s.h=Math.max(0,(.85-.2*s.vor)*(1-f/.09));s.l=weich(k(a/.3))*(1-weich(k((a-.68)/.32)));s.arm=-1+2*weich(k(a/.22))-.75*weich(k((a-.55)/.45))}
 else{const a=(u-T0-D)/SPR_AUF;if(!s.phase){if(s.flug){px=s.flug.x1;py=s.flug.y1;strecke+=Math.hypot(px-s.flug.x0,py-s.flug.y0)}s.phase=1;AUF.ton([[95,0,.09]])}if(a>=1){spr=null;return}s.z=0;s.l=0;s.h=a<.3?weich(a/.3):1-weich((a-.3)/.7);s.arm=.25*(1-a)}};
 function gehe(dt){if(POL.haelt()&&foto)kameraZu();if(foto||POL.haelt()||sturz||STURZ.blendet()){v=0;return}let x=stick.x||(key.ArrowRight?1:0)-(key.ArrowLeft?1:0),y=stick.y||(key.ArrowUp?1:0)-(key.ArrowDown?1:0),l=Math.min(1,Math.hypot(x,y));if(sitzt){v=0;if(l>.3)sitzt=null;return}
- const g=zelle(px,py)&7,soll=l<.08?0:(key.Shift?4.4:.55+l*1.15)*(g===6?.6:1)*(WE===2?.85:1);if(!spr||spr.t<SPR_AB||spr.phase)v+=(soll-v)*Math.min(1,dt*(soll>v?6:9)*(spr?.phase?.5:1));if(v<.03)v=0;huepf(dt);if(spr?.flug&&!spr.phase){hd=spr.flug.h;return}
- if(l>.08){const r=bv.g+Math.atan2(-x,y),d=Math.atan2(Math.sin(r-hd),Math.cos(r-hd));hd+=d*Math.min(1,dt*10);if(performance.now()-ziehT>900&&y>-.35)bv.g+=Math.atan2(Math.sin(hd-bv.g),Math.cos(hd-bv.g))*Math.min(1,dt*(1.1+Math.abs(x)*.9))}
+ const g=zelle(px,py)&7,soll=l<.08?0:(key.Shift?4.4:.55+l*1.15)*(g===6?.6:1)*(WE===2?.85:1);if(!spr||spr.t<SPR_AB||spr.phase)v+=(soll-v)*Math.min(1,dt*(soll>v?4:6.5)*(spr?.phase?.5:1));if(v<.03)v=0;huepf(dt);if(spr?.flug&&!spr.phase){hd=spr.flug.h;return}
+ if(l>.08){const r=bv.g+Math.atan2(-x,y),d=Math.atan2(Math.sin(r-hd),Math.cos(r-hd));hd+=Math.max(-7*dt,Math.min(7*dt,d*Math.min(1,dt*9)));if(performance.now()-ziehT>900&&y>-.35)bv.g+=Math.atan2(Math.sin(hd-bv.g),Math.cos(hd-bv.g))*Math.min(1,dt*(1.1+Math.abs(x)*.9))}
  schwimm=imWasser(px,py);if(schwimm&&v>1.15)v=1.15;{const x1=px+Math.cos(hd)*(v*dt+.3),y1=py+Math.sin(hd)*(v*dt+.3);if(imWasser(x1,y1)&&l>.3||schwimm){const nx=px+Math.cos(hd)*v*dt,ny=py+Math.sin(hd)*v*dt,z=zelle(nx,ny);if(!(z&48)&&Math.abs(nx)<1880&&ny>-2080){px=nx;py=ny}else if(schwimm)v*=.5;P.stat.bad+=schwimm?dt:0;letzt=6;strecke+=v*dt;return}}
  const dx=Math.cos(hd)*v*dt,dy=Math.sin(hd)*v*dt,frei=(x,y)=>begehbar(x,y)&&!(FZ?.liste||[]).some(w=>{if(!w.g.visible||w.A.wasser)return false;const c=Math.cos(w.h),s=Math.sin(w.h),u=(x-w.x)*c+(y-w.y)*s,q=(y-w.y)*c-(x-w.x)*s;return u<w.A.vo+.22&&u>-w.A.hi-.22&&Math.abs(q)<w.A.b+.22});if(frei(px+dx,py+dy)||!frei(px,py)){px+=dx;py+=dy}else if(frei(px+dx,py))px+=dx;else if(frei(px,py+dy))py+=dy;else v*=.3;
  px=Math.max(-1880,Math.min(1880,px));py=Math.max(-2080,Math.min(1480,py));letzt=g;strecke+=v*dt;gangP+=v*dt*5.4;LEB.leute(px,py,hd,0)}
