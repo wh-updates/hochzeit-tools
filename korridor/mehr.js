@@ -139,8 +139,7 @@ export function ausstattung(g,e,x,ki,kj,boden,fern,haeuser){const T=W.T;if(!x)re
       belegt.push(platz);const[wx,wy]=platz,zx=Math.cos(w),zy=Math.sin(w),br=Math.min(3.4,Math.max(1.6,breit-.3));
       if(schau&&SCHAU[schau]){kasten(Z,wx+zx*.1,wy+zy*.1,z0+.32,w,.12,br+.14,2.02,'#3a3d40');zeigen(g,SCHAU[schau],wx+zx*.175,wy+zy*.175,z0+1.33,w,br,1.86)}
       zeigen(g,tafelM,wx+zx*.21,wy+zy*.21,z0+2.75,w,Math.min(br+.3,3.2),Math.min(br+.3,3.2)/4)}
-    else{const d=Math.hypot(rx-px,ry-py)||1,w=Math.atan2(ry-py,rx-px),f=Math.max(0,Math.min(d-6.2,7)),vx=px+(rx-px)/d*f,vy=py+(ry-py)/d*f,z=hoch(vx,vy);
-      kasten(Z,vx,vy,z,w,.08,.08,2.4,'#444a50');zeigen(g,tafelM,vx+Math.cos(w)*.07,vy+Math.sin(w)*.07,z+2.75,w,2.4,.6)}}
+    /* ohne passende Hauswand kein Schild: nie auf Pfählen vor Gebäuden */}
   const fest=netz(g,Z,mFest);if(fest)fern.push([fest,650]);
   // Büsche aus den Höhendaten
   const S=x.s;for(let i=0;i<S.length;i+=3){const px=S[i],py=S[i+1],h=S[i+2];busch.push([px,hoch(px,py)-.25,-py,Math.max(1.6,h*1.5),h*1.15+.2,(px*7+py)%3])}

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // derselbe schonende Bild-Upload wie im Spiel (ohne ihn bricht die Grafik auf Mali-Chips ab)
 import {sicher} from '../start.js';
 import {verkehr} from './verkehr.js?v=250';
-import {vorbereiten,ausstattung,hausdetail,hausAblage,hausFertig,lodSetzen} from './mehr.js?v=270';
+import {vorbereiten,ausstattung,hausdetail,hausAblage,hausFertig,lodSetzen} from './mehr.js?v=280';
 const S=await(await fetch('strecke.json?v=240')).json(),T=S.t,R=S.r,DA=new Set(S.k);
 const handy=matchMedia('(pointer:coarse)').matches,info=document.getElementById('info');
 let gl=null,cv0;for(let i=0;!gl;i++){cv0=document.createElement('canvas');const g=cv0.getContext('webgl2',{antialias:true,powerPreference:handy?'default':'high-performance',alpha:false,stencil:false});if(g&&!g.isContextLost())gl=g;else{info.textContent='Grafik ist nach einem Abbruch noch gesperrt. Es geht von selbst weiter …\nSonst Chrome ganz beenden und neu öffnen. ('+i*3+' s)';await new Promise(r=>setTimeout(r,3000))}}
