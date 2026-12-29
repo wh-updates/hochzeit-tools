@@ -19,7 +19,7 @@ const textur=b=>{const t=new THREE.Texture(b);t.flipY=false;t.colorSpace=THREE.S
 // Höhe wie im sichtbaren Geländenetz (10-m-Raster, gleiche Dreiecksteilung)
 const hoehe=(h,x,y)=>{const u=Math.min(49.999,Math.max(0,x/10)),v=Math.min(49.999,Math.max(0,y/10)),i=u|0,j=v|0,a=u-i,b=v-j,p=j*202+i*2,o=h[p],r=h[p+2],n=h[p+202],m=h[p+204];return(a+b<=1?o+a*(r-o)+b*(n-o):m+(1-a)*(n-m)+(1-b)*(r-m))/10};
 async function hole(k){holt++;const e={stufe:0};kacheln.set(k,e);try{
-  const[a,c]=await Promise.all([fetch(`tiles/${k}.json`),fetch(`tiles/${k}.jpg`)]);if(!a.ok||!c.ok)throw 0;
+  const[a,c]=await Promise.all([fetch(`tiles/k${k}.json`),fetch(`tiles/k${k}.jpg`)]);if(!a.ok||!c.ok)throw 0;
   const txt=await a.text(),blob=await c.blob();bytes+=txt.length+blob.size;
   e.d=JSON.parse(txt);e.blob=blob;e.bild=await bild(blob,true);fertig.push(k)}catch{setTimeout(()=>kacheln.delete(k),3000)}holt--}
 function baue(k){const e=kacheln.get(k);if(!e||!e.d)return;const[ki,kj]=k.split('_').map(Number),g=new THREE.Group(),d=e.d,h=d.h;g.position.set(ki*T,0,-kj*T);
