@@ -1,3 +1,4 @@
+import {TANKE} from './tanke.js';
 /* Haustüren und Ladenfronten: jede Tür gehört zu ihrem Haus, jede Auslage zu ihrem Geschäft */
 import{ORT}from'./ortk.js';
 const GAST=/\b(cafe|restaurant|pub|ice_cream|fast_food|bakery|confectionery|pastry|bar|biergarten|coffee)\b/,SCHLAF=/^(hotel|guest_house|hostel|museum|gallery|theatre)$/;
@@ -27,8 +28,10 @@ if(st==='villa'||st==='klassik'){f1(-b/2,b/2,1);f1(b/2,b/2,-1)}else if(st==='pla
 export const stilVon=(ort,ty,villa,wert)=>villa?'villa':ty===4?'platte':ty===5?'modern':ty===2?'klassik':wert%5<(ort==='bergen'||!ort?2:3)?'dorf':wert%5<4?'modern':'klassik';
 export function planeFronten(X,BAEDER){const{D,H}=X,l=[];
 const z0=(bz,x,y,c,s)=>{const g=H(x+c*.5,y+s*.5);return Math.min(Math.max(bz+.13,g+.02),g+1.25)};
-for(const[x,y,bz,a,bi]of D.TU||[]){const c=Math.cos(a),s=Math.sin(a),st=stilVon(ORT,D.TY[bi],BAEDER?.villa(bi)&&D.TY[bi]!==4&&D.TY[bi]!==0,(bi*31)>>2),k=TUER[st].k;l.push({x,y,n:a,z:z0(bz,x,y,c,s),st,k:k[(bi*7919>>>3)%k.length],b:TUER[st].b,h:TUER[st].h,bi})}
-for(const s of D.SH){if(SCHLAF.test(s[5])||s[8]===undefined)continue;const c=Math.cos(s[3]),n=Math.sin(s[3]),b=s[6],i=l.length;/* Tür: eingezeichneter Eingang, sonst Mitte oder Seite */let o=s[7]||(b>=4.6?0:(b/2-.72)*((s[8]+i)&1?1:-1));if(b<2.2)o=0;const x=s[0]-n*o,y=s[1]+c*o,k=s[9]?.r??TUER.laden.k[(s[4].length*7+s[8])%5];const t={x,y,n:s[3],z:z0(s[2]-2.8,x,y,c,n),st:'laden',k,b:1,h:2.2,laden:s,o,bi:s[8]};l.push(t);s.tuer=t}
+/* keine Tür, die höher ist als ihre Wand: an beiden Türkanten muss die Wand über das Oberlicht reichen */
+const hoch=(bi,x,y,a,z,need)=>{const tx=-Math.sin(a),ty=Math.cos(a),ok=[0,0];let da=false;for(const[t,rg]of D.B[bi]){if(t!=='W')continue;const r=rg[0],n=r.length/3,u=[],h=[];let fern=false;for(let i=0;i<n;i++){const px=r[i*3]/10-x,py=r[i*3+1]/10-y;if(Math.abs(px*Math.cos(a)+py*Math.sin(a))>.45){fern=true;break}u.push(px*tx+py*ty);h.push(D.BZ[bi]+r[i*3+2]/10)}if(fern)continue;da=true;[-.5,.5].forEach((q,k)=>{for(let i=0;i<n;i++){const j=(i+1)%n;if(u[i]>q!==u[j]>q&&h[i]+(h[j]-h[i])*(q-u[i])/(u[j]-u[i])>=z+need)ok[k]=1}})}return!da||ok[0]&&ok[1]};
+for(const[x,y,bz,a,bi]of D.TU||[]){const c=Math.cos(a),s=Math.sin(a);const st=stilVon(ORT,D.TY[bi],BAEDER?.villa(bi)&&D.TY[bi]!==4&&D.TY[bi]!==0,(bi*31)>>2);if(!ORT&&TANKE.innen(x,y))continue;if(!hoch(bi,x,y,a,z0(bz,x,y,c,s),TUER[st].h+.25))continue;const k=TUER[st].k;l.push({x,y,n:a,z:z0(bz,x,y,c,s),st,k:k[(bi*7919>>>3)%k.length],b:TUER[st].b,h:TUER[st].h,bi})}
+for(const s of D.SH){if(SCHLAF.test(s[5])||s[8]===undefined||!ORT&&TANKE.innen(s[0],s[1]))continue;const c=Math.cos(s[3]),n=Math.sin(s[3]),b=s[6],i=l.length;/* Tür: eingezeichneter Eingang, sonst Mitte oder Seite */let o=s[7]||(b>=4.6?0:(b/2-.72)*((s[8]+i)&1?1:-1));if(b<2.2)o=0;const x=s[0]-n*o,y=s[1]+c*o,k=s[9]?.r??TUER.laden.k[(s[4].length*7+s[8])%5];const t={x,y,n:s[3],z:z0(s[2]-2.8,x,y,c,n),st:'laden',k,b:1,h:2.2,laden:s,o,bi:s[8]};l.push(t);s.tuer=t}
 X.eingaenge=l;X.eingang=(x,y,max=7,name)=>{let b=null,bd=max;for(const t of l){if(t.weg)continue;const d=Math.hypot(t.x-x,t.y-y);if(name&&t.laden?.[4]===name&&d<60)return t;if(d<bd){bd=d;b=t}}return b};return l}
 /* ruhende Türen: nur die in der Nähe, als Kopien */
 export function baueTueren(X,netz,mat){const{T,sc,Q}=X,l=X.eingaenge,arten=new Map(),R_=[60,95,140][Q],M=new T.Matrix4(),q=new T.Quaternion(),Y=new T.Vector3(0,1,0),e=new T.Vector3(1,1,1),p=new T.Vector3();

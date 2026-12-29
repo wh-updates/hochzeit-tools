@@ -4,7 +4,7 @@ import{tuerTeile}from'./front.js';import{netz}from'./stadt.js';
 export function tuerModell(T,art,b=1.15,h=2.25,hinten=0x14161a){
 const g=new T.Group(),m=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.55,...o}),q=(p,x,y,z,sx,sy,sz,mat)=>{const k=new T.Mesh(new T.BoxGeometry(sx,sy,sz),mat);k.position.set(x,y,z);p.add(k);return k};
 const zarge=m(0xe8e4da),stein=m(0x8d8a84,{roughness:.9}),messing=m(0xcdb474,{metalness:.8,roughness:.3}),glas=m(0x9fc3d6,{roughness:.08,metalness:.5,transparent:true,opacity:.62}),alu=m(0x8f969c,{metalness:.7,roughness:.35});
-q(g,0,h/2,-.02,b,h,.02,new T.MeshBasicMaterial(hinten===0x14161a?{map:flurBild(T)}:{color:hinten}));
+q(g,0,h/2,-.02,b,h,.02,new T.MeshBasicMaterial({map:flurBild(T),color:hinten===0x14161a?0xffffff:hinten}));/* nie eine einfarbige Fläche hinter der Tür */
 for(const s of[-1,1])q(g,s*(b/2+.06),h/2+.03,.03,.12,h+.06,.14,zarge);q(g,0,h+.09,.03,b+.24,.12,.14,zarge);q(g,0,h+.17,.06,b+.34,.05,.2,zarge);q(g,0,.02,.14,b+.3,.04,.28,stein);
 const fl=[];if(art==='glas'){for(const s of[-1,1]){const f=new T.Group();f.position.set(s*b/4,0,.05);q(f,0,h/2,0,b/2-.02,h-.04,.015,glas);for(const e of[-1,1])q(f,e*(b/4-.025),h/2,0,.05,h,.04,alu);for(const y of[.06,h*.5,h-.04])q(f,0,y,0,b/2,y<.1?.12:.06,.04,alu);q(f,-s*(b/4-.09),1.05,.035,.025,.5,.025,messing);g.add(f);fl.push({f,s})}}
 else{const c=document.createElement('canvas');c.width=128;c.height=256;const k=c.getContext('2d');k.fillStyle='#4e3322';k.fillRect(0,0,128,256);for(let i=0;i<420;i++){const x=(i*37.7)%128;k.strokeStyle=i%3?'rgba(30,18,10,.28)':'rgba(150,108,72,.22)';k.lineWidth=.6+i%4*.4;k.beginPath();k.moveTo(x,(i*53)%256);k.bezierCurveTo(x+2,(i*53)%256+20,x-2,(i*53)%256+40,x+1,(i*53)%256+70);k.stroke()}

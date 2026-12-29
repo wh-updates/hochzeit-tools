@@ -16,10 +16,11 @@ for(let u=-6;u<46;u+=2)for(let v=-.6;v<13;v+=1.7){const p=(a,b)=>{const[x,y]=an(
 const dy=v=>6.3+.75*Math.sin(Math.PI*(v+.8)/11.4)-(v+.8)*.09,VS=[-.8,1,3,5,7,9,10.6];
 for(let i=1;i<VS.length;i++){const a=VS[i-1],b=VS[i],e=u=>u;quad(n,V3(-1,dy(a)+.22,a),V3(45,dy(a)+.22,a),V3(45,dy(b)+.22,b),V3(-1,dy(b)+.22,b),0xb9bec2);quad(n,V3(-1,dy(a),a),V3(-1,dy(b),b),V3(45,dy(b),b),V3(45,dy(a),a),0xe4e6e7);for(const u of[-1,45])quad(n,V3(u,dy(a),a),V3(u,dy(b),b),V3(u,dy(b)+.22,b),V3(u,dy(a)+.22,a),0x5a6066)}
 for(const v of[-.8,10.6])quad(n,V3(-1,dy(v),v),V3(45,dy(v),v),V3(45,dy(v)+.22,v),V3(-1,dy(v)+.22,v),0x5a6066);
+/* Stützen beginnen am Gelände bzw. auf der Mauer, nie in der Luft */const bg=(u,v)=>H(...an(u,v))-Z-.15;
 /* Fachwerk und Streben */
 for(let u=2;u<=42;u+=8){for(let i=1;i<VS.length;i++){const a=VS[i-1],b=VS[i],m=(a+b)/2;stab([u,dy(a)-.05,a],[u,dy(b)-.05,b],.06);stab([u,dy(a)-.75,a],[u,dy(b)-.75,b],.05);stab([u,dy(a)-.75,a],[u,dy(m)-.05,m],.035);stab([u,dy(m)-.05,m],[u,dy(b)-.75,b],.035)}
-for(const[s,v]of[[-1.7,.1],[1.7,1.9]])stab([u,1,.35],[u+s,dy(v)-.7,v],.09);
-stab([u,0,8.8],[u,3.4,8.8],.11);for(const[s,v]of[[-2,8],[2,8],[0,6.4],[0,10.2]])stab([u,3.4,8.8],[u+s,dy(v)-.7,v],.06)}
+for(const[s,v]of[[-1.7,.1],[1.7,1.9]])stab([u,u<7||u>39?bg(u,.35):.9,.35],[u+s,dy(v)-.7,v],.09);
+stab([u,bg(u,8.8),8.8],[u,3.4,8.8],.11);for(const[s,v]of[[-2,8],[2,8],[0,6.4],[0,10.2]])stab([u,3.4,8.8],[u+s,dy(v)-.7,v],.06)}
 for(const v of[-.6,3,7,10.4])stab([-1,dy(v)-.1,v],[45,dy(v)-.1,v],.05);
 /* Mauer zur Straße */
 kasten(7,39,-.4,.95,.15,.55,0xa9a8a2);for(const u of[6.8,39.2])kasten(u-.15,u+.15,.35,.85,.1,.6,0xe8641c);
