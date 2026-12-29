@@ -161,7 +161,7 @@ const SZ=baueTuerSzene(X);
 const FFEST=new Map();const fassadeRaster=(x,y)=>{let bd=9,ba=null;for(let a=0;a<6.28;a+=.13)for(let d=.3;d<Math.min(bd,4.5);d+=.2)if(zelle(x+Math.cos(a)*d,y+Math.sin(a)*d)&16){bd=d;ba=a;break}
  if(ba===null)return{x,y,n:hd+Math.PI};let sx=0,sy=0;for(let a=ba-1.2;a<=ba+1.2;a+=.12)for(let d=.3;d<bd+1.2;d+=.2)if(zelle(x+Math.cos(a)*d,y+Math.sin(a)*d)&16){sx+=Math.cos(a)/d/d;sy+=Math.sin(a)/d/d;break}const a=Math.atan2(sy,sx);return{x:x+Math.cos(a)*(bd-.12),y:y+Math.sin(a)*(bd-.12),n:a+Math.PI}};
 /* Markt und Tankstelle sind eigene Modelle mit festen Türen, alle anderen Türen sitzen auf Wänden des Gebäudemodells */
-const eigenbau=(x,y)=>!ORT&&[MARKT.tuer,TANKE.tuer].some(t=>Math.hypot(t[0]-x,t[1]-y)<3),belegt=[],MOEBEL=(D.FU||[]).filter(f=>/bench|bin|lamp|post|rack|shelter|bus|sign|table/.test(f[0]));
+const eigenbau=(x,y)=>!ORT&&[MARKT.tuer,TANKE.tuer].some(t=>Math.hypot(t[0]-x,t[1]-y)<3),belegt=[],MOEBEL=(D.FU||[]).filter(f=>/bench|bin|lamp|post|kasten|mast|rack|shelter|bus|sign|table/.test(f[0]));
 const stoert=(x,y,n,a)=>(a!==undefined&&n[0]*Math.cos(a)+n[1]*Math.sin(a)<.9?14:0)+(belegt.some(b=>Math.hypot(b.x-x,b.y-y)<1.9)?60:0)+(MOEBEL.some(f=>Math.hypot(f[1]-x,f[2]-y)<1.3)?2.5:0)+(S.WI.some(w=>Math.abs(w[0]-x)<3&&Math.hypot(w[0]-x,w[1]-y)<.75+w[5]*.65&&w[2]-w[6]/2<H(x,y)+2.6)?9:0);
 const fassade=(x,y)=>{const k=x+'|'+y;let f=FFEST.get(k);if(!f){f=!eigenbau(x,y)&&X.WAND.platz(x,y)||fassadeRaster(x,y);FFEST.set(k,f)}return f};
 /* Tür an die Wand setzen: der Eintrag wandert mit, damit Auslöser, Ziel und Modell zusammenpassen */
