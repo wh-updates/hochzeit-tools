@@ -7,8 +7,6 @@ export const FARBE_FLACH=`vec2 P=vec2(vP.x,-vP.z);if(vFn<.5&&P.x>uF.x&&P.x<uF.z&
 vec3 cG=jz<.5?vec3(.23,.36,.11):jz<1.5?vec3(.2,.47,.07):jz<2.5?vec3(.16,.4,.06):vec3(.34,.36,.08),cE=vec3(.5,.4,.26),cL=jz<.5?vec3(.36,.21,.09):jz<1.5||jz<2.5?vec3(.12,.3,.05):vec3(.62,.3,.05);
 #if STIL==2
 {float ch=mod(floor(P.x/4.)+floor(P.y/4.),2.);ch=mix(ch,.5,smoothstep(40.,110.,far));cG*=.9+.2*ch;cE*=.94+.12*ch;cL*=.92+.16*ch;}
-#else
-{float a1=fwidth(P.x)*.15,q1=vn(P*.11)*.7+vn(P*.31)*.3;cG*=.93+.13*smoothstep(.5-a1-.01,.5+a1+.01,q1);}
 #endif
 #ifdef NAH
 vec2 tu=(P-kv.xy)/kv.z,su=vec2(clamp(tu.x,.0007,.9993)*.5,tu.y);vec3 a=(texture2D(sd,su).rgb-.5)*8.,b=texture2D(sd,su+vec2(.5,0.)).rgb;float gr=(b.r-.5)*8.,cu=(b.g-.5)*8.,kl=b.b,aa=max(.012,fwidth(P.x)+fwidth(P.y))*.6;
@@ -21,7 +19,7 @@ vec2 kp=P/vec2(.42,.3);kp.x+=.5*mod(floor(kp.y),2.);vec2 kq=abs(fract(kp)-.5);fl
 col=mix(col,vec3(.115,.125,.15),wA);
 float bs=smoothstep(-.17-aa,-.17+aa,cu)*(1.-M(cu))*M(a.b+.2);col=mix(col,vec3(.74,.73,.7),bs);fest=max(max(wA,wS),max(wP,w*.7));float strasse=M(cu);
 #else
-vec3 A=texture2D(map,vMapUv).rgb;float gg=A.g-.5*(A.r+A.b),lu=dot(A,vec3(.33));col=mix(vec3(.3,.29,.28),cG,smoothstep(-.012,.008,gg));if(jz<.5)col=mix(cG,col,.35);col*=.8+lu*1.2;float strasse=0.;
+vec3 A=texture2D(map,vMapUv,3.).rgb;float gg=A.g-.5*(A.r+A.b),ga=max(fwidth(gg),.002);col=mix(vec3(.3,.29,.28),cG,smoothstep(-.015-ga,-.015+ga,gg));if(jz<.5)col=mix(cG,col,.35);float strasse=0.;
 #endif
 #if WETTER==2
 col=mix(col,vec3(.82,.87,.95),strasse>.5?mix(.5,.95,smoothstep(.0,.12,abs(fract(cuS(P))-.5)-.2)):.96);

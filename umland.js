@@ -49,6 +49,16 @@ else if(vW.x<0.){/* Dachziegelreihen */float nd=1.-smoothstep(40.,160.,length(vV
   if(P.length){const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(P,3));ge.setAttribute('color',new T.Float32BufferAttribute(C,3));ge.computeVertexNormals();deck=spar(new T.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:0,side:T.DoubleSide}));const m=new T.Mesh(ge,deck);m.frustumCulled=false;sc.add(m)}}
  function bruecke(x,y){for(const[ax,ay,az,bx,by,bz,h,L]of BH.get(Math.floor(x/50)+'_'+Math.floor(y/50))||[]){const dx=bx-ax,dy=by-ay,t=((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy);if(t<-.05||t>1.05)continue;if(Math.abs((x-ax)*dy-(y-ay)*dx)/Math.hypot(dx,dy)<h)return{z:az+(bz-az)*t+.14,L}}return null}
  const takt=()=>new Promise(r=>setTimeout(r,0));
+ /* Flacher Stil: statt Luftbild nur gerade Farbflaechen (Wiese, Feld, Wald, Wasser) aus 16-m-Zellen */
+ function flaechen(bild,k,h){const n=48,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bild.image,0,0,n,n);const q=g.getImageData(0,0,n,n).data,a=new Uint8Array(n*n),b=new Uint8Array(n*n),d=new Uint8Array(n*n*4);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const p=(j*n+i)*4,r=q[p],gr=q[p+1],bl=q[p+2],l=(r+gr+bl)/3,x=k.ox+(i+.5)*1000/n,y=k.oy+1000-(j+.5)*1000/n;a[j*n+i]=hoeheK(k,x,y)+Z0<=.15?3:r>gr+3||(l>140&&gr>bl+18)?2:l<78?1:0}
+  /* zweimal glaetten: nur zusammenhaengende Flaechen bleiben, einzelne Flecken werden Wiese */
+  for(let lauf=0;lauf<2;lauf++){const q_=lauf?b.slice():a;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const z=[0,0,0,0];for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++)z[q_[Math.min(n-1,Math.max(0,j+v))*n+Math.min(n-1,Math.max(0,i+u))]]++;const m=z.indexOf(Math.max(...z));b[j*n+i]=z[m]>=13?m:0}}
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const p=((n-1-j)*n+i)*4,m=b[j*n+i];d[p]=m===1?255:0;d[p+1]=m===2?255:0;d[p+2]=m===3?255:0;d[p+3]=255}
+  const t=new T.DataTexture(d,n,n);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t}
+ function flachMat(t){const m=new T.MeshStandardMaterial({map:t,roughness:1,metalness:0});m.customProgramCacheKey=()=>'umflach';m.onBeforeCompile=s=>{s.uniforms.jz={value:JZ};s.fragmentShader='uniform float jz;\n'+s.fragmentShader.replace('#include <map_fragment>',`vec3 kw=texture2D(map,vMapUv).rgb;vec3 aw=max(fwidth(kw),vec3(.002));
+vec3 cG=jz<.5?vec3(.23,.36,.11):jz<1.5?vec3(.2,.47,.07):jz<2.5?vec3(.16,.4,.06):vec3(.34,.36,.08),cF=jz<.5?vec3(.36,.27,.15):jz<1.5?vec3(.42,.46,.1):jz<2.5?vec3(.56,.43,.14):vec3(.4,.26,.12);
+vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.55,smoothstep(.5-aw.r,.5+aw.r,kw.r));cf=mix(cf,vec3(.05,.17,.3),smoothstep(.5-aw.b,.5+aw.b,kw.b));diffuseColor.rgb*=cf;`)};return m}
  async function lade(k){
   const r=await fetch(`./umland/${k.n}.kz.txt?v=${H_[k.n]?.[0]?.slice(0,8)||''}`);if(!r.ok)throw 0;let b=await r.arrayBuffer();const z=new Uint8Array(b,0,2);if(z[0]===31&&z[1]===139)b=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const bild=await tl.loadAsync(`./umland/${k.n}.jpg?v=${H_[k.n]?.[2]?.slice(0,8)||''}`);if(k.tot){bild.dispose();return}bild.colorSpace=T.SRGBColorSpace;bild.anisotropy=8;
@@ -57,7 +67,7 @@ else if(vW.x<0.){/* Dachziegelreihen */float nd=1.-smoothstep(40.,160.,length(vV
   const nt=J.nt,tp=new Int16Array(b.slice(p,p+nt*4));p+=nt*4;const ta=new Uint8Array(b,p,nt*2);
   k.h=h;const g=k.g=new Uint8Array(1e6),gr=new T.Group();k.gr=gr;k.tex=bild;
   /* Gelände 10 m */
-  {const M=100,ge=new T.PlaneGeometry(1000,1000,M,M),pos=ge.attributes.position;for(let j=0,q=0;j<=M;j++)for(let i=0;i<=M;i++,q++){const x=k.ox+i*10,y=k.oy+1000-j*10;pos.setXYZ(q,x,hoeheK(k,x,y)-.04,-y)}ge.computeVertexNormals();ge.computeBoundingSphere();k.bm=korn(new T.MeshStandardMaterial({map:bild,roughness:1,metalness:0}));const m=new T.Mesh(ge,k.bm);m.receiveShadow=true;gr.add(m)}
+  {const M=100,ge=new T.PlaneGeometry(1000,1000,M,M),pos=ge.attributes.position;for(let j=0,q=0;j<=M;j++)for(let i=0;i<=M;i++,q++){const x=k.ox+i*10,y=k.oy+1000-j*10;pos.setXYZ(q,x,hoeheK(k,x,y)-(aussen(x,y)?.04:6),-y)/* im Ortsrechteck abgesenkt: kein Durchstechen durch den Ortsboden */}ge.computeVertexNormals();ge.computeBoundingSphere();if(STIL){k.tex=flaechen(bild,k,h);bild.dispose();k.bm=flachMat(k.tex)}else k.bm=korn(new T.MeshStandardMaterial({map:bild,roughness:1,metalness:0}));const m=new T.Mesh(ge,k.bm);m.receiveShadow=true;gr.add(m)}
   await takt();
   /* Wasser zum Begehen: auf Meeresspiegel */
   for(let j=0;j<1000;j++)for(let i=0;i<1000;i++)if(h[((j+2)/S|0)*(N+1)+((i+2)/S|0)]<=1)g[j*1000+i]=6;
