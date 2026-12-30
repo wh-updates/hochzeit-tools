@@ -1,5 +1,6 @@
 /* Rasender Roland Putbus–Göhren: eigene Szene, Abschnitte werden unterwegs geladen und wieder freigegeben */
-export function baueRoland(X,o){const{T,ren}=X;let an=false,I=null,sc,cam,zug=[],S=0,ri=1,v=0,halt=0,tempo=1,blick=0,dreh=0,ui=null,info,knopf,naechst=0,sonne,hemi;
+import {teilchen} from './effekte.js';
+export function baueRoland(X,o){let dampf=null,dt_=0;const{T,ren}=X;let an=false,I=null,sc,cam,zug=[],S=0,ri=1,v=0,halt=0,tempo=1,blick=0,dreh=0,ui=null,info,knopf,naechst=0,sonne,hemi;
 const stuecke=new Map(),laedt=new Set(),mat=c=>new T.MeshLambertMaterial({color:c}),boden=new T.MeshLambertMaterial({vertexColors:true}),FARBE=[0x6f8f45,0x3f5c31,0x4a7690,0xb3a457,0xc9bd92].map(c=>new T.Color(c));
 const M={schotter:mat(0x6b625a),schiene:mat(0x8d9296),schwelle:mat(0x4a3726),weg:mat(0x55585c),feldweg:mat(0x8a7a5c),wand:mat(0xffffff),dach:mat(0xffffff),stamm:mat(0x4b3a2a),krone:mat(0xffffff),lok:mat(0x17191b),rot:mat(0x9a2a22),gruen:mat(0x2f5b3a),dachw:mat(0x22272a),glas:mat(0x9cc3d6),stahl:mat(0x55595e),messing:mat(0xc99a3c),holz:mat(0x8a6240)};
 const box=new T.BoxGeometry(1,1,1),kegel=new T.ConeGeometry(.72,1,4,1).rotateY(Math.PI/4),krone=new T.IcosahedronGeometry(1,0),stamm=new T.CylinderGeometry(.16,.24,1,5);
@@ -43,6 +44,7 @@ for(let i=0;i<zug.length;i++){const s=S-ri*i*8.2,q=auf(s),a=auf(s+3),b=auf(s-3);
 const q=auf(S),h=q.h+(ri<0?Math.PI:0),c=Math.cos(h),s=Math.sin(h),y=Y(q.z);const bl=(vor,seite,hoch)=>cam.position.set(q.x+c*vor-s*seite,y+hoch,-(q.y+s*vor+c*seite));
 if(blick===0){const w=h+Math.PI-.62+dreh,m=auf(S-ri*10);cam.position.set(m.x+Math.cos(w)*27,Y(m.z)+9.5,-(m.y+Math.sin(w)*27));cam.lookAt(m.x+c*2,Y(m.z)+1.5,-(m.y+s*2))}else{if(blick===1)bl(-8.2,1.25,2.45);else bl(-2,-1.15,3.5);const w=h+dreh+(blick===1?1.15:0);cam.lookAt(cam.position.x+Math.cos(w)*10,cam.position.y-(blick===1?.6:1),cam.position.z-Math.sin(w)*10)}
 zug[blick===1?1:0].visible=blick!==1;if(blick!==1)zug[1].visible=true;if(blick!==0&&blick!==2)zug[0].visible=true;
+dampf||=teilchen(T,sc,120);dt_+=dt;if(dt_>(v>1?.07:.22)){dt_=0;const k=zug[0].position,w=Math.random;dampf.neu(k.x+c*1.8+(w()-.5)*.3,k.y+3.5,k.z-s*1.8+(w()-.5)*.3,-c*v*.25+(w()-.5),1.8+w(),s*v*.25+(w()-.5),1,3.2,[.9,.91,.93],.5)}dampf.tick(dt);
 const std=X.stunde?.()??12,hell=std<6||std>20?.35:std<8||std>18?.7:1;hemi.intensity=1.6*hell;sonne.intensity=2*hell;(sc.background||=new T.Color()).setHex(0xa9c7e0).multiplyScalar(hell);(sc.fog||=new T.Fog(0,250,900)).color.copy(sc.background);
 const br=ren.domElement.clientWidth/ren.domElement.clientHeight||1.8;if(Math.abs(cam.aspect-br)>.01){cam.aspect=br;cam.updateProjectionMatrix()}
 info.textContent=ziel?`${halt>0?'Halt':'Nächster Halt'}: ${halt>0?I.st.reduce((a,b)=>Math.abs(b[1]-S)<Math.abs(a[1]-S)?b:a)[0]:ziel[0]} · ${Math.round(S/100)/10} km · ${Math.round(v*3.6/tempo)} km/h`:'';

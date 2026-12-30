@@ -1,13 +1,16 @@
 /* Wetter, Wolkenschatten und zweistufige Sonnenschatten: wird vor dem Anlegen der Materialien in die Standardbeleuchtung eingesetzt */
 export const NASS={value:0};
+/* Farblook: Farbstich (rgb) und Sättigung (w), wird von tag.js je Tages- und Jahreszeit gesetzt */
+export const GRAD={value:{x:1,y:1,z:1,w:1}};
 export function wetter(T,WE,Q){const S=T.ShaderChunk;
-const UL=T.ShaderLib;for(const k of['lambert','phong','standard','physical'])UL[k].uniforms.nass={value:0};const kl=T.UniformsUtils.clone;T.UniformsUtils.clone=u=>{const r=kl(u);if(r.nass)r.nass=NASS;return r};
+const UL=T.ShaderLib;for(const k of['lambert','phong','standard','physical'])Object.assign(UL[k].uniforms,{nass:{value:0},grad:{value:{x:1,y:1,z:1,w:1}}});const kl=T.UniformsUtils.clone;T.UniformsUtils.clone=u=>{const r=kl(u);if(r.nass)r.nass=NASS;if(r.grad)r.grad=GRAD;return r};
 S.lights_pars_begin+=`
-uniform float nass;
+uniform float nass;uniform vec4 grad;
 float wH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float wN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wH(i),wH(i+vec2(1,0)),f.x),mix(wH(i+vec2(0,1)),wH(i+vec2(1,1)),f.x),f.y);}`;
 const W='vec3 wPw=cameraPosition+(vec4(-vViewPosition,0.)*viewMatrix).xyz;';
 const wet=`${W}
+diffuseColor.rgb=max(vec3(0.),mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,grad.w))*grad.xyz;
 #ifndef OHNE_WETTER
 {vec3 Nw=inverseTransformDirection(normal,viewMatrix);float wn=wN(wPw.xz*2.3+wPw.y);
 ${WE===0?'float up=smoothstep(.1,.8,Nw.y)*nass;diffuseColor.rgb*=mix(1.,mix(.88,.62,up),nass);roughnessFactor=mix(roughnessFactor,.24,up*.8);':
@@ -15,6 +18,8 @@ WE===2?'float sn=smoothstep(.42,.72,Nw.y+(wn-.5)*.3);diffuseColor.rgb=mix(diffus
 WE===3?'float fr=smoothstep(.2,.9,Nw.y)*.55*smoothstep(.25,.7,wn);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.77,.82),fr);':''}}
 #endif
 `;S.lights_physical_fragment=wet+S.lights_physical_fragment;S.lights_lambert_fragment='float roughnessFactor=1.;\n'+wet+S.lights_lambert_fragment;S.lights_phong_fragment=W+'\n'+S.lights_phong_fragment;
+/* atmosphärische Streuung: Fernes wird blasser und bläulicher, unten am Boden stärker */
+S.fog_fragment=S.fog_fragment.replace('gl_FragColor.rgb = mix(','{float lu=(1.-exp(-vFogDepth*.0014))*.3*smoothstep(30.,200.,vFogDepth);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*vec3(.88,.97,1.14),lu);}\ngl_FragColor.rgb = mix(');
 if(Q>0){const a=S.lights_fragment_begin,k='DirectionalLight directionalLight;',i=a.indexOf(k);let b=a.slice(i);b=b.replace('RE_Direct( ',`
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 1
 {vec3 q0=vDirectionalShadowCoord[0].xyz/vDirectionalShadowCoord[0].w;vec2 e0=smoothstep(vec2(.5),vec2(.46),abs(q0.xy-.5));float nf=q0.z<1.?e0.x*e0.y:0.;directLight.color*=UNROLLED_LOOP_INDEX==0?nf:1.-nf;}
