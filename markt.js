@@ -24,11 +24,11 @@ const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;const sch=new T.Me
 /* Vordach über dem Eingang */
 {const[x,y]=an(6,1.1);n.box(x,Z+2.75,-y,5,.14,2.1,K(0x3a3d40),w);for(const u of[3.7,8.3]){const[px,py]=an(u,1.95);n.rohr([px,H(px,py),-py],[px,Z+2.75,-py],.05,0x8b9094)}}
 /* Pflaster, dem Gelände angepasst */
-const matte=(x0,y0,x1,y1,k,off)=>{const nx_=Math.ceil((x1-x0)/1.5),ny_=Math.ceil((y1-y0)/1.5);for(let i=0;i<nx_;i++)for(let j=0;j<ny_;j++){const q=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([a,b])=>{const x=x0+(x1-x0)*a/nx_,y=y0+(y1-y0)*b/ny_;return V(x,y,H(x,y)+off)});if(drin(x0+(x1-x0)*(i+.5)/nx_,y0+(y1-y0)*(j+.5)/ny_))continue;boden.tri(q[0],q[1],q[2],k);boden.tri(q[0],q[2],q[3],k)}};
+const matte=(x0,y0,x1,y1,k,off)=>{const nx_=Math.ceil(x1-x0),ny_=Math.ceil(y1-y0);for(let i=0;i<nx_;i++)for(let j=0;j<ny_;j++){const q=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([a,b])=>{const x=x0+(x1-x0)*a/nx_,y=y0+(y1-y0)*b/ny_;return V(x,y,H(x,y)+off)});if(drin(x0+(x1-x0)*(i+.5)/nx_,y0+(y1-y0)*(j+.5)/ny_))continue;boden.tri(q[0],q[1],q[2],k);boden.tri(q[0],q[2],q[3],k)}};
 const asphalt=K(0x45474b),strich=K(0xe8e8e2);
-matte(-701,-266,-667,-239,asphalt,.05);matte(-716,-234,-697,-202,asphalt,.05);
-for(let x=-698;x<=-670;x+=2.7){matte(x,-264,x+.12,-258.8,strich,.07);matte(x,-253.5,x+.12,-248.3,strich,.07)}
-for(let y=-231;y<=-206;y+=2.7){matte(-716,y,-711.5,y+.12,strich,.07)}
+matte(-701,-266,-667,-239,asphalt,.08);matte(-716,-234,-697,-202,asphalt,.08);
+for(let x=-698;x<=-670;x+=2.7){matte(x,-264,x+.12,-258.8,strich,.1);matte(x,-253.5,x+.12,-248.3,strich,.1)}
+for(let y=-231;y<=-206;y+=2.7){matte(-716,y,-711.5,y+.12,strich,.1)}
 /* parkende Wagen */
 const farben=[0x2f6fb0,0xb8322b,0x8d9499,0x23262a,0xe9e4d8];
 const radM=radG(T,{seg:12});[[-695.3,-261.4],[-687.2,-261.4],[-676.4,-261.4],[-692.6,-250.9],[-681.8,-250.9]].forEach(([x,y],i)=>{const a=modell(T,modellNr(['hatchback','station-wagon','suv','sedan','compact-car'][i]),0),k=netz(T);k.geo(a.rest,null,0xffffff);mitRaedern(T,k,radM,a.rad);for(const g of[a.st,a.br])k.geo(g,null,0xffffff);const M=new T.Matrix4().makeRotationY(Math.PI/2*(i%2?1:-1)).setPosition(x,H(x,y),-y),lack=a.kar.clone();lack.deleteAttribute('color');n.geo(lack,M,farben[i]).geo(k.bau(),M,0xffffff);for(let q=-2;q<=2;q++)for(let b=-1;b<=1;b++)fest(GR,x+b*.7,y+q)});
