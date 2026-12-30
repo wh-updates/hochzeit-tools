@@ -13,7 +13,7 @@ for(const a of VERK?.autos||[])a.g.add(new T.Mesh(autoG_,sm));
 const kegel=tex(256,128,(g)=>{for(const z of[40,88]){const r=g.createRadialGradient(20,z,4,120,z,135);r.addColorStop(0,'rgba(255,240,205,.75)');r.addColorStop(.5,'rgba(255,232,190,.3)');r.addColorStop(1,'rgba(255,230,180,0)');g.fillStyle=r;g.beginPath();g.moveTo(4,z-7);g.lineTo(256,z-44);g.lineTo(256,z+44);g.lineTo(4,z+7);g.fill()}});
 const lm=flach(kegel,{blending:T.AdditiveBlending,opacity:0}),lG=ebene(11,4.6,7.6,.07),mitLicht=new WeakSet();
 const licht=g=>{if(!g||mitLicht.has(g))return;mitLicht.add(g);const m=new T.Mesh(lG,lm);m.renderOrder=2;g.add(m)};
-for(const a of VERK?.autos||[])licht(a.g);
+
 /* Fahrertür schwingt beim Ein- und Aussteigen auf */
 const tuer=new T.Group(),lack=new T.MeshStandardMaterial({color:0x8a9095,roughness:.3,metalness:.35}),glas=new T.MeshStandardMaterial({color:0x223038,roughness:.05,metalness:.3});
 /* Türblatt mit schrägem Fensterrahmen: außen Lack, innen dunkle Verkleidung */
@@ -42,7 +42,7 @@ for(const w of X.WI||[]){const[x,y,z,a]=w;if(++i%37)continue;const nx=Math.cos(a
  if(da.length){X.raeder=da;const G=n.bau();const m=new T.Mesh(G.isBufferGeometry?G:G.geometry||G,new T.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.3}));m.castShadow=true;sc.add(m)}}
 return{stand:()=>({ufer:ufer.length,auf}),tick(now,px,py,wagen){
  lm.opacity=Math.max(0,Math.min(1,((X.dunkel||0)-.3)*2));lm.visible=lm.opacity>.01;
- if(wagen!==zuletzt){oeffnen(wagen||zuletzt,now);zuletzt=wagen}if(wagen?.g&&(wagen.art==='auto'||wagen.art==='bus'))licht(wagen.g);
+ if(wagen!==zuletzt){oeffnen(wagen||zuletzt,now);zuletzt=wagen}
  if(auf>=0){const t=(now-auf)/1300;if(t>=1||!traeger){tuer.visible=false;auf=-1}else{const o=Math.min(1,t*3.2,(1-t)*3.2);traeger.updateWorldMatrix(true,false);traeger.matrixWorld.decompose(P,Q,S);tuer.position.set(.55,0,-.88).applyQuaternion(Q).add(P);tuer.quaternion.copy(Q).multiply(new T.Quaternion().setFromAxisAngle(UP,-1.05*o*o*(3-2*o)));tuer.visible=true}}
  if(Math.hypot(px-suchX,py-suchY)>25)suche(px,py);
  for(let i=0;i<ufer.length;i++){const[x,y,nx,ny]=ufer[i],ph=now*.0017+(x+y)*.055,w=Math.sin(ph),j=Math.sin(i*12.9898)*43758.5453%1,d=.12-w*.55+j*.18;P.set(x+nx*d,SEE+.045,-(y+ny*d));Q.setFromAxisAngle(UP,Math.atan2(ny,nx)+Math.PI/2+j*.22);S.set(.85+Math.abs(j)*.45,1,Math.max(.12,.55+.6*Math.sin(ph+1.3)));M.compose(P,Q,S);bm.setMatrixAt(i,M)}bm.instanceMatrix.needsUpdate=true}}}
