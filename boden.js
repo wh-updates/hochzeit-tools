@@ -70,6 +70,9 @@ vec3 g2=TX(3.,P/5.)/vec3(.28,.245,.112);col=A*mix(g2,vec3(1.),smoothstep(30.,140
 col=mix(col,vec3(.76,.8,.87),.82);
 #endif
 #endif
+{vec3 fn=normalize(cross(dFdx(vP),dFdy(vP)));float kk=smoothstep(.22,.55,1.-abs(fn.y))*smoothstep(.16,.38,dot(diffuseColor.rgb*col,vec3(.33)));
+if(kk>0.){float u=vP.x*.8+vP.z*.6;float ri=vn(vec2(u*.42,vP.y*.045))*.65+vn(vec2(u*1.7,vP.y*.2))*.35;col*=mix(1.,.62+.62*ri,kk);
+float fb=smoothstep(.9,.99,sin(vP.y*1.45+vn(vec2(u*.07,3.))*4.))*smoothstep(.35,.6,vn(P*2.3+vP.y));col*=1.-.45*fb*kk;}}
 diffuseColor.rgb*=col;`;
 const uF={value:new T.Vector4(0,0,0,0)};
 const sandT=STIL?null:TL.load(ORT?'./'+PFAD+'tex/sand.png':'./tex/sand.png');if(sandT)sandT.generateMipmaps=false,sandT.minFilter=T.LinearFilter;
