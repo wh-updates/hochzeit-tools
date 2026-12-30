@@ -65,7 +65,7 @@ export function radfeld(X,geo,mat,plaetze){const{T,sc,Q}=X,m=new T.InstancedMesh
 return{setz(i,g,weg,lenk=0){const rad=g.userData.rad;if(!g.visible){if(an[i]){for(let k=0;k<4;k++)m.setMatrixAt(i*4+k,nul);an[i]=0;m.instanceMatrix.needsUpdate=true}return}an[i]=1;g.updateMatrix();const w=weg/(rad?rad.y:RY);if(rad)e.setScalar(rad.s);else e.setScalar(1);for(let k=0;k<4;k++){const r=k&1?1:-1,v=k<2;E.set(0,(v?lenk:0)+(r>0?0:Math.PI),0);E.z=r>0?-w%6.2832:w%6.2832;q.setFromEuler(E);p.set((rad?rad.x:RX)[v?0:1],rad?rad.y:RY,r*(rad?rad.z:.765));A.compose(p,q,e).premultiply(g.matrix);m.setMatrixAt(i*4+k,A)}m.instanceMatrix.needsUpdate=true},netz:m}}
 export const mitRaedern=(T,n,rG)=>{for(const x of RX)for(const s of[1,-1])n.geo(rG,new T.Matrix4().makeRotationY(s>0?0:Math.PI).setPosition(x,RY,s*.765),0xffffff);return n};
 /* ---------- Linienbus, 11 m Niederflur ---------- */
-export const BUSX=[3.35,-2.75];
+export const BUSX=[2.7,-2.75];
 export function busG(T,fein){const n=netz(T),g=netz(T),li=netz(T),br=netz(T),S2=[1,-1],ws=0xf4f4f1,bl=0x1c5c96,gb=0xf0b423,sw=0x14171a,R=.5,A=.6,B=1.25,mal=(f,s)=>(u,v)=>{const p=f(u,v);return[p[0],p[1],p[2]*s]};
 /* Grundriss: vorn und hinten gerundet; q Höhe */
 const vorn=(z,y)=>5.42-.2*Math.pow(Math.abs(z)/B,3)-.16*Math.pow(Math.max(0,(y-1)/1.95),2),hint=z=>-5.3+.1*Math.pow(Math.abs(z)/B,4),zs=reihe(-1,1,fein?16:10);
@@ -90,7 +90,7 @@ for(const[L,z]of[[LI,-1],[RE,1]]){const l=L.slice().sort((p,q)=>p[0]-q[0]);if(z>
 /* Türen: zwei Flügel je Einstieg, eigene Netze, sie schieben sich nach außen und zur Seite auf */
 const tueren=[];for(const[a,b]of TUEREN){const m=(a+b)/2;for(const[c,d,ri]of[[a+.02,m-.008,-1],[m+.008,b-.02,1]]){const f=netz(T),gl=netz(T),z=B+.004,w=d-c,x=(c+d)/2;for(const e of[c+.025,d-.025])f.box(e,1.42,z,.05,2.08,.035,sw);for(const[y,h]of[[.42,.14],[1.3,.06],[2.43,.08]])f.box(x,y,z,w,h,.035,sw);f.box(x,.88,z-.004,w-.08,.8,.02,bl);flaeche(T,gl,[c+.05,d-.05],reihe(1.33,2.39,3),(x_,y)=>[x_,y,z+.004],gk(1.33,2.39),1);const h=ri<0?d-.09:c+.09;f.rohr([h,.95,z+.04],[h,1.6,z+.04],.014,gb,.014,6);tueren.push({f,gl,ri,w})}n.box(m,.33,B+.01,b-a,.05,.06,0x8c9195).box(m,2.53,B-.01,b-a,.07,.03,0x14171a)}
 /* Schwung in Blau am Heck, Klappen, Fugen */
-for(const s of S2)flaeche(T,n,reihe(0,1,48),[0,1],(u,v)=>{const x=-5.17+3.4*u;let y0=.68;for(const r of BUSX)if(Math.abs(x-r)<A+.04)y0=Math.max(y0,R+Math.sqrt(Math.max(0,(A+.04)**2-(x-r)**2)));const h=Math.max(y0,.68+.62*Math.pow(1-u,1.6));return[x,v?h:y0,s*(B+.006)]},bl,s);/* Schwung endet am Radlauf */for(const s of S2)for(const x of[-4.4,-3.55,-1.6,1.2,2.3])if(!(s>0&&Math.abs(x)<1.3))n.box(x,.74,s*(B+.003),.012,.86,.01,0x9ba0a3);
+for(const s of S2)flaeche(T,n,reihe(0,1,48),[0,1],(u,v)=>{const x=-5.17+3.4*u;let y0=.68;for(const r of BUSX)if(Math.abs(x-r)<A+.04)y0=Math.max(y0,R+Math.sqrt(Math.max(0,(A+.04)**2-(x-r)**2)));const h=Math.max(y0,.68+.62*Math.pow(1-u,1.6));return[x,v?h:y0,s*(B+.006)]},bl,s);/* Schwung endet am Radlauf */for(const s of S2)for(const x of[-4.4,-3.55,-1.6,1.2,1.9])if(!(s>0&&Math.abs(x)<1.3))n.box(x,.74,s*(B+.003),.012,.86,.01,0x9ba0a3);
 /* Radläufe, Unterboden */
 for(const r of BUSX)for(const s of S2){flaeche(T,n,reihe(0,Math.PI,14),[0,1],(a,v)=>[r+Math.cos(a)*A,R+Math.sin(a)*A,s*mix(B,.8,v)],0x0b0c0e,s);n.box(r,.6,s*.79,A*2,1.05,.02,0x0a0b0d);flaeche(T,n,reihe(0,Math.PI,16),[0,1],(a,v)=>[r+Math.cos(a)*(A+.03*v),R+Math.sin(a)*(A+.03*v),s*(B+.008)],0x1c1f22,s)}n.box(0,.33,0,10.2,.06,2.3,0x0d0e10);
 /* Dachaufbauten */
@@ -100,11 +100,11 @@ for(const s of S2){const p=.76*s;flaeche(T,n,reihe(.6,.95,4),reihe(.64,1.0,3),(q
 for(const y of[1.02,1.3,1.55])dreh(T,y<1.5?br:n,-5.27,y,s*1.08,[[-.05,.001],[-.045,.075],[-.02,.09]],y<1.5?0xffffff:0xd98a1e,12);n.rohr([5.15,2.62,s*1.1],[5.62,2.55,s*1.3],.026,sw,.026,8).rohr([5.62,2.55,s*1.3],[5.6,2.42,s*1.34],.026,sw,.026,8);n.geo(new T.SphereGeometry(1,12,8),new T.Matrix4().makeScale(.07,.23,.12).setPosition(5.6,2.22,s*1.36),sw);n.box(5.545,2.22,s*1.36,.02,.36,.17,0x6b7780);n.rohr([vorn(.1,1.2)+.03,1.2,s*.12],[vorn(s*.8,1.75)+.03,1.85,s*.75],.013,0x08090a,.01,5)}
 n.box(5.44,.5,0,.02,.12,.54,0xf4f4f0).box(-5.32,.52,0,.02,.12,.54,0xf4f4f0).box(5.36,.36,0,.12,.1,2.1,sw).box(-5.27,.36,0,.12,.1,2.2,sw);
 /* Innenraum: Boden, Wände, Decke, Sitzreihen, Fahrerplatz, Haltestangen */
-const inn=netz(T),stoff=0x24406e,hell=0xd9d8d3,boden=0x4a4d52;inn.box(-.05,.34,0,10.3,.04,2.4,boden).box(-.3,2.72,0,9.6,.03,1.9,hell);
-for(const s of S2)for(const[a,b]of s>0?[[-5.12,-.84],[.84,4.06]]:[[-5.12,5.1]]){let l=[[a,b]];for(const rx of BUSX){const nl=[];for(const[p,q]of l){if(rx+A<=p||rx-A>=q)nl.push([p,q]);else{if(rx-A>p)nl.push([p,rx-A]);if(rx+A<q)nl.push([rx+A,q]);inn.box(rx,1.14,s*1.02,A*2,.06,.42,hell)}}l=nl}for(const[p,q]of l)inn.box((p+q)/2,.83,s*(B-.035),q-p,.95,.02,hell)}
+const inn=netz(T),stoff=0x24406e,hell=0xd9d8d3,boden=0x4a4d52;inn.box(-.05,.34,0,10.3,.04,1.55,boden);for(const s of S2){let p=-5.2;for(const[q,r]of[...[...BUSX].sort((a,b)=>a-b).map(x=>[x-A,x+A]),[5.1,5.1]]){inn.box((p+q)/2,.34,s*.9875,q-p,.04,.425,boden);p=r}}/* geschlossene Radkästen innen: Räder sind vom Innenraum aus nicht zu sehen */for(const x of BUSX)for(const s of S2){inn.box(x,.73,s*.775,A*2+.05,.8,.02,0x55595f).box(x,1.13,s*.99,A*2+.05,.02,.45,0x55595f);for(const q of[-1,1])inn.box(x+q*(A+.018),.73,s*.99,.015,.8,.44,0x55595f);inn.box(x,1.22,s*(B-.035),A*2,.2,.02,hell)}inn.box(-.3,2.72,0,9.6,.03,1.9,hell);
+for(const s of S2)for(const[a,b]of s>0?[[-5.12,-.84],[.84,4.06]]:[[-5.12,5.1]]){let l=[[a,b]];for(const rx of BUSX){const nl=[];for(const[p,q]of l){if(rx+A<=p||rx-A>=q)nl.push([p,q]);else{if(rx-A>p)nl.push([p,rx-A]);if(rx+A<q)nl.push([rx+A,q]) }}l=nl}for(const[p,q]of l)inn.box((p+q)/2,.83,s*(B-.035),q-p,.95,.02,hell)}
 const sitz=(x,z,y=.82)=>{inn.box(x,y-.22,z,.12,.4,.12,0x55595f).box(x,y,z,.44,.09,.44,stoff).box(x-.21,y+.36,z,.08,.66,.44,stoff).box(x-.21,y+.74,z,.06,.1,.3,gb)};
 /* Sitzreihen und Fahrerplatz kommen aus dem grab3d-Businnenraum, hier nur die Rückbank */
-const reihen=[-4.4,-3.62,-2.84,-2.06,-1.28,1.5,2.28,3.06].map(x=>[x,BUSX.some(r=>Math.abs(x-r)<.8)?.66:x<-3.4?.54:.34]);
+const reihen=[-4.4,-3.62,-2.84,-2.06,-1.28,1.5,2.28].map(x=>[x,BUSX.some(r=>Math.abs(x-r)<.8)?.66:x<-3.4?.54:.34]);
 for(const z of[-.92,-.46,0,.46,.92])sitz(-5.0,z,1.14);
 for(const x of[-3.4,-.95,.95,2.55,3.95])for(const z of[-.24,.24])inn.rohr([x,.36,z],[x,2.7,z],.018,gb,.018,8);for(const z of[-.24,.24])inn.rohr([-3.4,2.3,z],[3.95,2.3,z],.016,gb,.016,8);
 return{n,g,li:li.bau(),br:br.bau(),inn,tueren,reihen}}
