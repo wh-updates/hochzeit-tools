@@ -6,6 +6,8 @@ const EINRICHTUNGSCODE = '';
 const ABHOLSTELLE = 'https://raw.githubusercontent.com/wh-updates/hochzeit-tools/putbus3d/neueste.json';
 const ENDUNGEN = ['html','js','json','css','jpg','jpeg','png','webp','ktx2','wasm','svg','webmanifest','txt','mp3','ogg','wav','php'];
 const HOECHSTGROESSE = 3 * 1024 * 1024 * 1024;
+const M_ARTEN = ['spieler','programm','laden','ruckeln','absturz','haengt','boden','wand','schwebt','versunken','ueberschneidung','stau','dreht'];
+const M_STATUS = ['offen','in Arbeit','behoben'];
 const WERTE = ['rad','fuss','auto','zug','boot','stuerze','fotos','haltest','sek'];
 $wurzel = __DIR__; $daten = $wurzel . '/daten'; $konfigDatei = $daten . '/konfig.php';
 header('X-Frame-Options: DENY'); header('X-Content-Type-Options: nosniff'); header('Referrer-Policy: no-referrer'); header('Cache-Control: no-store');
@@ -14,6 +16,7 @@ if (isset($_GET['auto'])) { selbst(); exit; }
 if (isset($_GET['bericht'])) { bericht(); exit; }
 if (isset($_GET['stand'])) { stand(); exit; }
 if (isset($_GET['zaehl'])) { zaehl(); exit; }
+if (isset($_GET['meldung'])) { meldung((string)$_GET['meldung']); exit; }
 if (isset($_GET['statistik'])) { statistik((string)$_GET['statistik']); exit; }
 /* Spielstatistik: anonym (Zufallskennung je Gerät, keine IP-Adressen, keine Namen) */
 function statDatei(callable $f) { global $daten; if (!is_dir($daten) && !@mkdir($daten, 0755)) return null; if (!is_file("$daten/index.html")) @file_put_contents("$daten/index.html", '');
@@ -38,6 +41,7 @@ function statistik(string $code): void { global $daten; header('Content-Type: te
   $k = is_file($f) ? trim((string)substr((string)file_get_contents($f), 15)) : '';
   if ($k === '' || !hash_equals($k, $code)) { usleep(600000); http_response_code(404); echo 'Nicht gefunden.'; return; }
   setcookie('pb_chef', '1', ['expires' => time() + 31536000, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax']);
+  if (isset($_GET['m'])) { meldungenSeite($k); return; }
   $d = statDatei(fn(array &$d) => $d) ?: []; $wer = $d['wer'] ?? []; $ext = array_filter($wer, fn($w) => empty($w['chef'])); $su = $d['summe'] ?? []; $tage = $d['tage'] ?? [];
   $zahl = fn($v, $n = 0) => number_format((float)$v, $n, ',', '.'); $km = fn($k) => ($su[$k] ?? 0) / 1000; $std = fn($s) => $s >= 3600 ? $zahl($s / 3600, 1) . ' h' : $zahl($s / 60) . ' min';
   $h = fn($t) => htmlspecialchars((string)$t, ENT_QUOTES, 'UTF-8');
@@ -49,10 +53,97 @@ function statistik(string $code): void { global $daten; header('Content-Type: te
   $kacheln = [['Externe Spieler', $zahl(count($ext))], ['Geräte gesamt', $zahl(count($wer))], ['Heute aktiv', $zahl($heute)], ['Besuche', $zahl($d['besuche'] ?? 0)], ['Spielzeit', $std($su['sek'] ?? 0)], ['Kilometer', $zahl($rund, 1)], ['Fotos', $zahl($su['fotos'] ?? 0)], ['Stürze', $zahl($su['stuerze'] ?? 0)], ['Haltestellen bedient', $zahl($su['haltest'] ?? 0)], ['Inselrunden', $zahl($rund / 180, 2)]];
   echo '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="60"><title>RügenSIM Statistik</title><style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(120% 80% at 20% 0,#1c3346,#070b10);min-height:100vh;color:#fff;font:15px/1.4 system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:24px 16px 60px;display:grid;gap:18px}h1{margin:0;font-size:clamp(28px,6vw,48px);font-style:italic;text-transform:uppercase;border-bottom:3px solid #ffc21a}h2{margin:0 0 10px;font-size:16px;text-transform:uppercase;letter-spacing:.08em;color:#ffc21a}.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.k div,section{background:linear-gradient(160deg,#243443cc,#0f161ecc);border:1px solid #ffffff1c;border-radius:10px;padding:16px;box-shadow:0 10px 30px #0008}.k b{display:block;font-size:34px;font-weight:900}.k span{opacity:.7}.z{display:grid;grid-template-columns:130px 1fr 90px;gap:10px;align-items:center;margin:6px 0}.z i{height:12px;background:#ffffff18;border-radius:6px;overflow:hidden}.z b{display:block;height:100%;background:linear-gradient(90deg,#ff8a00,#ffd54a)}.z em{text-align:right;font-style:normal}.s{display:flex;align-items:flex-end;gap:3px;height:150px;padding-top:18px}.s div{flex:1;background:linear-gradient(#5ec8ff,#1d6fb0);border-radius:3px 3px 0 0;position:relative}.s u{position:absolute;top:-18px;left:0;right:0;text-align:center;text-decoration:none;font-size:11px}</style></head><body><main><h1>RügenSIM Statistik</h1><div class="k">';
   foreach ($kacheln as [$n, $v]) echo '<div><b>' . $h($v) . '</b><span>' . $h($n) . '</span></div>';
-  echo '</div><section><h2>Spieler pro Tag, letzte 30 Tage</h2><div class="s">' . $saeulen . '</div></section>';
+  echo '</div><section><h2>Fehlermeldungen</h2><p><a style="color:#ffc21a;font-size:18px" href="update.php?statistik=' . $h($k) . '&amp;m=1">Liste und Karte öffnen (' . meldOffen() . ' offen)</a> · <a style="color:#ffc21a" href="./?debug=1">Spiel mit Werkzeugen starten</a></p></section><section><h2>Spieler pro Tag, letzte 30 Tage</h2><div class="s">' . $saeulen . '</div></section>';
   echo '<section><h2>Kilometer nach Fortbewegung</h2>' . $balken(['Rad' => $km('rad'), 'Zu Fuß' => $km('fuss'), 'Auto' => $km('auto'), 'Roland' => $km('zug'), 'Boot' => $km('boot')], fn($v) => $zahl($v, 1) . ' km') . '</section>';
   echo '<section><h2>Beliebteste Orte</h2>' . $balken(array_combine(array_map('ucfirst', array_keys($orte)), array_values($orte)), $std) . '</section>';
   echo '<section><h2>Geräte</h2>' . $balken($ger, fn($v) => $zahl($v)) . '</section><p style="opacity:.6">Dieses Gerät zählt ab jetzt als deins (nicht extern). Gezählt wird anonym: Zufallskennung je Gerät, keine Namen, keine IP-Adressen.</p></main></body></html>'; }
+
+/* ---------- Fehlermeldungen ---------- */
+function meldDatei(callable $f) { global $daten; if (!is_dir($daten) && !@mkdir($daten, 0755)) return null; if (!is_file("$daten/index.html")) @file_put_contents("$daten/index.html", '');
+  $h = @fopen("$daten/meldungen.php", 'c+'); if (!$h || !flock($h, LOCK_EX)) return null; $roh = (string)stream_get_contents($h); $p = strpos($roh, "\n"); $d = $p === false ? [] : (json_decode(substr($roh, $p + 1), true) ?: []);
+  $d += ['l' => [], 'sperre' => [], 'tag' => [], 'aus' => []];
+  /* Löschfrist 90 Tage */
+  foreach ($d['l'] as $id => $m) if (time() - $m['zeit'] > 90 * 86400) { meldWeg($m); unset($d['l'][$id]); }
+  $r = $f($d); ftruncate($h, 0); rewind($h); fwrite($h, "<?php exit; ?>\n" . json_encode($d, JSON_INVALID_UTF8_SUBSTITUTE)); flock($h, LOCK_UN); fclose($h); return $r; }
+function meldWeg(array $m): void { global $daten; foreach (['bild','foto','video'] as $k) if (!empty($m[$k]) && preg_match('~^m_[a-f0-9]{32}\.(jpg|webm|mp4)$~', $m[$k])) @unlink("$daten/" . $m[$k]); }
+function meldBehoben(): array { global $wurzel; $l = json_decode((string)@file_get_contents("$wurzel/behoben.json"), true); return is_array($l) ? array_flip(array_filter($l, 'is_string')) : []; }
+function meldStatus(string $id, array $m, array $b): string { return isset($b[$id]) ? 'behoben' : $m['status']; }
+function meldOffen(): int { $d = meldDatei(fn(array &$d) => $d) ?: ['l' => []]; $b = meldBehoben(); return count(array_filter(array_keys($d['l']), fn($id) => meldStatus($id, $d['l'][$id], $b) !== 'behoben')); }
+function meldWort(string $t, int $max): string { $t = trim((string)preg_replace('~[\x00-\x08\x0b-\x1f\x7f]~', ' ', $t)); $t = function_exists('mb_substr') ? mb_substr($t, 0, $max) : substr($t, 0, $max);
+  return (string)preg_replace('~\b\w*(arschloch|wichser|hurensohn|fotze|schlampe|missgeburt|spast|fick|nutte|nazi|neger|kanake|schwuchtel|bastard|fuck|bitch)\w*~iu', '***', $t); }
+function meldLink(string $u): string { $u = trim($u); if ($u === '' || strlen($u) > 300 || !preg_match('~^https://[^\s"\'<>]+$~i', $u)) return ''; $h = strtolower((string)parse_url($u, PHP_URL_HOST));
+  return $h === '' || preg_match('~(^|\.)(google\.[a-z.]+|googleusercontent\.com|gstatic\.com|ggpht\.com|goo\.gl|googleapis\.com|g\.co)$~', $h) ? '' : $u; }
+function meldUpload(string $f, int $max, array $typen): string { global $daten; $d = $_FILES[$f] ?? null; if (!$d || $d['error'] !== UPLOAD_ERR_OK || $d['size'] > $max || !is_uploaded_file($d['tmp_name'])) return '';
+  $a = (string)file_get_contents($d['tmp_name'], false, null, 0, 16); $e = str_starts_with($a, "\xFF\xD8\xFF") ? 'jpg' : (str_starts_with($a, "\x1A\x45\xDF\xA3") ? 'webm' : (substr($a, 4, 4) === 'ftyp' ? 'mp4' : ''));
+  if (!in_array($e, $typen, true)) return ''; $n = 'm_' . bin2hex(random_bytes(16)) . '.' . $e; return move_uploaded_file($d['tmp_name'], "$daten/$n") ? $n : ''; }
+function meldSpeicher(): int { global $daten; $s = 0; foreach (glob("$daten/m_*") ?: [] as $f) $s += (int)filesize($f); return $s; }
+function meldung(string $was): void { global $daten; header('Access-Control-Allow-Origin: *'); header('Content-Type: application/json; charset=utf-8');
+  $aus = function (array $a, int $c = 200): void { http_response_code($c); echo json_encode($a, JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE); };
+  if ($was === 'status') { $d = meldDatei(fn(array &$d) => $d) ?: ['l' => []]; $b = meldBehoben(); $r = [];
+    foreach (array_slice(explode(',', (string)($_GET['ids'] ?? '')), 0, 30) as $id) if (isset($d['l'][$id])) $r[$id] = meldStatus($id, $d['l'][$id], $b); elseif (isset($b[$id])) $r[$id] = 'behoben'; $aus(['s' => (object)$r]); return; }
+  if ($was === 'offen') { /* für das wöchentliche Abarbeiten: nur Freigegebenes und automatische Messwerte, ohne Gerätekennung */
+    $d = meldDatei(fn(array &$d) => $d) ?: ['l' => []]; $b = meldBehoben(); $r = [];
+    foreach ($d['l'] as $id => $m) { if (meldStatus($id, $m, $b) === 'behoben') continue; if ($m['art'] === 'spieler' && empty($m['frei'])) continue;
+      $e = ['id' => $id, 'art' => $m['art'], 'ort' => $m['ort'], 'x' => $m['x'], 'y' => $m['y'], 'h' => $m['h'], 'anzahl' => $m['n'], 'fassung' => $m['v'], 'diagnose' => $m['diag']];
+      if (!empty($m['frei'])) { $e['kategorie'] = $m['kat']; $e['text'] = $m['text']; $e['link'] = $m['link']; foreach (['bild','foto','video'] as $k) if (!empty($m[$k])) $e[$k] = 'update.php?meldung=datei&n=' . $m[$k]; }
+      $r[] = $e; if (count($r) >= 200) break; }
+    $aus(['meldungen' => $r]); return; }
+  if ($was === 'datei') { $n = (string)($_GET['n'] ?? ''); if (!preg_match('~^m_[a-f0-9]{32}\.(jpg|webm|mp4)$~', $n, $t) || !is_file("$daten/$n")) { $aus([], 404); return; }
+    $d = meldDatei(fn(array &$d) => $d) ?: ['l' => []]; $frei = false; foreach ($d['l'] as $m) if (in_array($n, [$m['bild'] ?? '', $m['foto'] ?? '', $m['video'] ?? ''], true)) $frei = !empty($m['frei']);
+    $sf = "$daten/statistik.schluessel.php"; $k = is_file($sf) ? trim((string)substr((string)file_get_contents($sf), 15)) : '';
+    if (!$frei && !($k !== '' && hash_equals($k, (string)($_GET['k'] ?? '')))) { $aus([], 404); return; }
+    header('Content-Type: ' . ['jpg' => 'image/jpeg', 'webm' => 'video/webm', 'mp4' => 'video/mp4'][$t[1]]); header('Content-Length: ' . filesize("$daten/$n")); readfile("$daten/$n"); return; }
+  if ($was !== 'neu' || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 13000000) { $aus(['fehler' => 'ungültig'], 400); return; }
+  $e = json_decode((string)($_POST['m'] ?? ''), true); if (!is_array($e) || !preg_match('~^[a-f0-9]{16}$~', (string)($e['geraet'] ?? '')) || !in_array($e['art'] ?? '', M_ARTEN, true)) { $aus(['fehler' => 'ungültig'], 400); return; }
+  $g = substr(hash('sha256', 'pbm' . $e['geraet']), 0, 16); $spieler = $e['art'] === 'spieler'; $ort = preg_match('~^[a-z]{3,20}$~', (string)($e['ort'] ?? '')) ? $e['ort'] : 'putbus';
+  $x = round(max(-5000, min(5000, (float)($e['x'] ?? 0))), 1); $y = round(max(-5000, min(5000, (float)($e['y'] ?? 0))), 1); $hd = round((float)($e['h'] ?? 0), 2);
+  $diag = trim((string)preg_replace('~[^A-Za-z0-9ÄÖÜäöüß .,:;()_/\'=+-]~u', ' ', substr((string)($e['diag'] ?? ''), 0, 240)));
+  $r = meldDatei(function (array &$d) use ($e, $g, $spieler, $ort, $x, $y, $hd, $diag) {
+    if (isset($d['sperre'][$g])) return ['fehler' => 'Dieses Gerät ist für Meldungen gesperrt.'];
+    $tag = date('Y-m-d'); if (($d['tag']['d'] ?? '') !== $tag) $d['tag'] = ['d' => $tag, 'alle' => 0, 'g' => [], 'a' => []];
+    if (!$spieler) { /* gleiche automatische Fehler zusammenfassen */ $key = $e['art'] . '|' . $ort . '|' . ($e['art'] === 'programm' || $e['art'] === 'laden' ? substr($diag, 0, 80) : round($x / 10) . '|' . round($y / 10));
+      foreach ($d['l'] as $id => &$m) if (($m['key'] ?? '') === $key) { $m['n']++; $m['zeit'] = time(); return ['id' => $id]; } unset($m);
+      if (($d['tag']['a'][$g] ?? 0) >= 40 || ($d['tag']['auto'] ?? 0) >= 300) return ['fehler' => 'Tageslimit']; }
+    elseif (($d['tag']['g'][$g] ?? 0) >= 10 || $d['tag']['alle'] >= 100) return ['fehler' => 'Tageslimit erreicht, bitte morgen wieder.'];
+    if (count($d['l']) >= 1500) return ['fehler' => 'Die Liste ist voll.'];
+    $id = bin2hex(random_bytes(8)); $voll = meldSpeicher() > 300 * 1024 * 1024;
+    $d['l'][$id] = ['art' => $e['art'], 'key' => $key ?? '', 'zeit' => time(), 'g' => $g, 'ort' => $ort, 'x' => $x, 'y' => $y, 'h' => $hd, 'n' => 1, 'v' => preg_replace('~[^0-9.]~', '', substr((string)($e['v'] ?? ''), 0, 12)), 'diag' => $diag,
+      'kat' => $spieler && in_array($e['kat'] ?? '', ['Gebäude','Straße','Fahrzeug','Figur','Sonstiges'], true) ? $e['kat'] : '', 'text' => $spieler ? meldWort((string)($e['text'] ?? ''), 1500) : '', 'link' => $spieler ? meldLink((string)($e['link'] ?? '')) : '',
+      'bild' => $voll ? '' : meldUpload('bild', 600000, ['jpg']), 'foto' => $voll || !$spieler ? '' : meldUpload('foto', 3000000, ['jpg']), 'video' => $voll || !$spieler ? '' : meldUpload('video', 9000000, ['webm','mp4']), 'status' => 'offen', 'frei' => false];
+    if ($spieler) { $d['tag']['alle']++; $d['tag']['g'][$g] = ($d['tag']['g'][$g] ?? 0) + 1; } else { $d['tag']['a'][$g] = ($d['tag']['a'][$g] ?? 0) + 1; $d['tag']['auto'] = ($d['tag']['auto'] ?? 0) + 1; }
+    return ['id' => $id]; });
+  $aus($r ?: ['fehler' => 'Speichern nicht möglich'], isset($r['id']) ? 200 : 429); }
+function meldungenSeite(string $k): void { global $wurzel;
+  header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; media-src 'self'; form-action 'self'; base-uri 'none'");
+  $h = fn($t) => htmlspecialchars((string)$t, ENT_QUOTES, 'UTF-8'); $hier = 'update.php?statistik=' . $k . '&m=1';
+  if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') { $id = (string)($_POST['id'] ?? ''); $tun = (string)($_POST['tun'] ?? '');
+    meldDatei(function (array &$d) use ($id, $tun) { if (!isset($d['l'][$id])) return; $m = &$d['l'][$id];
+      if (in_array($tun, M_STATUS, true)) $m['status'] = $tun; elseif ($tun === 'frei') $m['frei'] = true; elseif ($tun === 'sperren') { $d['sperre'][$m['g']] = date('Y-m-d'); foreach ($d['l'] as $i => $o) if ($o['g'] === $m['g'] && empty($o['frei'])) { meldWeg($o); unset($d['l'][$i]); } } elseif ($tun === 'weg') { meldWeg($m); unset($d['l'][$id]); } elseif ($tun === 'entsperren') $d['sperre'] = []; });
+    header('Location: ' . $hier . (isset($_GET['ort']) && preg_match('~^[a-z]{3,20}$~', (string)$_GET['ort']) ? '&ort=' . $_GET['ort'] : '')); return; }
+  $d = meldDatei(fn(array &$d) => $d) ?: ['l' => [], 'sperre' => []]; $b = meldBehoben(); $l = $d['l']; uasort($l, fn($a, $c) => [$a['art'] !== 'spieler', -$a['zeit']] <=> [$c['art'] !== 'spieler', -$c['zeit']]);
+  $orte = []; foreach ($l as $m) $orte[$m['ort']] = ($orte[$m['ort']] ?? 0) + 1; arsort($orte);
+  $ort = (string)($_GET['ort'] ?? ''); if (!isset($orte[$ort])) $ort = (string)(array_key_first($orte) ?? 'putbus');
+  echo '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>RügenSIM Meldungen</title><style>*{box-sizing:border-box}body{margin:0;background:#0b1118;color:#fff;font:15px/1.45 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:16px;display:grid;gap:14px}a{color:#ffc21a}section{background:#17222c;border:1px solid #ffffff1c;border-radius:10px;padding:14px;overflow-wrap:anywhere}img,video{max-width:100%;border-radius:8px;margin:6px 0;display:block}svg{width:100%;height:auto;max-height:75vh;background:#101820;border-radius:8px}button{border:0;border-radius:8px;padding:8px 12px;margin:4px 4px 0 0;background:#2c3d4d;color:#fff;font:inherit}form{display:inline}.o{color:#ff8a70}.i{color:#ffd54a}.b{color:#7ee2a0}small{opacity:.65}</style></head><body><main><h1>Fehlermeldungen</h1><p><a href="update.php?statistik=' . $h($k) . '">← Statistik</a></p>';
+  echo '<section><b>Karte</b> · '; foreach ($orte as $o => $n) echo '<a href="' . $h($hier . '&ort=' . $o) . '">' . ($o === $ort ? '<b>' . $h(ucfirst($o)) . '</b>' : $h(ucfirst($o))) . ' (' . $n . ')</a> ';
+  $st = json_decode((string)@file_get_contents($wurzel . '/' . ($ort === 'putbus' ? '' : "o/$ort/") . 'stadt.json'), true); $wege = is_array($st['W'] ?? null) ? $st['W'] : [];
+  $pins = array_filter($l, fn($m) => $m['ort'] === $ort); $xs = array_column($pins, 'x') ?: [0]; $ys = array_column($pins, 'y') ?: [0];
+  $x0 = min($xs) - 250; $x1 = max($xs) + 250; $y0 = min($ys) - 250; $y1 = max($ys) + 250; $br = max($x1 - $x0, $y1 - $y0);
+  echo '<svg viewBox="' . round($x0) . ' ' . round(-$y1) . ' ' . round($x1 - $x0) . ' ' . round($y1 - $y0) . '">';
+  foreach ($wege as $w) { $p = is_array($w[2] ?? null) ? $w[2] : []; if (!$p || !is_array($p[0]) || $p[0][0] < $x0 - 200 || $p[0][0] > $x1 + 200 || -$p[0][1] < -$y1 - 200 || -$p[0][1] > -$y0 + 200) continue; echo '<polyline fill="none" stroke="#5a6b7a" stroke-width="' . round($br / 400, 1) . '" points="'; foreach ($p as $q) echo round($q[0]) . ',' . round(-$q[1]) . ' '; echo '"/>'; }
+  foreach ($pins as $id => $m) { $s = meldStatus($id, $m, $b); echo '<a href="#m' . $h($id) . '"><circle cx="' . $h($m['x']) . '" cy="' . $h(-$m['y']) . '" r="' . round($br / 70, 1) . '" fill="' . ($s === 'behoben' ? '#7ee2a0' : ($m['art'] === 'spieler' ? '#ffc21a' : '#ff5b45')) . '" stroke="#fff" stroke-width="' . round($br / 300, 1) . '"><title>' . $h($m['art'] . ' ' . $m['kat']) . '</title></circle></a>'; }
+  echo '</svg><small>Gelb: Spieler, Rot: automatisch, Grün: behoben</small></section>';
+  if (!$l) echo '<section>Noch keine Meldungen.</section>';
+  $n = 0; foreach ($l as $id => $m) { if (++$n > 200) break; $s = meldStatus($id, $m, $b); $sp = $m['art'] === 'spieler';
+    echo '<section id="m' . $h($id) . '"><b>' . $h($sp ? 'Spieler: ' . ($m['kat'] ?: 'ohne Art') : 'Automatisch: ' . $m['art']) . '</b> · <span class="' . ($s === 'behoben' ? 'b' : ($s === 'offen' ? 'o' : 'i')) . '">' . $h($s) . '</span> · ' . $h(ucfirst($m['ort'])) . ($m['n'] > 1 ? ' · ' . $h($m['n']) . '×' : '') . ' <small>' . $h(date('d.m. H:i', $m['zeit'])) . ' · Fassung ' . $h($m['v']) . '</small>';
+    if ($m['text'] !== '') echo '<p>' . nl2br($h($m['text'])) . '</p>'; if ($m['diag'] !== '') echo '<p><small>' . $h($m['diag']) . '</small></p>';
+    foreach (['bild', 'foto'] as $f) if (!empty($m[$f])) echo '<img loading="lazy" alt="' . $f . '" src="update.php?meldung=datei&amp;n=' . $h($m[$f]) . '&amp;k=' . $h($k) . '">';
+    if (!empty($m['video'])) echo '<video controls preload="none" src="update.php?meldung=datei&amp;n=' . $h($m['video']) . '&amp;k=' . $h($k) . '"></video>';
+    if ($m['link'] !== '') echo '<p>Link des Spielers (ungeprüft): <a rel="noopener noreferrer nofollow" target="_blank" href="' . $h($m['link']) . '">' . $h($m['link']) . '</a></p>';
+    echo '<p><a href="./?debug=1&amp;ort=' . $h($m['ort'] === 'putbus' ? '' : $m['ort']) . '&amp;gx=' . $h($m['x']) . '&amp;gy=' . $h($m['y']) . '&amp;gh=' . $h($m['h']) . '">Zur Stelle im Spiel</a></p><form method="post" action="' . $h($hier . '&ort=' . $ort) . '"><input type="hidden" name="id" value="' . $h($id) . '">';
+    if ($sp && empty($m['frei'])) echo '<button name="tun" value="frei">Freigeben für Claude</button>'; elseif ($sp) echo '<small>freigegeben </small>';
+    foreach (M_STATUS as $z) if ($z !== $s) echo '<button name="tun" value="' . $z . '">' . $z . '</button>';
+    echo '<button name="tun" value="weg">löschen</button>' . ($sp ? '<button name="tun" value="sperren">Spieler sperren</button>' : '') . '</form></section>'; }
+  echo '<p><small>Meldungen werden nach 90 Tagen gelöscht. Gesperrte Geräte: ' . count($d['sperre']) . '</small></p></main></body></html>'; }
 
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
 session_name('putbus_update'); session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => $https]); session_start();
