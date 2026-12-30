@@ -2,7 +2,7 @@
 import {sonne} from './wetter.js';
 import {ersatz} from './start.js';
 export const TAGLANG=30*60;/* echte Sekunden je Spieltag */
-export function baueTag(X,o){const {T,sc,ren,JZ,WE,stil,sd,NASS}=X,{sun,sun2,dome,himF,wolken,scheibe,setB0,setEl,datum,fest,wart}=o,C=h=>new T.Color(h),kl=(a,b,x)=>Math.max(a,Math.min(b,x)),sm=(a,b,x)=>{x=kl(0,1,(x-a)/(b-a));return x*x*(3-2*x)};
+export function baueTag(X,o){const {T,sc,ren,JZ,WE,stil,sd,NASS}=X,{sun,sun2,dome,himF,wolken,scheibe,setB0,setEl,datum,fest:fest0,wart}=o;let fest=fest0;const C=h=>new T.Color(h),kl=(a,b,x)=>Math.max(a,Math.min(b,x)),sm=(a,b,x)=>{x=kl(0,1,(x-a)/(b-a));return x*x*(3-2*x)};
 let std=fest>=0?fest:9,tag=1,grau=WE===2?1:0,regen=0,blitz=0,bT=9,wT=90,art=WE===2?'schnee':'klar',zG=grau,zR=0,el=0,az=0,n=0,letzt=-1,ac=null;
 const farben={nebel:[stil?0xb4dcf4:[0xb9cbd9,0xc3d3e0,0xbcd0e2,0xc6cdd2][JZ],0xa9b2ba,stil?0xe8b48e:0xc9a992,0x0d1420].map(C),oben:[0x3d9bf0,0x8797a6,0x6a6fb4,0x0a1530].map(C),sonne:[JZ===0?0xffe0b8:0xfff0da,0xdfe6ee,0xffa564,0x8fa8d8].map(C),hs:[0xcfdcec,0xc3ccd6,0xd9b6b0,0x3a4d74].map(C),hg:[0x7c7a6c,0x73736c,0x6a5850,0x181d28].map(C),wolke:[0xffffff,0xb4bcc6,0xffc9a0,0x26344f].map(C)};
 const tm=C(0),mix=(l,z)=>{z.copy(l[0]).lerp(l[1],grau).lerp(l[2],daem*(1-grau*.6)).lerp(l[3],n);return z},zahl=(a,b,c,d)=>{let v=a+(b-a)*grau;v+=(c-v)*daem;return v+(d-v)*n};let daem=0;
@@ -27,4 +27,4 @@ t4-=dt;if(blitz>0||t4<0){t4=.2;setze()}
 if(art==='gewitter'&&regen>.6){bT-=dt;if(bT<0){bT=5+Math.random()*14;blitz=.42;donner(.5+Math.random()*2.4)}}
 if(blitz>0){blitz-=dt;const h=Math.max(0,Math.sin(blitz*26))*blitz*2.2;nf.lerp(tm.setRGB(1,1,1.1),h*.5);if(hemi)hemi.intensity+=h*4;sun.intensity+=h*2;if(himF)himF.oben.lerp(tm,h*.5)}}
 setze();
-return{tick,setze,wetter,stand:()=>({std,el:el*180/Math.PI,tag,art,grau,regen,n,nass:NASS.value}),stelle:(h,t)=>{if(fest<0){if(h<std&&t===undefined)tag++;std=h%24;if(t!==undefined)tag=t;setze()}},vor:h=>{if(fest<0){std+=h;while(std>=24){std-=24;tag++}setze()}},uhr:()=>`${String(std|0).padStart(2,'0')}:${String((std%1)*60|0).padStart(2,'0')}`,sofort:a=>{wetter(a,300);grau=zG;regen=zR;NASS.value=WE?0:regen>.1?1:0;X.regen=WE===2?0:regen;setze()},laeuft:fest<0}}
+return{tick,setze,wetter,stand:()=>({std,el:el*180/Math.PI,tag,art,grau,regen,n,nass:NASS.value}),stelle:(h,t)=>{if(fest<0){if(h<std&&t===undefined)tag++;std=h%24;if(t!==undefined)tag=t;setze()}},fix:h=>{fest=h;if(h>=0)std=h;setze()},vor:h=>{if(fest<0){std+=h;while(std>=24){std-=24;tag++}setze()}},uhr:()=>`${String(std|0).padStart(2,'0')}:${String((std%1)*60|0).padStart(2,'0')}`,sofort:a=>{wetter(a,300);grau=zG;regen=zR;NASS.value=WE?0:regen>.1?1:0;X.regen=WE===2?0:regen;setze()},laeuft:fest<0}}

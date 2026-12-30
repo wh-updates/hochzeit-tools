@@ -1,17 +1,59 @@
 <?php
-/* Putbus 3D: Updates einspielen. Benötigt PHP 8 mit ZipArchive. */
+/* RügenSIM: Updates einspielen. Benötigt PHP 8 mit ZipArchive. */
 declare(strict_types=1);
 const EINRICHTUNGSCODE = '';
 /* Abholstelle für automatische Updates */
 const ABHOLSTELLE = 'https://raw.githubusercontent.com/wh-updates/hochzeit-tools/putbus3d/neueste.json';
 const ENDUNGEN = ['html','js','json','css','jpg','jpeg','png','webp','ktx2','wasm','svg','webmanifest','txt','mp3','ogg','wav','php'];
 const HOECHSTGROESSE = 3 * 1024 * 1024 * 1024;
+const WERTE = ['rad','fuss','auto','zug','boot','stuerze','fotos','haltest','sek'];
 $wurzel = __DIR__; $daten = $wurzel . '/daten'; $konfigDatei = $daten . '/konfig.php';
 header('X-Frame-Options: DENY'); header('X-Content-Type-Options: nosniff'); header('Referrer-Policy: no-referrer'); header('Cache-Control: no-store');
 header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'");
 if (isset($_GET['auto'])) { selbst(); exit; }
 if (isset($_GET['bericht'])) { bericht(); exit; }
 if (isset($_GET['stand'])) { stand(); exit; }
+if (isset($_GET['zaehl'])) { zaehl(); exit; }
+if (isset($_GET['statistik'])) { statistik((string)$_GET['statistik']); exit; }
+/* Spielstatistik: anonym (Zufallskennung je Gerät, keine IP-Adressen, keine Namen) */
+function statDatei(callable $f) { global $daten; if (!is_dir($daten) && !@mkdir($daten, 0755)) return null; if (!is_file("$daten/index.html")) @file_put_contents("$daten/index.html", '');
+  $h = @fopen("$daten/statistik.php", 'c+'); if (!$h || !flock($h, LOCK_EX)) return null; $roh = (string)stream_get_contents($h); $p = strpos($roh, "\n"); $d = $p === false ? [] : (json_decode(substr($roh, $p + 1), true) ?: []);
+  $r = $f($d); ftruncate($h, 0); rewind($h); fwrite($h, "<?php exit; ?>\n" . json_encode($d)); flock($h, LOCK_UN); fclose($h); return $r; }
+function zaehl(): void { header('Content-Type: application/json'); if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { echo '{}'; return; }
+  $e = json_decode((string)file_get_contents('php://input', false, null, 0, 1000), true); if (!is_array($e) || !preg_match('~^[a-f0-9]{16}$~', (string)($e['id'] ?? ''))) { http_response_code(400); echo '{}'; return; }
+  $chef = !empty($_COOKIE['pb_chef']);
+  statDatei(function (array &$d) use ($e, $chef) { $id = substr(hash('sha256', 'pb' . $e['id']), 0, 16); $jetzt = time(); $tag = date('Y-m-d');
+    if (!isset($d['wer'][$id])) { if (count($d['wer'] ?? []) >= 5000) return; $d['wer'][$id] = ['erst' => $tag, 'zuletzt' => 0, 'chef' => false, 'sek' => 0, 'rad' => 0]; }
+    $w = &$d['wer'][$id]; if ($jetzt - (int)$w['zuletzt'] < 20) return; $neuerBesuch = $jetzt - (int)$w['zuletzt'] > 1800; $w['zuletzt'] = $jetzt; $w['chef'] = $w['chef'] || $chef;
+    $max = ['rad' => 3000, 'fuss' => 1000, 'auto' => 6000, 'zug' => 3000, 'boot' => 2000, 'stuerze' => 20, 'fotos' => 40, 'haltest' => 10, 'sek' => 90];
+    foreach (WERTE as $k) { $v = max(0, min($max[$k], (float)($e[$k] ?? 0))); $d['summe'][$k] = ($d['summe'][$k] ?? 0) + $v; $d['tage'][$tag][$k] = ($d['tage'][$tag][$k] ?? 0) + $v; if ($k === 'sek' || $k === 'rad') $w[$k] += $v; }
+    $d['tage'][$tag]['wer'][$id] = 1; if ($neuerBesuch) { $d['besuche'] = ($d['besuche'] ?? 0) + 1; }
+    $ort = preg_match('~^[a-z]{3,20}$~', (string)($e['ort'] ?? '')) ? $e['ort'] : 'putbus'; $d['orte'][$ort] = ($d['orte'][$ort] ?? 0) + max(0, min(90, (float)($e['sek'] ?? 0)));
+    $g = ($e['ger'] ?? '') === 'handy' ? 'Handy/Tablet' : 'PC'; $d['wer'][$id]['ger'] = $g;
+    if (count($d['tage']) > 400) { ksort($d['tage']); array_shift($d['tage']); } });
+  echo '{"ok":true}'; }
+function statistik(string $code): void { global $daten; header('Content-Type: text/html; charset=utf-8'); $f = "$daten/statistik.schluessel.php";
+  if (!is_dir($daten)) @mkdir($daten, 0755);
+  if ($code === 'neu') { /* der geheime Link wird genau einmal vergeben */ $h = @fopen($f, 'x'); if (!$h) { http_response_code(403); echo 'Der Link ist schon vergeben.'; return; } $k = bin2hex(random_bytes(12)); fwrite($h, "<?php exit; ?>\n" . $k); fclose($h); header('Location: update.php?statistik=' . $k); return; }
+  $k = is_file($f) ? trim((string)substr((string)file_get_contents($f), 15)) : '';
+  if ($k === '' || !hash_equals($k, $code)) { usleep(600000); http_response_code(404); echo 'Nicht gefunden.'; return; }
+  setcookie('pb_chef', '1', ['expires' => time() + 31536000, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax']);
+  $d = statDatei(fn(array &$d) => $d) ?: []; $wer = $d['wer'] ?? []; $ext = array_filter($wer, fn($w) => empty($w['chef'])); $su = $d['summe'] ?? []; $tage = $d['tage'] ?? [];
+  $zahl = fn($v, $n = 0) => number_format((float)$v, $n, ',', '.'); $km = fn($k) => ($su[$k] ?? 0) / 1000; $std = fn($s) => $s >= 3600 ? $zahl($s / 3600, 1) . ' h' : $zahl($s / 60) . ' min';
+  $h = fn($t) => htmlspecialchars((string)$t, ENT_QUOTES, 'UTF-8');
+  $balken = function (array $l, callable $fm) use ($h) { $m = max([1, ...array_values($l)]); $o = ''; foreach ($l as $n => $v) $o .= '<div class="z"><span>' . $h($n) . '</span><i><b style="width:' . round(100 * $v / $m, 1) . '%"></b></i><em>' . $h($fm($v)) . '</em></div>'; return $o ?: '<p>Noch keine Daten.</p>'; };
+  $saeulen = ''; $reihe = []; for ($i = 29; $i >= 0; $i--) { $t = date('Y-m-d', time() - $i * 86400); $reihe[$t] = count($tage[$t]['wer'] ?? []); } $m = max([1, ...array_values($reihe)]);
+  foreach ($reihe as $t => $v) $saeulen .= '<div title="' . $h(date('d.m.', strtotime($t)) . ': ' . $v) . '" style="height:' . max(2, round(100 * $v / $m)) . '%"><u>' . ($v ?: '') . '</u></div>';
+  $orte = $d['orte'] ?? []; arsort($orte); $ger = []; foreach ($wer as $w) { $g = $w['ger'] ?? 'PC'; $ger[$g] = ($ger[$g] ?? 0) + 1; }
+  $heute = count($tage[date('Y-m-d')]['wer'] ?? []); $rund = $km('rad') + $km('fuss') + $km('auto') + $km('zug') + $km('boot');
+  $kacheln = [['Externe Spieler', $zahl(count($ext))], ['Geräte gesamt', $zahl(count($wer))], ['Heute aktiv', $zahl($heute)], ['Besuche', $zahl($d['besuche'] ?? 0)], ['Spielzeit', $std($su['sek'] ?? 0)], ['Kilometer', $zahl($rund, 1)], ['Fotos', $zahl($su['fotos'] ?? 0)], ['Stürze', $zahl($su['stuerze'] ?? 0)], ['Haltestellen bedient', $zahl($su['haltest'] ?? 0)], ['Inselrunden', $zahl($rund / 180, 2)]];
+  echo '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="60"><title>RügenSIM Statistik</title><style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(120% 80% at 20% 0,#1c3346,#070b10);min-height:100vh;color:#fff;font:15px/1.4 system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:24px 16px 60px;display:grid;gap:18px}h1{margin:0;font-size:clamp(28px,6vw,48px);font-style:italic;text-transform:uppercase;border-bottom:3px solid #ffc21a}h2{margin:0 0 10px;font-size:16px;text-transform:uppercase;letter-spacing:.08em;color:#ffc21a}.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.k div,section{background:linear-gradient(160deg,#243443cc,#0f161ecc);border:1px solid #ffffff1c;border-radius:10px;padding:16px;box-shadow:0 10px 30px #0008}.k b{display:block;font-size:34px;font-weight:900}.k span{opacity:.7}.z{display:grid;grid-template-columns:130px 1fr 90px;gap:10px;align-items:center;margin:6px 0}.z i{height:12px;background:#ffffff18;border-radius:6px;overflow:hidden}.z b{display:block;height:100%;background:linear-gradient(90deg,#ff8a00,#ffd54a)}.z em{text-align:right;font-style:normal}.s{display:flex;align-items:flex-end;gap:3px;height:150px;padding-top:18px}.s div{flex:1;background:linear-gradient(#5ec8ff,#1d6fb0);border-radius:3px 3px 0 0;position:relative}.s u{position:absolute;top:-18px;left:0;right:0;text-align:center;text-decoration:none;font-size:11px}</style></head><body><main><h1>RügenSIM Statistik</h1><div class="k">';
+  foreach ($kacheln as [$n, $v]) echo '<div><b>' . $h($v) . '</b><span>' . $h($n) . '</span></div>';
+  echo '</div><section><h2>Spieler pro Tag, letzte 30 Tage</h2><div class="s">' . $saeulen . '</div></section>';
+  echo '<section><h2>Kilometer nach Fortbewegung</h2>' . $balken(['Rad' => $km('rad'), 'Zu Fuß' => $km('fuss'), 'Auto' => $km('auto'), 'Roland' => $km('zug'), 'Boot' => $km('boot')], fn($v) => $zahl($v, 1) . ' km') . '</section>';
+  echo '<section><h2>Beliebteste Orte</h2>' . $balken(array_combine(array_map('ucfirst', array_keys($orte)), array_values($orte)), $std) . '</section>';
+  echo '<section><h2>Geräte</h2>' . $balken($ger, fn($v) => $zahl($v)) . '</section><p style="opacity:.6">Dieses Gerät zählt ab jetzt als deins (nicht extern). Gezählt wird anonym: Zufallskennung je Gerät, keine Namen, keine IP-Adressen.</p></main></body></html>'; }
+
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
 session_name('putbus_update'); session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => $https]); session_start();
 $_SESSION['token'] ??= bin2hex(random_bytes(24));
@@ -131,9 +173,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') { $was = $_POST['was'] ?? ''; try {
   elseif ($was === 'zurueck') { if (!$sich) throw new RuntimeException('Es gibt keine Sicherung.'); $meldung = zurueck($sich[0]); $k['auto'] = false; speichere($k); $meldung .= ' Automatische Updates sind jetzt aus, damit sie nicht gleich wieder überschrieben wird.'; }
 } catch (Throwable $e) { $fehler = $e instanceof RuntimeException ? $e->getMessage() : 'Unerwarteter Fehler: ' . $e->getMessage(); } $sich = glob("$daten/sicherung/*.zip") ?: []; }
 $tok = '<input type="hidden" name="token" value="' . $h($_SESSION['token'] ?? '') . '">';
-?><!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Putbus 3D aktualisieren</title><style>
+?><!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>RügenSIM aktualisieren</title><style>
 *{box-sizing:border-box}body{margin:0;background:#141b20;color:#eef2f4;font:16px/1.5 system-ui,sans-serif}main{max-width:560px;margin:auto;padding:28px 18px 60px;display:grid;gap:16px}h1{font-size:28px;margin:0;line-height:1.15}h2{font-size:18px;margin:0 0 8px;color:#ffc21a}section{background:#1f2a32;border-radius:16px;padding:18px}p{margin:0 0 12px}form{display:grid;gap:10px;margin:0}input,button{font:inherit;border-radius:10px;border:0;padding:12px;width:100%}input{background:#0f161b;color:#fff;border:1px solid #4a5a65}button{background:#ffc21a;color:#0b0f13;font-weight:700;cursor:pointer;transition:transform .1s}button:active{transform:scale(.97)}.z{background:#33424d;color:#fff}.ok,.nein{border-radius:12px;padding:12px 14px}.ok{background:#1e5b38}.nein{background:#7c2620}a{color:#ffc21a}small{color:#b4c0c8}</style></head><body><main>
-<h1>Putbus 3D aktualisieren</h1><p>Installiert ist Fassung <b><?= $h(fassung()) ?></b>. <a href="./">Zum Spiel</a></p>
+<h1>RügenSIM aktualisieren</h1><p>Installiert ist Fassung <b><?= $h(fassung()) ?></b>. <a href="./">Zum Spiel</a></p>
 <?php if (!$https && !in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)) echo '<div class="nein">Diese Seite ist ohne https offen. Bitte über https:// aufrufen, sonst ist dein Passwort mitlesbar.</div>'; if ($meldung) echo '<div class="ok" role="status">' . $h($meldung) . '</div>'; if ($fehler) echo '<div class="nein" role="alert">' . $h($fehler) . '</div>';
 if (empty($k['passwort'])): ?><section><h2>Einmalig einrichten</h2><form method="post"><?= $tok ?><input type="hidden" name="was" value="einrichten"><label>Einrichtungscode aus LIESMICH.txt<input name="code" required autocomplete="off"></label><label>Neues Passwort, mindestens 10 Zeichen<input type="password" name="passwort" minlength="10" required autocomplete="new-password"></label><button>Speichern</button></form></section>
 <?php elseif (!$drin): ?><section><h2>Anmelden</h2><form method="post"><?= $tok ?><input type="hidden" name="was" value="anmelden"><label>Passwort<input type="password" name="passwort" required autocomplete="current-password"></label><button>Anmelden</button></form></section>

@@ -59,7 +59,7 @@ front[d.gesicht]();
 for(const s of[-1,1]){kugel(xh-.035,o(xh)-.14,s*d.w*.66,.07,d.rl?.1:.07,d.rl?.05:.15,rot);if(d.kab){const mx=d.kab[3]-.2;kugel(mx,o(mx)+.08,s*(d.w+.07),.08,.065,.11,L);kugel(mx-.04,o(mx)+.02,s*(d.w-.01),.03,.02,.07,gummi)}for(const gx_ of d.griffe??[-.1])kugel(gx_,o(gx_)-.1,s*(breit(gx_)*.992),.085,.017,.015,chrom)}
 kugel(x0+.1,(u(x0+.1)+o(x0+.1))/2-(o(x0+.1)-u(x0+.1))*.22,0,.11,.075,d.w*.66,d.chrom?chrom:gummi);
 if(d.pritsche){const m=new T.Mesh(new T.BoxGeometry(1.5,.04,d.w*1.62),gummi);m.position.set(-1.35,o(-1.35)+.005,0);G.add(m);for(const s of[-1,1]){const b=new T.Mesh(new T.CapsuleGeometry(.045,1.45,4,10),L);b.rotation.z=Math.PI/2;b.position.set(-1.35,o(-1.35)+.06,s*d.w*.84);G.add(b)}}
-if(d.reling)for(const s of[-1,1]){const b=new T.Mesh(new T.CapsuleGeometry(.025,1.7,N.zs?1:4,N.zs?5:8),chrom);b.rotation.z=Math.PI/2;b.position.set((d.kab[1]+d.kab[2])/2,d.h+.075,s*d.w*.55);G.add(b)}
+
 return{G,o,u,vorn,haut,xa:x0,xe:x1}}
 const E=[
 {titel:'1  Knutschkugel',gesicht:'kugel',ve:4,vr:2.4,farbe:0x8fd0c6,dach:0xf4f0e2,w:.76,rx:[-1.0,1.05],r:.3,oben:[[-1.65,.72],[-1.3,.9],[0,.88],[.75,.85],[1.3,.76],[1.65,.6]],kab:[-1.45,-.75,.15,.82],h:1.5,rund:3.4,n:2.8,kn:2.8,rl:1,chrom:1,felge:2,saeulen:[-.45],tumb:.26,hk:.6,vk:.8,griffe:[-.15]},
