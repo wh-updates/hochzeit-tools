@@ -4,7 +4,7 @@ export const KOPF_FLACH=`uniform sampler2D sd;uniform vec4 kv;uniform float jz;v
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}\n`;
 export const FARBE_FLACH=`vec2 P=vec2(vP.x,-vP.z);if(vFn<.5&&P.x>uF.x&&P.x<uF.z&&P.y>uF.y&&P.y<uF.w)discard;float far=length(vViewPosition);vec3 col;float fest=0.;
-vec3 cG=jz<.5?vec3(.23,.36,.11):jz<1.5?vec3(.2,.47,.07):jz<2.5?vec3(.16,.4,.06):vec3(.34,.36,.08),cE=vec3(.5,.4,.26),cL=jz<.5?vec3(.36,.21,.09):jz<1.5||jz<2.5?vec3(.12,.3,.05):vec3(.62,.3,.05);
+vec3 cG=jz<.5?vec3(.23,.36,.11):jz<1.5?vec3(.2,.47,.07):jz<2.5?vec3(.16,.4,.06):vec3(.34,.36,.08),cE=vec3(.42,.38,.25),cL=jz<.5?vec3(.22,.24,.09):jz<1.5||jz<2.5?vec3(.12,.3,.05):vec3(.62,.3,.05);
 #if STIL==2
 {float ch=mod(floor(P.x/4.)+floor(P.y/4.),2.);ch=mix(ch,.5,smoothstep(40.,110.,far));cG*=.9+.2*ch;cE*=.94+.12*ch;cL*=.92+.16*ch;}
 #endif
