@@ -13,6 +13,7 @@ $wurzel = __DIR__; $daten = $wurzel . '/daten'; $konfigDatei = $daten . '/konfig
 header('X-Frame-Options: DENY'); header('X-Content-Type-Options: nosniff'); header('Referrer-Policy: no-referrer'); header('Cache-Control: no-store');
 header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'");
 if (isset($_GET['auto'])) { selbst(); exit; }
+if (isset($_GET['insel'])) { insel(); exit; }
 if (isset($_GET['bericht'])) { bericht(); exit; }
 if (isset($_GET['stand'])) { stand(); exit; }
 if (isset($_GET['zaehl'])) { zaehl(); exit; }
@@ -206,6 +207,23 @@ function selbst(): void { global $daten; header('Content-Type: application/json'
   rewind($l); ftruncate($l, 0); fwrite($l, (string)time()); fflush($l); ignore_user_abort(true); @set_time_limit(300);
   try { [$neu, $v] = abgleich($k['quelle'] ?? '' ?: ABHOLSTELLE); $aus = ['neu' => $neu, 'version' => $v]; @unlink("$daten/fehler.txt"); } catch (Throwable $e) { @file_put_contents("$daten/fehler.txt", date('d.m.Y H:i') . ' ' . $e->getMessage()); $aus['fehler'] = true; }
   echo json_encode($aus); }
+/* Die Inselkacheln sind zu groß für ein Update-Paket: sie werden häppchenweise von der festen Abholstelle geholt und geprüft */
+function insel(): void { global $daten, $wurzel; header('Content-Type: application/json'); $k = konfig();
+  $idx = json_decode((string)@file_get_contents("$wurzel/umland/index.json"), true);
+  if (empty($k['passwort']) || ($k['auto'] ?? true) === false || !is_array($idx['h'] ?? null)) { echo '{"aus":true}'; return; }
+  $l = @fopen("$daten/insel.sperre", 'c+'); if (!$l || !flock($l, LOCK_EX | LOCK_NB)) { echo '{"laeuft":true}'; return; }
+  ignore_user_abort(true); @set_time_limit(120); $bis = time() + 40; $rest = 0; $geholt = 0; $fehler = 0;
+  $quelle = $k['quelle'] ?? '' ?: ABHOLSTELLE; $basis = preg_replace('~[^/]*$~', '', strtok($quelle, '?'));
+  $merk = json_decode((string)@file_get_contents("$daten/insel.json"), true) ?: [];
+  foreach ($idx['h'] as $n => $q) { if (!preg_match('~^\d{3}_\d{4}$~', (string)$n) || !is_array($q)) continue;
+    foreach ([["umland/$n.kz.txt", $q[0], $q[1]], ["umland/$n.jpg", $q[2], $q[3]]] as [$p, $hash, $groesse]) {
+      if (($merk[$p] ?? '') === $hash && is_file("$wurzel/$p") && filesize("$wurzel/$p") === $groesse) continue;
+      if (time() >= $bis || $fehler > 5) { $rest++; continue; }
+      try { $b = holeUrl($basis . $p . '?v=' . substr((string)$hash, 0, 12), 8 * 1024 * 1024);
+        if (!hash_equals((string)$hash, hash('sha256', $b)) || file_put_contents("$wurzel/$p.neu", $b) !== strlen($b) || !rename("$wurzel/$p.neu", "$wurzel/$p")) throw new RuntimeException($p);
+        @chmod("$wurzel/$p", 0644); $merk[$p] = $hash; $geholt++; } catch (Throwable $e) { $fehler++; $rest++; } } }
+  @file_put_contents("$daten/insel.json", json_encode($merk));
+  echo json_encode(['rest' => $rest, 'geholt' => $geholt, 'fehler' => $fehler]); }
 /* Erst alles prüfen, dann sichern, dann tauschen. Bei einem Fehler wird die Sicherung zurückgespielt. */
 function einspielen(string $datei): string { global $wurzel, $daten;
   if (!class_exists('ZipArchive')) throw new RuntimeException('Auf dem Webspace fehlt die PHP-Erweiterung „zip“.');

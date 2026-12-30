@@ -1,0 +1,92 @@
+/* Die ganze Insel rund um die Ortskarte: 1-km-Kacheln, laden beim Fahren unsichtbar nach */
+const X0=-1900,X1=1900,Y0=-2100,Y1=1500;
+/* Straßen der geladenen Kacheln, für Minikarte und Straßennamen */
+export const umWege=new Set();
+export const aussen=(x,y)=>x<X0+1||x>X1-1||y<Y0+1||y>Y1-1;
+export async function baueUmland({T,sc,ORT,Z0,Q,coarse,JZ,STIL}){
+ let O,IDX,BR;try{[O,IDX,BR]=await Promise.all(['orte','index','bruecken'].map(n=>fetch(`./umland/${n}.json`,{cache:'no-cache'}).then(r=>r.json())))}catch{return null}
+ const o=O[ORT||''];if(!o||!self.DecompressionStream)return null;const H_=IDX.h||{},[OE,ON]=o,da=new Set(IDX.kacheln),K=new Map(),R=coarse?950:Q>1?2100:1500,N=200,S=5;
+ const tl=new T.TextureLoader(),rund=(a,b)=>`${a}_${b}`;
+ const innen=(x,y)=>x>X0&&x<X1&&y>Y0&&y<Y1;
+ /* was die Ortskarte schon zeigt, wird hier ausgespart */
+ const spar=m=>{const alt=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{alt?.call(m,s,r);s.vertexShader='varying vec3 vU;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 wU=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwU=instanceMatrix*wU;\n#endif\nvU=(modelMatrix*wU).xyz;}');s.fragmentShader='varying vec3 vU;\n'+s.fragmentShader.replace('void main() {',`void main() {\nif(vU.x>${X0}.&&vU.x<${X1}.&&vU.z>${-Y1}.&&vU.z<${-Y0}.)discard;`)};const k=m.customProgramCacheKey?.()||'';m.customProgramCacheKey=()=>'um'+k+(m.userData.art||'');return m};
+ /* Häuser: Wände hell nach Haustyp, Fenster entstehen im Shader */
+ /* Korn im Nahbereich, damit das 1-m-Luftbild nicht verschwimmt */
+ const korn=m=>{m.userData.art='korn';m.onBeforeCompile=s=>{s.fragmentShader=`float kh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float kn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(kh(i),kh(i+vec2(1,0)),f.x),mix(kh(i+vec2(0,1)),kh(i+1.),f.x),f.y);}\n`+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{float nah=1.-smoothstep(25.,90.,length(vViewPosition));diffuseColor.rgb*=1.+nah*((kn(vU.xz*7.)-.5)*.3+(kn(vU.xz*.9)-.5)*.22);}')};return spar(m)};
+ const haus=new T.MeshStandardMaterial(Object.assign({roughness:.95,metalness:0},{vertexColors:true,side:T.DoubleSide}));haus.userData.art='haus';
+ haus.onBeforeCompile=s=>{s.vertexShader='attribute vec2 wuv;varying vec2 vW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvW=wuv;');s.fragmentShader='varying vec2 vW;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+if(vW.x>=0.&&vW.y<30.){vec2 z=vec2(mod(vW.x,2.6),mod(vW.y,2.9));float f=step(.75,z.x)*step(z.x,1.85)*step(.95,z.y)*step(z.y,2.3);float r=step(.67,z.x)*step(z.x,1.93)*step(.87,z.y)*step(z.y,2.38);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82),r);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.09,.13),f);if(vW.y<.45)diffuseColor.rgb*=.55;}`)};spar(haus);
+ const weg=korn(new T.MeshStandardMaterial(Object.assign({roughness:.95,metalness:0},{vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})));
+ /* 0 Winter, 1 Frühling, 2 Sommer, 3 Herbst; Nadelbäume bleiben grün */
+ const lf=[[0x6d6252,0x34502f],[0x628a3c,0x3c5c34],[0x47702f,0x34522e],[0x9a7428,0x34502f]][JZ];
+ /* Baumformen: Laubkrone aus drei Ballen, Nadelbaum aus zwei Kegeln */
+ const zus=gs=>{const p=[],n=[];for(const g of gs){const a=g.index?g.toNonIndexed():g;p.push(...a.attributes.position.array);n.push(...a.attributes.normal.array)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));return g};
+ const ballen=(r,x,y,z)=>{const g=new T.IcosahedronGeometry(r,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const k=1+.24*Math.sin(p.getX(i)*23+p.getY(i)*17+p.getZ(i)*31);p.setXYZ(i,p.getX(i)*k+x,p.getY(i)*k+y,p.getZ(i)*k+z)}g.computeVertexNormals();return g};
+ const kr=[zus([ballen(.3,0,.66,0),ballen(.22,.17,.52,.07),ballen(.2,-.15,.56,-.12)]),zus([new T.ConeGeometry(.24,.6,8).translate(0,.5,0),new T.ConeGeometry(.17,.45,8).translate(0,.78,0)])];
+ /* Fernformen: nur wenige Dreiecke */
+ const fern=[new T.IcosahedronGeometry(.36,0).translate(0,.62,0),new T.ConeGeometry(.26,.85,5).translate(0,.55,0)];
+ const stamm=new T.CylinderGeometry(.02,.035,.5,6).translate(0,.25,0);
+ const km=lf.map(c=>spar(new T.MeshStandardMaterial(Object.assign({roughness:.95,metalness:0},{color:c})))),sm=spar(new T.MeshStandardMaterial(Object.assign({roughness:.95,metalness:0},{color:0x5a4a38})));
+ const WAND=[[233,228,216],[214,196,160],[176,104,82],[226,208,176],[199,206,204],[236,232,226],[162,92,70],[216,180,150]];
+ const FARBE={0:0x4b4d51,1:0x8d7a5c,2:0x767069,3:0x9b9890},GRUND={0:3,1:2,2:5,3:4};
+ /* Höhe genau auf den Dreiecken des 10-m-Gitters, damit Wege nie im Boden verschwinden */
+ const hoeheK=(k,x,y)=>{const u=Math.max(0,Math.min(99.999,(x-k.ox)/10)),v=Math.max(0,Math.min(99.999,(y-k.oy)/10)),i=u|0,j=v|0,a=u-i,b=v-j,h=k.h,p=j*2*(N+1)+i*2,sw=h[p],se=h[p+2],nw=h[p+2*(N+1)],ne=h[p+2*(N+1)+2];return(b>a?sw+b*(nw-sw)+a*(ne-nw):sw+a*(se-sw)+b*(ne-se))/10-Z0};
+ const kachelAn=(x,y)=>K.get(rund(Math.floor((x+OE)/1000),Math.floor((y+ON)/1000)));
+ const hoehe=(x,y)=>{const k=kachelAn(x,y),g=k?.h?hoeheK(k,x,y):-Z0,b=bruecke(x,y);return b&&(b.L>500||g+Z0<.3||b.z-g<1.5)?b.z:g};
+ const zelle=(x,y)=>{if(bruecke(x,y))return 3;const k=kachelAn(x,y);if(!k?.g)return 0;const i=Math.floor(x-k.ox),j=Math.floor(y-k.oy);return i<0||j<0||i>999||j>999?0:k.g[j*1000+i]};
+ function fuelle(g,x0,y0,x1,y1,x2,y2,w,nur){const a=Math.max(0,Math.floor(Math.min(x0,x1,x2))),b=Math.min(999,Math.ceil(Math.max(x0,x1,x2))),c=Math.max(0,Math.floor(Math.min(y0,y1,y2))),d=Math.min(999,Math.ceil(Math.max(y0,y1,y2))),F=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0);if(!F)return;for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){const x=i+.5,y=j+.5,u=((x-x0)*(y2-y0)-(x2-x0)*(y-y0))/F,v=((x1-x0)*(y-y0)-(x-x0)*(y1-y0))/F;if(u>=0&&v>=0&&u+v<=1)g[j*1000+i]=w}}
+ /* Brücken: eigene Fahrbahn in echter Höhe, mit Geländer und Pfeilern */
+ const BH=new Map();let deck=null;
+ {const P=[],C=[],col=new T.Color(),quad=(a,b,c,d,f)=>{col.set(f);for(const v of[a,b,c,c,b,d]){P.push(...v);C.push(col.r,col.g,col.b)}};
+  for(const[w,L,q]of BR||[]){for(let i=0;i+5<q.length;i+=3){const ax=q[i]-OE,ay=q[i+1]-ON,az=q[i+2]-Z0,bx=q[i+3]-OE,by=q[i+4]-ON,bz=q[i+5]-Z0,l=Math.hypot(bx-ax,by-ay);if(!l)continue;const nx=-(by-ay)/l*w/2,ny=(bx-ax)/l*w/2,v=(x,y,z,s,h=0)=>[x+nx*s,z+h,-(y+ny*s)];
+    quad(v(ax,ay,az,1,.14),v(ax,ay,az,-1,.14),v(bx,by,bz,1,.14),v(bx,by,bz,-1,.14),0x55575b);
+    for(const s of[1.08,-1.08]){quad(v(ax,ay,az,s,.2),v(ax,ay,az,s,-1),v(bx,by,bz,s,.2),v(bx,by,bz,s,-1),0x9a9b98);quad(v(ax,ay,az,s,1.2),v(ax,ay,az,s,1.05),v(bx,by,bz,s,1.2),v(bx,by,bz,s,1.05),0x6f7a82)}
+    if(L>150&&az+Z0>5&&i%18===0)for(const s of[.35,-.35])quad(v(ax,ay,az,s,-1),v(ax,ay,-Z0-1,s),v(ax+(bx-ax)/l*3,ay+(by-ay)/l*3,az,s,-1),v(ax+(bx-ax)/l*3,ay+(by-ay)/l*3,-Z0-1,s),0xb4b2aa);
+    const s_=[ax,ay,az,bx,by,bz,w/2+.6,L];for(let gx=Math.floor((Math.min(ax,bx)-w)/50);gx<=Math.floor((Math.max(ax,bx)+w)/50);gx++)for(let gy=Math.floor((Math.min(ay,by)-w)/50);gy<=Math.floor((Math.max(ay,by)+w)/50);gy++){const n=gx+'_'+gy;(BH.get(n)||BH.set(n,[]).get(n)).push(s_)}}}
+  if(P.length){const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(P,3));ge.setAttribute('color',new T.Float32BufferAttribute(C,3));ge.computeVertexNormals();deck=spar(new T.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:0,side:T.DoubleSide}));const m=new T.Mesh(ge,deck);m.frustumCulled=false;sc.add(m)}}
+ function bruecke(x,y){for(const[ax,ay,az,bx,by,bz,h,L]of BH.get(Math.floor(x/50)+'_'+Math.floor(y/50))||[]){const dx=bx-ax,dy=by-ay,t=((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy);if(t<-.05||t>1.05)continue;if(Math.abs((x-ax)*dy-(y-ay)*dx)/Math.hypot(dx,dy)<h)return{z:az+(bz-az)*t+.14,L}}return null}
+ const takt=()=>new Promise(r=>setTimeout(r,0));
+ async function lade(k){
+  const r=await fetch(`./umland/${k.n}.kz.txt?v=${H_[k.n]?.[0]?.slice(0,8)||''}`);if(!r.ok)throw 0;let b=await r.arrayBuffer();const z=new Uint8Array(b,0,2);if(z[0]===31&&z[1]===139)b=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const bild=await tl.loadAsync(`./umland/${k.n}.jpg?v=${H_[k.n]?.[2]?.slice(0,8)||''}`);if(k.tot){bild.dispose();return}bild.colorSpace=T.SRGBColorSpace;bild.anisotropy=8;
+  const lk=new DataView(b).getUint32(0,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,lk)));let p=4+lk;
+  const h=new Int16Array(b,p,(N+1)**2);p+=h.byteLength+2;const nv=J.nv,va=new Int16Array(b,p,nv*5);p+=va.byteLength+(nv*5%2?2:0);const vc=new Uint8Array(b,p,nv*4);p+=nv*4;
+  const nt=J.nt,tp=new Int16Array(b.slice(p,p+nt*4));p+=nt*4;const ta=new Uint8Array(b,p,nt*2);
+  k.h=h;const g=k.g=new Uint8Array(1e6),gr=new T.Group();k.gr=gr;k.tex=bild;
+  /* Gelände 10 m */
+  {const M=100,ge=new T.PlaneGeometry(1000,1000,M,M),pos=ge.attributes.position;for(let j=0,q=0;j<=M;j++)for(let i=0;i<=M;i++,q++){const x=k.ox+i*10,y=k.oy+1000-j*10;pos.setXYZ(q,x,hoeheK(k,x,y)-.04,-y)}ge.computeVertexNormals();ge.computeBoundingSphere();k.bm=korn(new T.MeshStandardMaterial({map:bild,roughness:1,metalness:0}));const m=new T.Mesh(ge,k.bm);m.receiveShadow=true;gr.add(m)}
+  await takt();
+  /* Wasser zum Begehen: auf Meeresspiegel */
+  for(let j=0;j<1000;j++)for(let i=0;i<1000;i++)if(h[((j+2)/S|0)*(N+1)+((i+2)/S|0)]<=1)g[j*1000+i]=6;
+  await takt();
+  /* Wege */
+  {const P=[],C=[],I=[],col=new T.Color();let n=0;const band=(pts,br,c,lift,br2)=>{col.set(c);let erst=true;for(const[x,y,nx,ny]of pts){const l=br/2;P.push(x+nx*l,hoeheK(k,x+nx*l,y+ny*l)+lift,-(y+ny*l),x-nx*l,hoeheK(k,x-nx*l,y-ny*l)+lift,-(y-ny*l));C.push(col.r,col.g,col.b,col.r,col.g,col.b);if(!erst)I.push(n-2,n-1,n,n-1,n+1,n);erst=false;n+=2}};
+   k.wege=[];for(const[br,,,name,q]of J.W){const p=[];for(let i=0;i<q.length;i+=2)p.push([k.ox+q[i]/10,k.oy+q[i+1]/10]);const xs=p.map(a=>a[0]),ys=p.map(a=>a[1]);if(p.every(a=>innen(...a)))continue;k.wege.push({p,n:name,m:br<4?1:0,w:br,a:Math.min(...xs),x:Math.max(...xs),b:Math.min(...ys),y:Math.max(...ys)})}
+   for(const[br,art,br_,name,q]of J.W){if(br_&&bruecke(k.ox+q[0]/10,k.oy+q[1]/10))continue;const pts=[];for(let i=0;i+3<q.length;i+=2){const ax=k.ox+q[i]/10,ay=k.oy+q[i+1]/10,bx=k.ox+q[i+2]/10,by=k.oy+q[i+3]/10,L=Math.hypot(bx-ax,by-ay);if(!L)continue;const nx=-(by-ay)/L,ny=(bx-ax)/L,m=Math.ceil(L/5);for(let s=pts.length?1:0;s<=m;s++)pts.push([ax+(bx-ax)*s/m,ay+(by-ay)*s/m,nx,ny])}if(pts.length<2)continue;
+    band(pts,br,FARBE[art],.1+br*.004);if(br>=6&&!art){for(let i=0;i+1<pts.length;i+=3)band(pts.slice(i,i+2),.14,0xd9d9d4,.19)}
+    const w=GRUND[art],h2=br/2;for(const[x,y,nx,ny]of pts)for(let s=-h2;s<=h2;s+=.8)for(let t=-2.6;t<=2.6;t+=.9){const i=Math.floor(x+nx*s+ny*t-k.ox),j=Math.floor(y+ny*s-nx*t-k.oy);if(i>=0&&j>=0&&i<1000&&j<1000)g[j*1000+i]=w}}
+   if(n){const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(P,3));ge.setAttribute('color',new T.Float32BufferAttribute(C,3));ge.setIndex(I);ge.computeVertexNormals();const nn=ge.attributes.normal;for(let i=0;i<nn.count;i++)if(nn.getY(i)<0)nn.setXYZ(i,-nn.getX(i),-nn.getY(i),-nn.getZ(i));ge.computeBoundingSphere();weg.side=T.DoubleSide;const m=new T.Mesh(ge,weg);m.receiveShadow=true;gr.add(m)}}
+  await takt();
+  /* Häuser */
+  if(nv){const P=new Float32Array(nv*3),C=new Float32Array(nv*3),U=new Float32Array(nv*2),col=new T.Color();for(let i=0;i<nv;i++){const x=k.ox+va[i*5]/10,y=k.oy+va[i*5+1]/10,u=va[i*5+3];P[i*3]=x;P[i*3+1]=va[i*5+2]/10-Z0;P[i*3+2]=-y;U[i*2]=u<0?-1:u/10;U[i*2+1]=va[i*5+4]/10;const w=u<0?vc.subarray(i*4,i*4+3):WAND[vc[i*4+3]];col.setRGB(w[0]/255,w[1]/255,w[2]/255,T.SRGBColorSpace);C[i*3]=col.r;C[i*3+1]=col.g;C[i*3+2]=col.b}
+   for(let i=0;i+2<nv;i+=3)if(va[i*5+3]<0&&va[i*5+8]<0&&va[i*5+13]<0)fuelle(g,va[i*5]/10,va[i*5+1]/10,va[i*5+5]/10,va[i*5+6]/10,va[i*5+10]/10,va[i*5+11]/10,16);
+   const ge=new T.BufferGeometry();ge.setAttribute('position',new T.BufferAttribute(P,3));ge.setAttribute('color',new T.BufferAttribute(C,3));ge.setAttribute('wuv',new T.BufferAttribute(U,2));ge.computeVertexNormals();ge.computeBoundingSphere();const m=new T.Mesh(ge,haus);m.castShadow=m.receiveShadow=true;gr.add(m)}
+  await takt();
+  /* Bäume */
+  if(nt){const je=[[],[]];for(let i=0;i<nt;i++){const x=k.ox+tp[i*2]/10,y=k.oy+tp[i*2+1]/10,ci=Math.floor(tp[i*2]/10),cj=Math.floor(tp[i*2+1]/10);if(innen(x,y)||(g[cj*1000+ci]&7)===3||g[cj*1000+ci]&16||(coarse&&i%3===2))continue;je[ta[i*2+1]].push([x,y,ta[i*2]/5]);g[cj*1000+ci]|=16}
+   const M=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),s=new T.Vector3(),Ya=new T.Vector3(0,1,0);
+   je.forEach((l,a)=>{if(!l.length)return;const meshes=[new T.InstancedMesh(kr[a],km[a],l.length),new T.InstancedMesh(stamm,sm,l.length),new T.InstancedMesh(fern[a],km[a],l.length)];(k.nah||(k.nah=[])).push(meshes[0],meshes[1]);(k.weit||(k.weit=[])).push(meshes[2]);meshes[0].visible=meshes[1].visible=false;l.forEach(([x,y,hh],i)=>{q.setFromAxisAngle(Ya,i*2.4);const br=hh*(.82+(i*37%10)/28);M.compose(v.set(x,hoeheK(k,x,y)-.15,-y),q,s.set(br,hh,br));for(const m of meshes)m.setMatrixAt(i,M)});for(const m of meshes){m.computeBoundingSphere();gr.add(m)}meshes[0].castShadow=!coarse});k.fein=false}
+  if(!k.tot){sc.add(gr);for(const w of k.wege||[])umWege.add(w)}
+ }
+ function frei(k){k.tot=true;K.delete(k.n);for(const w of k.wege||[])umWege.delete(w);if(k.gr){sc.remove(k.gr);k.gr.traverse(m=>{if(m.isInstancedMesh)m.dispose();else m.geometry?.dispose()});k.bm?.dispose();k.tex?.dispose()}}
+ let laeuft=0,letzt=0;
+ /* Abstand des Fahrers zur Kachel */
+ const abst=(k,x,y)=>Math.hypot(Math.max(0,k.ox-x,x-k.ox-1000),Math.max(0,k.oy-y,y-k.oy-1000));
+ function tick(px,py,now){if(now-letzt<250)return;letzt=now;
+  for(const k of [...K.values()]){const d=abst(k,px,py);if(d>R+700){frei(k);continue}if(k.nah){const f=d<(k.fein?(coarse?140:320):(coarse?100:260));if(f!==k.fein||k.nah[0].visible!==f){k.fein=f;for(const m of k.nah)m.visible=f;for(const m of k.weit)m.visible=!f}}}
+  if(laeuft>=2)return;let best=null,bd=R;const a=Math.floor((px+OE)/1000),b=Math.floor((py+ON)/1000),w=Math.ceil(R/1000)+1;
+  for(let i=a-w;i<=a+w;i++)for(let j=b-w;j<=b+w;j++){const n=rund(i,j);if(!da.has(n)||K.has(n))continue;const ox=i*1000-OE,oy=j*1000-ON;if(ox>X0&&ox+1000<X1&&oy>Y0&&oy+1000<Y1)continue;const d=abst({ox,oy},px,py);if(d<bd){bd=d;best={n,ox,oy}}}
+  if(best){laeuft++;K.set(best.n,best);lade(best).catch(e=>{console.warn('Umland',best.n,e);best.weg=true}).finally(()=>laeuft--)}}
+ const strasse=(x,y)=>{let n='',d=12;for(const w of umWege){if(!w.n||x<w.a-12||x>w.x+12||y<w.b-12||y>w.y+12)continue;for(let i=1;i<w.p.length;i++){const[ax,ay]=w.p[i-1],dx=w.p[i][0]-ax,dy=w.p[i][1]-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1))),e=Math.hypot(x-ax-t*dx,y-ay-t*dy);if(e<d){d=e;n=w.n}}}return n};
+ return{tick,strasse,hoehe,zelle,ursprung:o,stand:()=>`${[...K.values()].filter(k=>k.gr).length} Inselkacheln`,warte:()=>laeuft}
+}
