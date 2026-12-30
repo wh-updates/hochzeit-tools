@@ -1,3 +1,4 @@
+import {FXS} from './wetter.js';
 /* Einfache Stile: 1 Flach, 2 Klötzchen. Farben statt Fotos, scharfe Kanten, sehr kleine Grafikprogramme */
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 export const KOPF_FLACH=`uniform sampler2D sd;uniform vec4 kv;uniform float jz;varying vec3 vP;varying float vFn;uniform vec4 uF;
@@ -31,7 +32,8 @@ col=mix(col,vec3(.72,.79,.86),.42*(1.-fest*.7));
 diffuseColor.rgb*=col;`.replace(/strasse>\.5\?mix\([^;]*?\):\.96\)/,'mix(.96,.45,strasse))');
 /* Hauswände, Dächer: Farbe kräftigen, Sockel und Ziegelreihen andeuten */
 export const wand=(m,s,dach)=>{m.map=m.normalMap=null;m.userData.patch=1;m.customProgramCacheKey=()=>'flachwand'+s+dach;m.onBeforeCompile=g=>{g.vertexShader='varying vec2 vM;\n'+g.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvM=uv;');
-g.fragmentShader='varying vec2 vM;\n'+g.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+g.uniforms.pat=FXS.patina;g.fragmentShader='varying vec2 vM;uniform float pat;float pH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float pN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(pH(i),pH(i+vec2(1,0)),f.x),mix(pH(i+vec2(0,1)),pH(i+vec2(1,1)),f.x),f.y);}\n'+g.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+${dach?'':'if(pat>0.){vec3 pw=cameraPosition+(vec4(-vViewPosition,0.)*viewMatrix).xyz;vec2 pv=vec2(pw.x+pw.z,pw.y);float fl=smoothstep(.45,.8,pN(pv*vec2(.55,.5))*.65+pN(pv*2.3)*.35),la=smoothstep(.55,.9,pN(vec2(pv.x*3.5,pv.y*.3)));diffuseColor.rgb*=1.-.12*fl-.08*la;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.84,.9,.74),smoothstep(.6,.85,pN(pv*.23+5.))*.6);}'}
 {float l=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=max(vec3(0.),mix(vec3(l),diffuseColor.rgb,${s===2?'1.9':'1.5'}));${dach?`float r=fract(vM.y/.62),aw=fwidth(vM.y/.62);diffuseColor.rgb*=1.15*(1.-.16*smoothstep(.8-aw,.8+aw,r)*(1.-smoothstep(.25,.6,aw)));`:'diffuseColor.rgb*=vM.y<.5?.55:1.;'}}`)};return m};
 export const fensterFlach=`{vec2 uv=vLp/vSz+.5;vec4 tx=texture2D(map,(uv+vF.xy)*vec2(.25,.5));float st=step(.42,fract((uv.x*.6+uv.y)*1.1))*step(fract((uv.x*.6+uv.y)*1.1),.6);vec3 gl=mix(vec3(.16,.33,.5),vec3(.42,.66,.84),uv.y)+st*.1;gl*=mix(1.,.12,nacht);diffuseColor.rgb=mix(gl,tx.rgb,tx.a);fE=vec3(1.,.72,.36)*vF.w*nacht*.9*(1.-tx.a);}`;
 /* Bäume aus wenigen Flächen; Höhe 12 m als Grundmaß */
