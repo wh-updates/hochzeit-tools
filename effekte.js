@@ -5,12 +5,13 @@ export function teilchen(T,sc,N=260){const p=new Float32Array(N*3),f=new Float32
  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{hoehe:{value:800}},vertexShader:`attribute vec4 farbe;attribute float gr;uniform float hoehe;varying vec4 vF;void main(){vF=farbe;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=min(160.,gr*hoehe*projectionMatrix[1][1]*.5/max(.5,-mv.z));}`,
   fragmentShader:`varying vec4 vF;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;gl_FragColor=vec4(vF.rgb,vF.a*(1.-r*r));}`});
  const o=new T.Points(ge,m);o.frustumCulled=false;o.renderOrder=3;o.userData.ohneAO=o.userData.ohneKoll=true;sc.add(o);let n=0;
- return{neu(x,y,z,vx,vy,vz,gr,dauer,c,a){const i=n++%N;L[i]={x,y,z,vx,vy,vz,gr,dauer,t:0,c,a}},
-  tick(dt){m.uniforms.hoehe.value=innerHeight*devicePixelRatio;let an=false;for(let i=0;i<N;i++){const t=L[i];if(!t){g_[i]=0;continue}t.t+=dt;const u=t.t/t.dauer;if(u>=1){L[i]=null;g_[i]=0;f[i*4+3]=0;continue}an=true;t.x+=t.vx*dt;t.y+=t.vy*dt;t.z+=t.vz*dt;t.vx*=1-dt*1.2;t.vz*=1-dt*1.2;
+ return{neu(x,y,z,vx,vy,vz,gr,dauer,c,a){if(MOBIL)return;const i=n++%N;L[i]={x,y,z,vx,vy,vz,gr,dauer,t:0,c,a}},
+  tick(dt){if(MOBIL){o.visible=false;return}m.uniforms.hoehe.value=innerHeight*devicePixelRatio;let an=false;for(let i=0;i<N;i++){const t=L[i];if(!t){g_[i]=0;continue}t.t+=dt;const u=t.t/t.dauer;if(u>=1){L[i]=null;g_[i]=0;f[i*4+3]=0;continue}an=true;t.x+=t.vx*dt;t.y+=t.vy*dt;t.z+=t.vz*dt;t.vx*=1-dt*1.2;t.vz*=1-dt*1.2;
     p.set([t.x,t.y,t.z],i*3);f.set([t.c[0],t.c[1],t.c[2],t.a*(1-u)*Math.min(1,u*8)],i*4);g_[i]=t.gr*(.5+u*1.5)}o.visible=an||o.visible;ge.attributes.position.needsUpdate=ge.attributes.farbe.needsUpdate=ge.attributes.gr.needsUpdate=true;o.visible=an}}}
 /* Lichtsäule im Dunst: offener Kegel, hell an der Quelle, nach außen schwarz (additiv unsichtbar) */
 export function saeule(T,r0,r1,l,seg=10){const g=new T.CylinderGeometry(r0,r1,l,seg,4,true).translate(0,-l/2,0),p=g.attributes.position,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const a=Math.pow(Math.max(0,1+p.getY(i)/l),1.6);c.set([a,a*.92,a*.75],i*3)}g.setAttribute('color',new T.BufferAttribute(c,3));return g}
-export const saeulenStoff=T=>new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false});
+const MOBIL=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
+export const saeulenStoff=T=>new T.MeshBasicMaterial({visible:!MOBIL,vertexColors:true,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false});
 
 export async function baueEffekte({T,sc,Q,coarse,ORT,H,sun,JZ,WE}){
  const P=teilchen(T,sc),pc=Q>0&&!coarse;let zeit=0,akk=0;

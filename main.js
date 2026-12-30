@@ -47,6 +47,8 @@ if(coarse&&!lade('leicht5',false)){merke('leicht5',true);merke('last',0);merke('
 if(coarse&&!lade('leicht4',false)){merke('leicht4',true);merke('meide',[]);merke('not',1);merke('versuche',0);merke('mini0',false);merke('laden',false)}
 if(coarse&&!lade('leicht3',false)){merke('leicht3',true);merke('meide',[]);merke('grafik',0);merke('mini',true);merke('not',1);merke('versuche',0);merke('mini0',false);merke('laden',false)}
 /* 2.0.3: Ursache der Abbrüche behoben, Sperren zurücknehmen und wieder mit voller Ausstattung starten */if(coarse&&!lade('leicht6',false)){merke('leicht6',true);merke('grafik',1);merke('mini',false);merke('not',1);merke('last',2);merke('schlicht',false);merke('meide',[]);merke('versuche',0);merke('mini0',false);merke('laden',false);merke('deckel',9)}
+/* 2.27.1: Handys liefen mit voller Ausstattung viel zu zäh – einmalig auf die leichte Stufe stellen (im Menü wieder umstellbar) */
+if(coarse&&!lade('leicht7',false)){merke('leicht7',true);merke('grafik',0);merke('mini',true);merke('stil',1);merke('not',1);merke('last',0);merke('schlicht',false);merke('auto',true);merke('meide',[]);merke('versuche',0);merke('laden',false);merke('deckel',9)}
 /* erste Stufe nach Gerät wählen, danach passt sich das Spiel selbst an */
 const AUTO=lade('auto',lade('grafik',null)===null||coarse);merke('auto',AUTO);
 const geraet=()=>{if(coarse)return 0;let n='';try{const g=document.createElement('canvas').getContext('webgl'),e=g.getExtension('WEBGL_debug_renderer_info');n=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER));g.getExtension('WEBGL_lose_context')?.loseContext()}catch{return 0}
@@ -59,7 +61,7 @@ const mon=new Date().getMonth(),auto=mon<2||mon>10?0:mon<5?1:mon<8?2:3,js=lade('
 const zp=new Date();if(js>=0&&js!==auto)zp.setMonth([0,3,6,9][js],15);zp.setHours(12,0,0,0);const son=sonne(zp),eg=son.el*180/Math.PI,LI=0;
 wetter(T,WE,Q);
 /* q: Kennwerte je Grafikstufe */
-const q=[{px:STIL?1.5:NOT>1?.8:mini?1:1.15,tex:256,weit:mini?STIL?340:240:380,fein:200,schatten:0,baum:STIL?mini?75:120:mini?0:22,cap:STIL?mini?36:80:mini?1:6,hecke:mini?18:32,gras:0,fenster:mini?14:30,kachel:STIL?mini?140:200:mini?25:70,imp:128,post:0},
+const q=[{px:STIL?(coarse?1.2:1.5):NOT>1?.8:mini?1:1.15,tex:256,weit:mini?STIL?340:240:380,fein:200,schatten:0,baum:STIL?mini?75:120:mini?0:22,cap:STIL?mini?36:80:mini?1:6,hecke:mini?18:32,gras:0,fenster:mini?14:30,kachel:STIL?mini?140:200:mini?25:70,imp:128,post:0},
 {px:1.5,tex:1024,weit:900,fein:400,schatten:coarse?1024:2048,baum:55,cap:40,hecke:80,gras:16,fenster:75,kachel:230,imp:256,post:coarse?0:1},
 {px:2,tex:1024,weit:1500,fein:520,schatten:4096,baum:85,cap:110,hecke:120,gras:26,fenster:120,kachel:420,imp:512,post:2}][Q];{const m=Q?1.7:1.3;q.weit*=Q?1.35:1.15;q.fenster*=m;q.hecke*=m;q.kachel*=1.6;q.baum*=Q?1.5:1.25;q.cap=Math.ceil(q.cap*1.6)}if(coarse&&Q){q.post=0;if(LAST===1)q.schatten=1024;if(LAST>1)q.schatten=0;if(LAST>2)Object.assign(q,{px:1.25,weit:800,baum:45,gras:10,kachel:200})}
 if(STIL)q.post=0;const pxMax=Math.min(devicePixelRatio,STIL||HOCH?2:Q?q.px:1.5,coarse?1.25:9,lade('deckel',9)),pxMin=Math.min(1,devicePixelRatio),pk='px'+Q+NOT+STIL;if(AUTO)q.px=Math.min(pxMax,Math.max(pxMin,lade(pk,q.px)));
