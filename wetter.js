@@ -2,8 +2,13 @@
 export const NASS={value:0};
 /* Farblook: Farbstich (rgb) und Sättigung (w), wird von tag.js je Tages- und Jahreszeit gesetzt */
 export const GRAD={value:{x:1,y:1,z:1,w:1}};
+/* Kino-Look: Farbe der Schatten (w = Kontrast) und der Lichter (w = angehobenes Schwarz), je Tageszeit von tag.js */
+export const GS={value:{x:-.012,y:.006,z:.028,w:.3}},GH={value:{x:.03,y:.01,z:-.028,w:0}};
 export function wetter(T,WE,Q){const S=T.ShaderChunk;
-const UL=T.ShaderLib;for(const k of['lambert','phong','standard','physical'])Object.assign(UL[k].uniforms,{nass:{value:0},grad:{value:{x:1,y:1,z:1,w:1}}});const kl=T.UniformsUtils.clone;T.UniformsUtils.clone=u=>{const r=kl(u);if(r.nass)r.nass=NASS;if(r.grad)r.grad=GRAD;return r};
+const UL=T.ShaderLib;for(const k of['lambert','phong','standard','physical'])Object.assign(UL[k].uniforms,{nass:{value:0},grad:{value:{x:1,y:1,z:1,w:1}}});
+for(const k of['basic','lambert','phong','standard','physical','sprite','points']){Object.assign(UL[k].uniforms,{gs:{value:{x:0,y:0,z:0,w:0}},gh:{value:{x:0,y:0,z:0,w:0}}});
+UL[k].fragmentShader='uniform vec4 gs,gh;\n'+UL[k].fragmentShader.replace('#include <fog_fragment>',`#include <fog_fragment>
+{vec3 kg=sqrt(max(gl_FragColor.rgb,vec3(0.))),kc=clamp(kg,0.,1.);kg+=(kc*kc*(3.-2.*kc)-kc)*gs.w;float kl=clamp(dot(kg,vec3(.3,.6,.1)),0.,1.),ks=1.-kl;kg=mix(vec3(kl),kg,1.-.4*step(.001,gs.w)*gs.w);kg=max(vec3(0.),kg+gs.xyz*ks*sqrt(ks)+gh.xyz*smoothstep(.25,1.,kl)+gh.w*ks*ks*ks);gl_FragColor.rgb=kg*kg;}`)}const kl=T.UniformsUtils.clone;T.UniformsUtils.clone=u=>{const r=kl(u);if(r.nass)r.nass=NASS;if(r.grad)r.grad=GRAD;if(r.gs)r.gs=GS;if(r.gh)r.gh=GH;return r};
 S.lights_pars_begin+=`
 uniform float nass;uniform vec4 grad;
 float wH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}

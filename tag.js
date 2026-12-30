@@ -1,5 +1,5 @@
 /* Laufende Uhrzeit und wechselndes Wetter. Alle Lichtwerte gleiten, nichts wird neu geladen */
-import {sonne,GRAD} from './wetter.js';
+import {sonne,GRAD,GS,GH} from './wetter.js';
 import {ersatz} from './start.js';
 export const TAGLANG=30*60;/* echte Sekunden je Spieltag */
 export function baueTag(X,o){const {T,sc,ren,JZ,WE,stil,sd,NASS}=X,{sun,sun2,dome,himF,wolken,scheibe,setB0,setEl,datum,fest:fest0,wart}=o;let fest=fest0;const C=h=>new T.Color(h),kl=(a,b,x)=>Math.max(a,Math.min(b,x)),sm=(a,b,x)=>{x=kl(0,1,(x-a)/(b-a));return x*x*(3-2*x)};
@@ -9,7 +9,10 @@ const tm=C(0),mix=(l,z)=>{z.copy(l[0]).lerp(l[1],grau).lerp(l[2],daem*(1-grau*.6
 const hemi=sc.children.find(c=>c.isHemisphereLight)||null,q=new Date(datum),env=[],drin=new Set();let sam=0;/* auch später geladene Bodenkacheln nachts abdunkeln */const samm=()=>{sam=performance.now();sc.traverse(m=>{for(const a of Array.isArray(m.material)?m.material:[m.material])if(a&&a.envMapIntensity!==undefined&&!drin.has(a)){drin.add(a);env.push([a,a.envMapIntensity])}})};if(!hemi)samm();
 const nf=sc.fog.color,echt=m=>ersatz.get(m)||m;
 function setze(){q.setHours(0,0,0,0);q.setTime(q.getTime()+std*36e5);const s=sonne(q);el=X.innen?.8:s.el;az=s.az;const eg=el*180/Math.PI,gA=grau;if(X.innen)grau=0;n=1-sm(-9,5,eg);daem=Math.exp(-(((eg-2)/6.5)**2));
-{const j=[[.95,.98,1.06,.9],[1,1.02,.99,1.1],[1.03,1.01,.97,1.1],[1.07,.99,.9,1.06]][JZ],a=[1.1,.98,.86],b=[.86,.93,1.14],m=(i)=>{let v=j[i];v*=1+(a[i]-1)*daem*(1-grau);return v+(v*b[i]-v)*n};GRAD.value.x=m(0);GRAD.value.y=m(1);GRAD.value.z=m(2);GRAD.value.w=j[3]*(1-.22*grau)*(1-.18*n)}const B=stil?zahl(.9,.86,.95,1.45):zahl(1.35+Math.max(0,20-eg)*.018,1.3,1.4,1.75);setB0(B);mix(farben.nebel,nf);if(stil)nf.multiplyScalar(1/B);sc.background.copy(nf);
+{const j=[[.95,.98,1.06,.9],[1,1.02,.99,1.1],[1.03,1.01,.97,1.1],[1.07,.99,.9,1.06]][JZ],a=[1.1,.98,.86],b=[.86,.93,1.14],m=(i)=>{let v=j[i];v*=1+(a[i]-1)*daem*(1-grau);return v+(v*b[i]-v)*n};GRAD.value.x=m(0);GRAD.value.y=m(1);GRAD.value.z=m(2);GRAD.value.w=j[3]*(1-.22*grau)*(1-.18*n)}
+/* Kino-Look: Tag warm/blaugrün, Dämmerung Gold gegen Petrol, Nacht tiefblau mit warmen Lampen, bei grauem Wetter zurückhaltend */
+{const g=(tag,dm,na,tr)=>{let v=tag+(tr-tag)*grau;v+=(dm-v)*daem*(1-grau*.7);return v+(na-v)*n};const o=GS.value,h=GH.value;
+o.x=g(-.055,-.11,-.11,-.02);o.y=g(.01,-.004,-.012,.004);o.z=g(.075,.16,.19,.045);o.w=g(.5,.58,.34,.24);h.x=g(.075,.22,.012,.012);h.y=g(.022,.055,.008,.004);h.z=g(-.08,-.18,.03,-.006);h.w=g(0,.012,.018,.008)}const B=stil?zahl(.9,.86,.95,1.45):zahl(1.35+Math.max(0,20-eg)*.018,1.3,1.4,1.75);setB0(B);mix(farben.nebel,nf);if(stil)nf.multiplyScalar(1/B);sc.background.copy(nf);
 if(himF){himF.unten.copy(nf);mix(farben.oben,himF.oben).multiplyScalar(1/B);himF.wolke&&mix(farben.wolke,himF.wolke).multiplyScalar(1/B)}else{const k=zahl(.95,.5,.62,.03);dome.material.color.setRGB(k*(1+daem*.25),k*(1-daem*.12),k*(1-daem*.3));if(dome.userData.gr)dome.userData.gr.value=grau}
 if(wolken)wolken.scale.setScalar(o.weit*1.36);
 /* unter dem Horizont übernimmt der Mond */
