@@ -45,7 +45,7 @@ for(const u of[37,39]){kasten(u,u+1.6,.1,.16,8.7,9.45,0x6a7075);kasten(u,u+1.6,1
 kasten(5,6.1,0,1.9,8.75,9.45,0xc8202a);kasten(5.1,6,.9,1.7,8.73,8.76,0xd8ecf4);
 /* Stehtisch und Bank */
 stab([-3,0,6],[-3,1.05,6],.05,0x9aa0a4);n.rohr(P(-3,1.05,6),P(-3,1.1,6),.36,0xf2f2ee,.36,16);stab([-3,.3,6],[-3,.9,6],.09,0xd63c78);
-for(const v of[8,9.2]){kasten(-5.6,-3.8,.42,.5,v-.22,v+.22,0x2b2724);for(const u of[-5.4,-4])kasten(u-.06,u+.06,0,.42,v-.18,v+.18,0x202326)}kasten(-5.5,-3.9,.72,.8,8.3,8.9,0x2b2724);for(const u of[-5.3,-4.1])kasten(u-.05,u+.05,0,.72,8.5,8.7,0x202326);
+for(const v of[8,9.2]){{const p=an(-4.7,v),q=an(-4.7,v<8.6?v+1:v-1);(X.BAENKE||=[]).push(['bench',p[0],p[1],Math.atan2(q[1]-p[1],q[0]-p[0])])}kasten(-5.6,-3.8,.42,.5,v-.22,v+.22,0x2b2724);for(const u of[-5.4,-4])kasten(u-.06,u+.06,0,.42,v-.18,v+.18,0x202326)}kasten(-5.5,-3.9,.72,.8,8.3,8.9,0x2b2724);for(const u of[-5.3,-4.1])kasten(u-.05,u+.05,0,.72,8.5,8.7,0x202326);
 /* Preismast: zwei rote Klingen */
 for(const[v,h,k]of[[8.6,9.4,.9],[9.5,7.6,.7]]){const a=V3(-7.2,0,v),b=V3(-7.2,0,v+.45),c=V3(-7.2,h,v+k+.5),d=V3(-7.2,h-.5,v+k+.2);quad(n,a,b,c,d,0xc8161d);quad(n,V3(-7.35,0,v),V3(-7.35,0,v+.45),V3(-7.35,h,v+k+.5),V3(-7.35,h-.5,v+k+.2),0xa81218)}
 const mat=(o)=>new T.MeshStandardMaterial({vertexColors:true,...o});

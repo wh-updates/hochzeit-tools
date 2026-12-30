@@ -18,9 +18,11 @@ const nachbarn=[[1,0],[-1,0],[0,1],[0,-1]];
 for(let j=1;j<N-1;j++)for(let i=1;i<W-1;i++){const k=j*W+i;if(!zel[k])continue;for(const[a,b]of nachbarn){const x=x0+i+a+.5,y=y0+j+b+.5;if(!zel[k+b*W+a]&&H0(x,y)>SEE+.6){weg[k]=0;q.push(k);break}}}
 for(let n=0;n<q.length;n++){const k=q[n];for(const[a,b]of nachbarn){const m=k+b*W+a;if(zel[m]&&weg[m]>weg[k]+1){weg[m]=weg[k]+1;q.push(m)}}}
 const drin=(x,y)=>{const i=Math.floor(x)-x0,j=Math.floor(y)-y0;return i>=0&&j>=0&&i<W&&j<N&&zel[j*W+i]>0};
-/* Höhe: vom Ufer in einer Rampe auf Deckhöhe, geglättet; zwischen den Zellmitten weich */
-let hz=new Float32Array(W*N);for(let k=0;k<W*N;k++)hz[k]=Math.min(top,SEE+.9+Math.min(weg[k],1e4)*.14);
-for(let it=0;it<10;it++){const n=hz.slice();for(let j=1;j<N-1;j++)for(let i=1;i<W-1;i++){const k=j*W+i;if(!zel[k])continue;let s=hz[k],c=1;for(const m of[k-1,k+1,k-W,k+W,k-W-1,k-W+1,k+W-1,k+W+1])if(zel[m]){s+=hz[m];c++}n[k]=s/c}hz=n}
+/* Deck waagerecht auf Pfählen, auch über Strand und Düne; nur wenn der Zugang tiefer liegt, führt eine Rampe hinauf */
+let wu=-1,hw=-1e9;for(let j=0;j<N;j++)for(let i=0;i<W;i++){if(!zel[j*W+i])continue;const h=H0(x0+i+.5,y0+j+.5);if(h>hw){hw=h;wu=j*W+i}}
+const ab=new Float32Array(W*N).fill(1e9),r=[wu];ab[wu]=0;
+for(let n=0;n<r.length;n++){const k=r[n];for(const[a,b]of nachbarn){const m=k+b*W+a;if(zel[m]&&ab[m]>ab[k]+1){ab[m]=ab[k]+1;r.push(m)}}}
+let hz=new Float32Array(W*N);for(let k=0;k<W*N;k++)hz[k]=Math.min(top,Math.max(SEE+.9,hw)+Math.min(ab[k],1e4)*.14);
 /* Höhen nach außen fortsetzen, damit die Kanten nicht absacken */
 const gilt=new Uint8Array(W*N);for(let k=0;k<W*N;k++)gilt[k]=zel[k];
 for(let it=0;it<80;it++){const neu=[];for(let j=1;j<N-1;j++)for(let i=1;i<W-1;i++){const k=j*W+i;if(gilt[k])continue;let s=0,c=0;for(const m of[k-1,k+1,k-W,k+W])if(gilt[m]){s+=hz[m];c++}if(c)neu.push([k,s/c])}for(const[k,h]of neu){hz[k]=h;gilt[k]=1}}
@@ -53,6 +55,7 @@ if((i%4===0&&j%4===0&&nahUmriss(x,y))||(rand.length&&(i+j)%4===0&&!nahUmriss(x,y
 {const a=teile[0],o=a.reduce((m,q)=>H0(q[0],q[1])>H0(m[0],m[1])?q:m),e=a.reduce((m,q)=>Math.hypot(q[0]-o[0],q[1]-o[1])>Math.hypot(m[0]-o[0],m[1]-o[1])?q:m),l=Math.hypot(e[0]-o[0],e[1]-o[1])||1,ux=(e[0]-o[0])/l,uy=(e[1]-o[1])/l,w=Math.atan2(uy,ux);
 for(let t=0;t<l;t+=.6)for(let s=-14;s<=14;s++){const x=o[0]+ux*t-uy*s,y=o[1]+uy*t+ux*s;if(teile.some(p=>[-.5,0,.5].every(d=>inUmriss(p,x-uy*d,y+ux*d))))feld(holz,x,y).box(x,hoehe(x,y)+.03,-y,.09,.02,1.02,0x4d3d2c,w)}}
 /* Geländer und Laternen entlang der Umrisse */
+for(const p of teile)for(let i=1;i<p.length;i++){const[ax,ay]=p[i-1],[bx,by]=p[i],l=Math.hypot(bx-ax,by-ay);if(!geschl(p))continue;for(let t=0;t<l;t+=.6){const x=ax+(bx-ax)*t/l,y=ay+(by-ay)*t/l;if(H0(x,y)<hoehe(x,y)-1&&H0(x,y)>SEE)(X.wz||=[]).push([x,y,.3])}}
 for(const p of teile){const zu=Math.hypot(p[0][0]-p.at(-1)[0],p[0][1]-p.at(-1)[1])<.5;let weit=0;
 for(let i=1;i<p.length;i++){const[ax,ay]=p[i-1],[bx,by]=p[i],l=Math.hypot(bx-ax,by-ay);if(l<.3)continue;const ux=(bx-ax)/l,uy=(by-ay)/l;
 for(const s of zu?[0]:[-1.5,1.5]){const n=Math.ceil(l/2);let vor=null;for(let k=0;k<=n;k++){const t=l*k/n,x=ax+ux*t-uy*s,y=ay+uy*t+ux*s,h=hoehe(x,y);
