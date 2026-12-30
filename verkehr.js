@@ -1,7 +1,7 @@
 /* Straßenverkehr: Autos fahren rechts, kommen entgegen, halten Abstand und überholen langsame Radfahrer mit Seitenabstand */
 import {netz} from './stadt.js';
 import {radfeld} from './wagenbau.js';
-import {modell,mische,anzahl,innenAuto,scheibenStoff,dunkelStoff} from './autos.js';
+import {modell,mische,anzahl,innenAuto,scheibenStoff} from './autos.js';
 export function baueVerkehr(X){
 const {T,sc,D,H,zelle,Q,LI,WE,S,mini}=X,N=mini?5:[7,10,14][Q],RT=(a,b)=>a+(b-a)*Math.random();
 const kn=[],idx=new Map(),kanten=[];const K=p=>{const k=p[0].toFixed(1)+'|'+p[1].toFixed(1);let i=idx.get(k);if(i===undefined){i=kn.length;idx.set(k,i);kn.push({x:p[0],y:p[1],n:[]})}return i};
@@ -36,7 +36,7 @@ const vw=new T.Vector3();let ac=null,start=true;const hupe=()=>{try{ac=ac||new(w
 function tick({dt,now,px,py,hd,v,over,fuss,cam,sturz,pb=0,pl=0}){let stoss=null;const pvx=Math.cos(hd)*v,pvy=Math.sin(hd)*v;for(const a of autos){if(over){a.g.visible=false;continue}
 if(X.nacht&&a!==autos[0]&&(a.aus||Math.hypot(a.x-px,a.y-py)>60)){a.aus=true;a.g.visible=false;continue}
 if(a.aus){a.warte-=dt;if(a.warte<0||start){a.warte=1+Math.random()*2;neu(a,px,py,cam,start)}if(a.aus)continue}
-a.g.visible=true;const dp=Math.hypot(a.x-px,a.y-py);{const nah=dp<18,u=a.g.userData;if(u.innen.visible!==nah){u.innen.visible=nah;u.scheibe.material=nah?scheibenStoff(T):dunkelStoff(T)}}if(dp>270||a.st>12&&dp>28||a.st>20&&(cam.getWorldDirection(vw),(a.x-px)*vw.x-(a.y-py)*vw.z<-4)||a.st>45){a.aus=true;a.g.visible=false;a.warte=Math.random()*2;continue}
+a.g.visible=true;const dp=Math.hypot(a.x-px,a.y-py);{const u=a.g.userData;u.innen.visible=dp<70;if(u.scheibe.material!==scheibenStoff(T))u.scheibe.material=scheibenStoff(T)}if(dp>270||a.st>12&&dp>28||a.st>20&&(cam.getWorldDirection(vw),(a.x-px)*vw.x-(a.y-py)*vw.z<-4)||a.st>45){a.aus=true;a.g.visible=false;a.warte=Math.random()*2;continue}
 while(a.p[a.p.length-1].s-a.s<90)if(!weiter(a))break;while(a.p.length>12&&a.p[2].s<a.s-25)a.p.shift();a.n=1;
 const L=lage(a,a.x,a.y,a.s-6,a.s+10);if(L)a.s=L.s;const jetzt=ort(a,a.s,0,r1),b=jetzt.b,ln=spur(b.w),hx=Math.cos(a.h),hy=Math.sin(a.h),rest=a.p[a.p.length-1].s-a.s;let v0=b.g*a.eile*(WE===2?.62:X.regen>.3?.85:1);
 /* Kurven und Wegende */
