@@ -1,7 +1,7 @@
 /* Straßenverkehr: Autos fahren rechts, kommen entgegen, halten Abstand und überholen langsame Radfahrer mit Seitenabstand */
 import {netz} from './stadt.js';
 import {radfeld} from './wagenbau.js';
-import {modell,mische,anzahl,innenAuto,scheibenStoff} from './autos.js';
+import {modell,mische,alltag,innenAuto,scheibenStoff} from './autos.js';
 import {lichtKegel} from './licht.js';
 import {fahrer,sitzPlatz} from './fahrer.js';
 export function baueVerkehr(X){
@@ -11,7 +11,7 @@ for(const w of D.W){if(w[4]||w[5]==='G'||w[1]<4.5)continue;const g=w[0]==='secon
 /* geparkte Autos als Hindernisse am Rand */
 const park=D.CARS.map(c=>[c[0],c[1]]);
 /* ---------- Modell ---------- */
-const FARBEN=[0x23272b,0xc9cdd0,0x8a9095,0xf1f1ee,0x1f3d66,0x7c1f22,0x2f5a45,0xb8b2a4,0x3c6e9c,0xd8a21c],hell=new T.MeshBasicMaterial({color:0xf4f6f6}),SORTEN=mische([...Array(anzahl()).keys()],Date.now()),RAEDER=radfeld(X,S.radN,S.restM,N+3);
+const FARBEN=[0x23272b,0xc9cdd0,0x8a9095,0xf1f1ee,0x1f3d66,0x7c1f22,0x2f5a45,0xb8b2a4,0x3c6e9c,0xd8a21c],hell=new T.MeshBasicMaterial({color:0xf4f6f6}),SORTEN=mische(alltag(),Date.now()),RAEDER=radfeld(X,S.radN,S.restM,N+3);
 let kegel=null;{const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(6,32,2,30,32,90);r.addColorStop(0,'rgba(255,240,205,.75)');r.addColorStop(1,'rgba(255,240,205,0)');g.fillStyle=r;g.beginPath();g.moveTo(0,22);g.lineTo(128,0);g.lineTo(128,64);g.lineTo(0,42);g.fill();kegel=new T.MeshBasicMaterial({color:X.stil?0xffffff:0x2b2924,map:new T.CanvasTexture(c),transparent:true,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-6});kegel.opacity=0}X.beiLicht.push(n=>{kegel.opacity=n;kegel.visible=n>.04;hell.color.setRGB(.96+1.3*n,.96+1.2*n,.96+.9*n)});
 const kG=new T.PlaneGeometry(15,6);kG.rotateX(-Math.PI/2);kG.translate(9.6,.09,0);const schG=new T.PlaneGeometry(4.9,2.5);schG.rotateX(-Math.PI/2);schG.translate(0,.05,0);let schM=null;if(!Q){const c=document.createElement('canvas');c.width=64;c.height=32;const g=c.getContext('2d');g.filter='blur(4px)';g.fillStyle='rgba(0,0,0,.62)';g.fillRect(8,7,48,18);schM=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5})}
 const autos=[],extra=[],alle=()=>extra.length?autos.concat(extra.filter(q=>!q.aus)):autos;for(let i=0;i<N;i++){const g=new T.Group(),lack=new T.MeshPhysicalMaterial({color:FARBEN[i%FARBEN.length],roughness:.35,metalness:.25,clearcoat:1,clearcoatRoughness:.08}),ty=modell(T,SORTEN[i%SORTEN.length],1),brM=new T.MeshBasicMaterial({color:0x6d1010}),blM=[0,1].map(()=>new T.MeshBasicMaterial({color:0x8a5a1a}));g.add(new T.Mesh(ty.kar,lack),new T.Mesh(ty.ohne,S.restM),new T.Mesh(ty.st,hell),new T.Mesh(ty.br,brM),new T.Mesh(ty.bl[0],blM[0]),new T.Mesh(ty.bl[1],blM[1]));g.userData.rad=ty.rad;{const sh=new T.Mesh(ty.gl,scheibenStoff(T)),innen=innenAuto(T,ty);sh.renderOrder=2;g.add(sh,innen);g.userData.innen=innen;g.userData.gb=ty.gb;g.userData.scheibe=sh}if(ty.offen)g.add(insassen(i));g.children[0].castShadow=g.children[1].castShadow=Q>0;g.add(lichtKegel(X,2.15,14,3));if(schM)g.add(new T.Mesh(schG,schM));g.visible=false;sc.add(g);g.scale.setScalar(RT(.98,1.04));autos.push({i,g,brM,blM,aus:true,x:0,y:0,h:0,v:0,off:0,warte:Math.random()*3,st:0,hup:0,neig:0,weg:0,lenk:0})}

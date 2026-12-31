@@ -100,13 +100,16 @@ cache.set(key,out);return out}
 export function mitRaedern(T,n,rG,rad){const e=new T.Vector3(),q=new T.Quaternion();for(const x of rad.x)for(const s of[1,-1]){q.setFromAxisAngle(e.set(0,1,0),s>0?0:Math.PI);n.geo(rG,new T.Matrix4().compose(new T.Vector3(x,rad.y,s*rad.z),q,new T.Vector3(rad.s,rad.s,rad.s)),0xffffff)}return n}
 
 /* ---------- 34 zivile Modelle von grab3d.com (CC0 1.0), umgewandelt nach autos.json ---------- */
+/* "Executive Sedan", "Hot Hatchback", "Retro City Car", "Electric Fastback" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0; verändert: vereinfacht, Räder und Innenraum ersetzt */
 let MD=null;const mc=new Map();
 export function setzeModelle(d){MD=d}
 const b64=(s,K)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new K(u.buffer)};
 export const modellNr=n=>MD.findIndex(m=>m.name===n);
 /* parken duerfen nur Wagen, die in eine Parkluecke passen */
-const PARK_NEIN=/race-car|dune-buggy/;
+const PARK_NEIN=/race-car|dune-buggy|lowrider|rally-car|muscle-car/;
 export function parkbar(){return MD.map((m,i)=>i).filter(i=>MD[i].laenge<5.05&&!PARK_NEIN.test(MD[i].name))}
+/* im Verkehr nur Alltagswagen */
+export const alltag=()=>MD.map((m,i)=>i).filter(i=>!PARK_NEIN.test(MD[i].name));
 /* gemischte Reihenfolge, je Startwert anders */
 export function mische(l,s){const a=l.slice();let z=(s>>>0)||1;for(let i=a.length-1;i>0;i--){z=(Math.imul(z,1664525)+1013904223)>>>0;const j=(z>>>8)%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 export const anzahl=()=>MD.length;
@@ -165,6 +168,7 @@ for(const s of[-1,1]){const z=s*m.breite*.3;if(teile[2].p.length<60)kiste(teile[
 const geo=q=>{const g=new T.BufferGeometry(),n=q.p.length/3;g.setAttribute('position',new T.Float32BufferAttribute(q.p,3));g.setAttribute('normal',new T.BufferAttribute(Int8Array.from(q.n),3,true));g.setAttribute('color',new T.BufferAttribute(Uint8Array.from(q.c),3,true));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(n*2),2));g.computeBoundingSphere();return g};
 /* Scheiben vom Rest trennen: durchsichtig, dahinter der Innenraum */
 const R=teile[1],ohne={p:[],n:[],c:[]},gl={p:[],n:[],c:[]},gb=[1e9,-1e9,0,0];for(let k=0;k<R.p.length;k+=9){const y=(R.p[k+1]+R.p[k+4]+R.p[k+7])/3,g=R.c[k]<8&&R.c[k+1]>7&&R.c[k+1]<13&&R.c[k+2]>10&&R.c[k+2]<16&&y>.8,z=g?gl:ohne;for(let e=0;e<9;e++){z.p.push(R.p[k+e]);z.n.push(R.n[k+e]);z.c.push(R.c[k+e])}if(g)for(let e=0;e<9;e+=3){gb[0]=Math.min(gb[0],R.p[k+e]);gb[1]=Math.max(gb[1],R.p[k+e]);gb[2]=Math.max(gb[2],R.p[k+e+1]);gb[3]=Math.max(gb[3],Math.abs(R.p[k+e+2]))}}
+if(m.innen)gb.splice(0,4,...m.innen);
 /* die einfachen Sitze des Modells weichen dem neuen Innenraum */
 if(gb[1]>gb[0]){const o={p:[],n:[],c:[]},a=Math.min(gb[0],gb[1]-2.2),drin=k=>ohne.p[k]>a&&ohne.p[k]<gb[1]-.05&&ohne.p[k+1]>.34&&ohne.p[k+1]<gb[2]-.02&&Math.abs(ohne.p[k+2])<gb[3]-.07;for(let k=0;k<ohne.p.length;k+=9){if(drin(k)&&drin(k+3)&&drin(k+6))continue;for(let e=0;e<9;e++){o.p.push(ohne.p[k+e]);o.n.push(ohne.n[k+e]);o.c.push(ohne.c[k+e])}}ohne.p=o.p;ohne.n=o.n;ohne.c=o.c}
 /* die Karosserie ist in Gürtelhöhe zugedeckelt: diesen Deckel in der Kabine öffnen */
