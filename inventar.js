@@ -68,4 +68,4 @@ const merke=(l)=>{for(const f of l){const k=rk(Math.floor(f.x),Math.floor(f.y));
 const vergiss=l=>{for(const f of l){const k=rk(Math.floor(f.x),Math.floor(f.y)),a=RASTER.get(k);if(a){const i=a.indexOf(f);if(i>=0)a.splice(i,1)}}};
 /* Fahrzeug streift Pfosten oder Schild: es kippt weg */
 function ramm(x,y,ri){for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const f of RASTER.get((((Math.floor(x))>>3)+i)+'_'+(((Math.floor(y))>>3)+j))||[]){if(f.um||Math.hypot(f.x-x,f.y-y)>1.25)continue;f.um=1;for(const[m,n]of f.ms||[]){setze(m,n,f,1.45,ri);m.instanceMatrix.needsUpdate=true}}}
-return{daten:DATEN,zaeune,zeichen,inst,G,matt,farbe,merke,vergiss,ramm}}
+return{quader,daten:DATEN,zaeune,zeichen,inst,G,matt,farbe,merke,vergiss,ramm}}
