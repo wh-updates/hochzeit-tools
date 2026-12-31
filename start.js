@@ -1,13 +1,14 @@
 /* Schonender Grafikstart fürs Handy: Grafikprogramme und Formen einzeln vorbereiten statt alles im ersten Bild */
 import * as T from 'three';
+import {hatZusatz} from './lichtwelt.js';
 const hat=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),warte=ms=>new Promise(r=>setTimeout(r,ms));
 /* Notstufe: einfache Beleuchtung mit deutlich kleineren Grafikprogrammen */
 export const ersatz=new Map();
 export function einfach(sc,LI,truebe,karg,teile){
  const alt=ersatz,um=(m,fig)=>{if(!m||!m.isMeshStandardMaterial)return m;if(alt.has(m))return alt.get(m);/* Fahrer und Leute behalten Glanz und Stoffstruktur */const n=fig?new T.MeshPhongMaterial():new T.MeshLambertMaterial();
   for(const k of['name','map','alphaMap','alphaTest','alphaHash','transparent','opacity','side','vertexColors','depthWrite','depthTest','emissiveMap','emissiveIntensity','fog','polygonOffset','polygonOffsetFactor','polygonOffsetUnits','visible','forceSinglePass','blending','toneMapped'])if(m[k]!==undefined)n[k]=m[k];
-  n.color=m.color;if(fig){n.bumpMap=m.bumpMap;n.bumpScale=(m.bumpScale||0)*2;const gl=1-(m.roughness??1);n.shininess=8+gl*gl*140;n.specular=new T.Color().setScalar(.04+gl*gl*.75+(m.metalness||0)*.25)}n.emissive=m.emissive;n.userData=m.userData;const d={...m.defines};delete d.STANDARD;delete d.PHYSICAL;if(Object.keys(d).length)n.defines=d;
-  if((!karg||fig||m.userData.patch)&&hat(m,'onBeforeCompile')){n.onBeforeCompile=m.onBeforeCompile;const ck=hat(m,'customProgramCacheKey')?m.customProgramCacheKey.call(m):m.onBeforeCompile.toString();n.customProgramCacheKey=()=>(fig?'P':'L')+ck}
+  n.color=m.color;if(fig){n.bumpMap=m.bumpMap;n.bumpScale=(m.bumpScale||0)*2;const gl=1-(m.roughness??1);n.shininess=8+gl*gl*140;n.specular=new T.Color().setScalar(.04+gl*gl*.75+(m.metalness||0)*.25)}n.emissive=m.emissive;n.userData=m.userData;const d={...m.defines};delete d.STANDARD;if('PHYSICAL' in d){delete d.PHYSICAL;d.LW_RAND=''}if(Object.keys(d).length)n.defines=d;
+  if((!karg||fig||m.userData.patch)&&hatZusatz(m)){n.onBeforeCompile=m.onBeforeCompile;const ck=hat(m,'customProgramCacheKey')?m.customProgramCacheKey.call(m):m.onBeforeCompile.toString();n.customProgramCacheKey=()=>(fig?'P':'L')+ck}
   alt.set(m,n);return n};
  const geh=(o,fig)=>{fig=fig||!!o.userData.figur;const m=o.material;if(m&&(Array.isArray(m)||m.isMeshStandardMaterial))o.material=Array.isArray(m)?m.map(x=>um(x,fig)):um(m,fig);for(const c of o.children)geh(c,fig)},alle=()=>geh(sc,false);alle.teil=o=>{let f=false;for(let p=o.parent;p;p=p.parent)f=f||!!p.userData.figur;geh(o,f)};alle();
  sc.environment=null;sc.add(new T.HemisphereLight([0xcfdcec,0xc9b4b4,0x27344e][LI],[0x7c7a6c,0x5e5550,0x10131c][LI],[truebe?3:2.6,1.7,1.1][LI]));return alle}

@@ -95,10 +95,11 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.55,smoothstep(
  let laeuft=0,letzt=0;
  /* Abstand des Fahrers zur Kachel */
  const abst=(k,x,y)=>Math.hypot(Math.max(0,k.ox-x,x-k.ox-1000),Math.max(0,k.oy-y,y-k.oy-1000));
- function tick(px,py,now){if(now-letzt<250)return;letzt=now;
+ /* bx,by = Blickrichtung: vorausliegende Kacheln zuerst, im Rücken nur die nahen */
+ function tick(px,py,now,bx=0,by=0){if(now-letzt<250)return;letzt=now;
   for(const k of [...K.values()]){const d=abst(k,px,py);if(d>R+700){frei(k);continue}if(k.nah){const f=d<(k.fein?(coarse?140:320):(coarse?100:260));if(f!==k.fein||k.nah[0].visible!==f){k.fein=f;for(const m of k.nah)m.visible=f;for(const m of k.weit)m.visible=!f}}}
   if(laeuft>=2)return;let best=null,bd=R;const a=Math.floor((px+OE)/1000),b=Math.floor((py+ON)/1000),w=Math.ceil(R/1000)+1;
-  for(let i=a-w;i<=a+w;i++)for(let j=b-w;j<=b+w;j++){const n=rund(i,j);if(!da.has(n)||K.has(n))continue;const ox=i*1000-OE,oy=j*1000-ON;if(ox>X0&&ox+1000<X1&&oy>Y0&&oy+1000<Y1)continue;const d=abst({ox,oy},px,py);if(d<bd){bd=d;best={n,ox,oy}}}
+  for(let i=a-w;i<=a+w;i++)for(let j=b-w;j<=b+w;j++){const n=rund(i,j);if(!da.has(n)||K.has(n))continue;const ox=i*1000-OE,oy=j*1000-ON;if(ox>X0&&ox+1000<X1&&oy>Y0&&oy+1000<Y1)continue;let d=abst({ox,oy},px,py);if(d>250){const u=ox+500-px,v=oy+500-py;d*=1+.8*(1-(u*bx+v*by)/(Math.hypot(u,v)||1))/2}if(d<bd){bd=d;best={n,ox,oy}}}
   if(best){laeuft++;K.set(best.n,best);lade(best).catch(e=>{console.warn('Umland',best.n,e);best.weg=true}).finally(()=>laeuft--)}}
  const strasse=(x,y)=>{let n='',d=12;for(const w of umWege){if(!w.n||x<w.a-12||x>w.x+12||y<w.b-12||y>w.y+12)continue;for(let i=1;i<w.p.length;i++){const[ax,ay]=w.p[i-1],dx=w.p[i][0]-ax,dy=w.p[i][1]-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1))),e=Math.hypot(x-ax-t*dx,y-ay-t*dy);if(e<d){d=e;n=w.n}}}return n};
  return{tick,strasse,hoehe,zelle,ursprung:o,stand:()=>`${[...K.values()].filter(k=>k.gr).length} Inselkacheln`,warte:()=>laeuft}

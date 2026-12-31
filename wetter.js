@@ -6,7 +6,7 @@ export const GRAD={value:{x:1,y:1,z:1,w:1}};
 export const GS={value:{x:-.012,y:.006,z:.028,w:.3}},GH={value:{x:.03,y:.01,z:-.028,w:0}};
 /* Schalter für die Effekte aus dem Menü */
 const an=k=>{try{return{value:JSON.parse(localStorage.getItem('pb_fx_'+k))===0?0:1}}catch{return{value:1}}};
-export const FXS={abend:an('abend'),leucht:an('leucht'),spiegel:an('spiegel'),patina:an('patina')};
+export const FXS={abend:an('abend'),leucht:an('leucht'),spiegel:an('spiegel'),patina:an('patina'),nebel:an('nebel'),rand:an('rand'),bluete:an('bluete'),comic:{value:0}};try{FXS.comic.value=localStorage.pb_fx_comic==='1'?1:0}catch{};
 export const SP={da:false,an:{value:0},bild:{value:null},m:{value:null},h:{value:0}};
 export function wetter(T,WE,Q){const S=T.ShaderChunk;SP.da=WE===0;SP.m.value=new T.Matrix4();
 const UL=T.ShaderLib;for(const k of['lambert','phong','standard','physical'])Object.assign(UL[k].uniforms,{nass:{value:0},grad:{value:{x:1,y:1,z:1,w:1}}});
