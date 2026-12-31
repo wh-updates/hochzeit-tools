@@ -11,7 +11,8 @@ export function teilchen(T,sc,N=260){const p=new Float32Array(N*3),f=new Float32
 /* Lichtsäule im Dunst: offener Kegel, hell an der Quelle, nach außen schwarz (additiv unsichtbar) */
 export function saeule(T,r0,r1,l,seg=10){const g=new T.CylinderGeometry(r0,r1,l,seg,4,true).translate(0,-l/2,0),p=g.attributes.position,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const a=Math.pow(Math.max(0,1+p.getY(i)/l),1.6);c.set([a,a*.92,a*.75],i*3)}g.setAttribute('color',new T.BufferAttribute(c,3));return g}
 const MOBIL=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
-export const saeulenStoff=T=>new T.MeshBasicMaterial({visible:!MOBIL,vertexColors:true,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false});
+/* Rand weich: Licht nimmt zum Umriss des Kegels hin auf null ab (keine harte Kante) */
+export const saeulenStoff=T=>{const m=new T.MeshBasicMaterial({visible:!MOBIL,vertexColors:true,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false});m.onBeforeCompile=s=>{s.vertexShader='varying vec3 vSN,vSP;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec3 sn=normal;\n#ifdef USE_INSTANCING\nsn=mat3(instanceMatrix)*sn;\n#endif\nvSN=normalMatrix*sn;vSP=-mvPosition.xyz;');s.fragmentShader='varying vec3 vSN,vSP;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=2.2*pow(abs(dot(normalize(vSN),normalize(vSP))),2.5);')};m.customProgramCacheKey=()=>'saeule';return m};
 
 export async function baueEffekte({T,sc,Q,coarse,ORT,H,sun,JZ,WE}){
  const P=teilchen(T,sc),pc=Q>0&&!coarse;let zeit=0,akk=0;
