@@ -127,6 +127,8 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.55,smoothstep(
   INV.inst(gr,INV.G.pfosten,INV.matt,pfF,1);INV.inst(gr,INV.G.planke,INV.matt,pl);
   const L=(INV.daten[`${Math.round((k.ox+OE)/1000)}_${Math.round((k.oy+ON)/1000)}`]||[]).map(([a,b,c,d])=>[k.ox+a/10,k.oy+b/10,c,d]).filter(([x,y])=>!innen(x,y));
   const frei=(x,y)=>{const j=im(x,y);return j<0||!(g[j]&16||((g[j]&7)>=2&&(g[j]&7)<=5))};
+  /* Zäune, Hecken, Mauern, Leitplanken nach OSM; auf Fahrbahnen bleibt eine Lücke, sonst sind sie fest */
+  INV.zaeune(gr,`${Math.round((k.ox+OE)/1000)}_${Math.round((k.oy+ON)/1000)}`,k.ox,k.oy,(x,y)=>hoeheK(k,x,y),(x,y,ax,ay,bx,by)=>{if(innen(x,y))return false;const P=[];for(let t=0;t<=1;t+=.25){const i=im(ax+(bx-ax)*t,ay+(by-ay)*t);if(i>=0){if((g[i]&7)>=2&&(g[i]&7)<=5)return false;P.push(i)}}for(const i of P)g[i]|=16;return true});
   k.inv=INV.merke([...pfF,...INV.zeichen(gr,L,{h:(x,y)=>hoeheK(k,x,y),strassen:k.band||[],frei})])}
  /* Zeichen und Zebrastreifen innerhalb der Ortskarte, wo noch keines steht */
  function ortsZeichen(H,GR,D){const L=[],alt=D.FU.filter(f=>/^(s_|give)/.test(f[0]));for(const key in INV.daten){const[a,b]=key.split('_').map(Number),ox=a*1000-OE,oy=b*1000-ON;if(ox+1000<X0||ox>X1||oy+1000<Y0||oy>Y1)continue;for(const[u,v,c,d]of INV.daten[key]){const x=ox+u/10,y=oy+v/10;if(!innen(x,y))continue;if(c!=='streifen'&&alt.some(f=>Math.hypot(f[1]-x,f[2]-y)<22))continue;L.push([x,y,c,d])}}

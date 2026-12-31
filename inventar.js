@@ -1,6 +1,7 @@
 /* Straßeninventar: Verkehrszeichen und Zebrastreifen nach Mapillary (umland/inventar.json),
    Leitpfosten, Leitplanken (Lage nach Regel, nicht vermessen) und Randlinien. */
 export async function baueInventar(T,sc,korn){
+const ZAUN=await fetch('./umland/zaun.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>({}));
 const DATEN=await fetch('./umland/inventar.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>({}));
 /* Bildtafeln: 8x8 Felder */
 const c=document.createElement('canvas');c.width=c.height=1024;const z=c.getContext('2d');
@@ -29,6 +30,7 @@ const MAL={give:()=>{poly([[-64,-52],[64,-52],[0,60]],'#c1121c');poly([[-44,-40]
  ampel_w:()=>{gefahr();for(const[y,f]of[[-6,'#c1121c'],[10,'#f7ba0b'],[26,'#00763a']]){z.save();z.translate(0,y);kr(7,f);z.restore()}},
  rechts:()=>{blau();pfeil([[-26,26],[-26,0],[16,0]])},links:()=>{blau();pfeil([[26,26],[26,0],[-16,0]])},gerade:()=>{blau();pfeil([[0,32],[0,-22]])},vorbei:()=>{blau();pfeil([[-22,-22],[16,16]])},
  rad:()=>{blau();z.strokeStyle='#fff';z.lineWidth=6;for(const x of[-24,24]){z.beginPath();z.arc(x,12,17,0,7);z.stroke()}strich([[-24,12],[-8,-14],[14,-14],[24,12],[0,12],[-8,-14]],5,'#fff')},
+ andreas:()=>{for(const w of[.5,-.5]){z.save();z.rotate(w);poly([[-64,-11],[64,-11],[64,11],[-64,11]],'#c1121c');poly([[-38,-9],[38,-9],[38,9],[-38,9]],'#fff');z.restore()}},
  fussweg:()=>{blau();mann(0,6,'#fff')},wegweiser:()=>{poly([[-62,-38],[62,-38],[62,38],[-62,38]],'#111');poly([[-58,-34],[58,-34],[58,34],[-58,34]],'#ffd500');for(const y of[-16,6])strich([[-44,y],[34,y]],7);pfeil([[10,22],[40,22]],'#111',5)}};
 for(const v of[10,20,30,40,50,60,70,80,90,100,120])MAL[v]=()=>{ring();wort(v,v>99?46:56)};
 const ART=Object.keys(MAL);ART.forEach((k,i)=>{z.save();z.translate((i%8)*128+64,(i>>3)*128+64);MAL[k]();z.restore()});
@@ -40,6 +42,7 @@ const quader=(liste)=>{const g=[];for(const[w,h,t,x,y,zz,f]of liste){const b=new
 /* x = Fahrtrichtung */
 const G={pfosten:quader([[.12,1,.12,0,.5,0,0xf2f2ee],[.124,.2,.124,0,.79,0,0x17181a],[.13,.15,.05,0,.79,0,0xe8eef0],[.11,.05,.11,0,1.02,0,0xf2f2ee]]),
  planke:quader([[4.02,.31,.05,0,.62,0,0x9aa2a8],[4.02,.05,.07,0,.69,0,0xb4bcc1],[.08,.75,.12,-1,.37,-.08,0x6f767b],[.08,.75,.12,1,.37,-.08,0x6f767b]]),
+ zaun:quader([[2,.08,.05,0,.9,0,0x6b5338],[2,.08,.05,0,.45,0,0x6b5338],[.1,1.1,.1,-.95,.55,0,0x5a4630],[.1,1.1,.1,0,.55,0,0x5a4630]]),mauer:quader([[2.05,1.1,.32,0,.55,0,0x8f8578],[2.05,.09,.42,0,1.14,0,0xa39a8d]]),hecke:quader([[2.1,1.15,.7,0,.57,0,0x4a5a2c],[1.5,.3,.55,.1,1.24,0,0x56672f]]),
  mast:quader([[.06,2.75,.06,0,1.37,0,0x8c9195]]),ampel:quader([[.1,3.2,.1,0,1.6,0,0x4b5054],[.3,.85,.26,0,3,.12,0x17181a],[.14,.14,.02,0,3.27,.26,0xc1121c],[.14,.14,.02,0,3,.26,0x5a4a10],[.14,.14,.02,0,2.73,.26,0x0e3a1c]])};
 const matt=new T.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.15});
 const farbe=korn(new T.MeshStandardMaterial({color:0xd9d9d4,roughness:.8,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
@@ -59,8 +62,10 @@ function zeichen(gr,liste,o){const{h,strassen,frei}=o,schild=[],ampel=[],P=[],I=
  if(schild.length){inst(gr,G.mast,matt,schild,1);const g=new T.PlaneGeometry(.66,.66).translate(0,2.45,.045),Z=new Float32Array(schild.length*2);schild.forEach((f,i)=>{const k=ART.indexOf(f.art);Z[i*2]=(k%8)/8;Z[i*2+1]=(7-(k>>3))/8});g.setAttribute('zelle',new T.InstancedBufferAttribute(Z,2));inst(gr,g,tafel,schild,1)}
  if(I.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const nn=g.attributes.normal;for(let i=0;i<nn.count;i++)nn.setXYZ(i,0,1,0);const m=new T.Mesh(g,farbe);m.receiveShadow=true;gr.add(m)}
  return[...schild,...ampel]}
+function zaeune(gr,key,ox,oy,h,sperre){const L={z:[],m:[],h:[],p:[]};for(const[k,a,b,c,d]of ZAUN[key]||[]){const ax=ox+a/10,ay=oy+b/10,bx=ox+c/10,by=oy+d/10,l=Math.hypot(bx-ax,by-ay);if(l<.3)continue;const n=Math.max(1,Math.round(l/(k==='p'?4:2))),r=Math.atan2(by-ay,bx-ax),s=l/n/(k==='p'?4:2);for(let i=0;i<n;i++){const x=ax+(bx-ax)*(i+.5)/n,y=ay+(by-ay)*(i+.5)/n;if(!sperre(x,y,ax+(bx-ax)*i/n,ay+(by-ay)*i/n,ax+(bx-ax)*(i+1)/n,ay+(by-ay)*(i+1)/n))continue;L[k].push({x,y,h:h(x,y)-.05,r,s})}}
+ for(const[k,geo]of[['z',G.zaun],['m',G.mauer],['h',G.hecke],['p',G.planke]]){const m=inst(gr,geo,matt,L[k]);if(m)L[k].forEach((f,i)=>{setze(m,i,f);m.getMatrixAt(i,M);M.scale(V.set(f.s,1,1));m.setMatrixAt(i,M)})}}
 const merke=(l)=>{for(const f of l){const k=rk(Math.floor(f.x),Math.floor(f.y));if(!RASTER.has(k))RASTER.set(k,[]);RASTER.get(k).push(f)}return l};
 const vergiss=l=>{for(const f of l){const k=rk(Math.floor(f.x),Math.floor(f.y)),a=RASTER.get(k);if(a){const i=a.indexOf(f);if(i>=0)a.splice(i,1)}}};
 /* Fahrzeug streift Pfosten oder Schild: es kippt weg */
 function ramm(x,y,ri){for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const f of RASTER.get((((Math.floor(x))>>3)+i)+'_'+(((Math.floor(y))>>3)+j))||[]){if(f.um||Math.hypot(f.x-x,f.y-y)>1.25)continue;f.um=1;for(const[m,n]of f.ms||[]){setze(m,n,f,1.45,ri);m.instanceMatrix.needsUpdate=true}}}
-return{daten:DATEN,zeichen,inst,G,matt,farbe,merke,vergiss,ramm}}
+return{daten:DATEN,zaeune,zeichen,inst,G,matt,farbe,merke,vergiss,ramm}}
