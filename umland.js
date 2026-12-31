@@ -1,5 +1,5 @@
 /* Die ganze Insel rund um die Ortskarte: 1-km-Kacheln, laden beim Fahren unsichtbar nach */
-const X0=-1900,X1=1900,Y0=-2100,Y1=1500;
+import{ausWerkstatt}from'./bauten.js';const X0=-1900,X1=1900,Y0=-2100,Y1=1500;
 /* Straßen der geladenen Kacheln, für Minikarte und Straßennamen */
 export const umWege=new Set();
 export const aussen=(x,y)=>x<X0+1||x>X1-1||y<Y0+1||y>Y1-1;
@@ -48,6 +48,8 @@ else if(vW.x<0.){/* Dachziegelreihen */float nd=1.-smoothstep(40.,160.,length(vV
     const s_=[ax,ay,az,bx,by,bz,w/2+.6,L];for(let gx=Math.floor((Math.min(ax,bx)-w)/50);gx<=Math.floor((Math.max(ax,bx)+w)/50);gx++)for(let gy=Math.floor((Math.min(ay,by)-w)/50);gy<=Math.floor((Math.max(ay,by)+w)/50);gy++){const n=gx+'_'+gy;(BH.get(n)||BH.set(n,[]).get(n)).push(s_)}}}
   if(P.length){const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(P,3));ge.setAttribute('color',new T.Float32BufferAttribute(C,3));ge.computeVertexNormals();deck=spar(new T.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:0,side:T.DoubleSide}));const m=new T.Mesh(ge,deck);m.frustumCulled=false;sc.add(m)}}
  function bruecke(x,y){for(const[ax,ay,az,bx,by,bz,h,L]of BH.get(Math.floor(x/50)+'_'+Math.floor(y/50))||[]){const dx=bx-ax,dy=by-ay,t=((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy);if(t<-.05||t>1.05)continue;if(Math.abs((x-ax)*dy-(y-ay)*dx)/Math.hypot(dx,dy)<h)return{z:az+(bz-az)*t+.14,L}}return null}
+ /* Wahrzeichen der Insel aus der Blender-Werkstatt, immer sichtbar */
+ fetch('./umland/wahr.json').then(r=>r.json()).then(async l=>{const m=[new T.MeshStandardMaterial({vertexColors:true,roughness:.85,side:T.DoubleSide}),new T.MeshStandardMaterial(),new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.15,side:T.DoubleSide})];for(const b of l){const o=await ausWerkstatt(b.nah,m);o.position.set(b.e-OE,-Z0,-(b.n-ON));sc.add(o)}}).catch(e=>console.warn('Wahrzeichen',e));
  const fahrbahn=c=>c===3||c===2||c===5;
  const takt=()=>new Promise(r=>setTimeout(r,0));
  /* Flacher Stil: statt Luftbild nur gerade Farbflaechen (Wiese, Feld, Wald, Wasser) aus 16-m-Zellen */
@@ -107,5 +109,7 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.55,smoothstep(
   for(let i=a-w;i<=a+w;i++)for(let j=b-w;j<=b+w;j++){const n=rund(i,j);if(!da.has(n)||K.has(n))continue;const ox=i*1000-OE,oy=j*1000-ON;if(ox>X0&&ox+1000<X1&&oy>Y0&&oy+1000<Y1)continue;let d=abst({ox,oy},px,py);if(d>250){const u=ox+500-px,v=oy+500-py;d*=1+.8*(1-(u*bx+v*by)/(Math.hypot(u,v)||1))/2}if(d<bd){bd=d;best={n,ox,oy}}}
   if(best){laeuft++;K.set(best.n,best);lade(best).catch(e=>{console.warn('Umland',best.n,e);best.weg=true}).finally(()=>laeuft--)}}
  const strasse=(x,y)=>{let n='',d=12;for(const w of umWege){if(!w.n||x<w.a-12||x>w.x+12||y<w.b-12||y>w.y+12)continue;for(let i=1;i<w.p.length;i++){const[ax,ay]=w.p[i-1],dx=w.p[i][0]-ax,dy=w.p[i][1]-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1))),e=Math.hypot(x-ax-t*dx,y-ay-t*dy);if(e<d){d=e;n=w.n}}}return n};
- return{tick,strasse,hoehe,zelle,ursprung:o,stand:()=>`${[...K.values()].filter(k=>k.gr).length} Inselkacheln`,warte:()=>laeuft}
+ /* Rügenbrücke auch über der Ortskarte befahrbar */
+ const deck_=(x,y)=>{const b=bruecke(x,y);return b&&b.L>2000?b.z:null};
+ return{tick,strasse,hoehe,zelle,deck:deck_,ursprung:o,stand:()=>`${[...K.values()].filter(k=>k.gr).length} Inselkacheln`,warte:()=>laeuft}
 }
