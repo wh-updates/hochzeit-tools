@@ -60,7 +60,8 @@ else if(vW.x<0.){/* Dachziegelreihen */float nd=1.-smoothstep(40.,160.,length(vV
  /* Kreisverkehre: Mittelinsel mit Bordstein, Grün leicht gewölbt */
  const KREISEL=await fetch('./umland/kreisel.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>[]);
  {const bord=new T.MeshStandardMaterial({color:0xbdb9af,roughness:.9,side:T.DoubleSide}),gruen=new T.MeshStandardMaterial({color:0x6f7f45,roughness:1});for(const[e,n,r,z]of KREISEL){const x=e-OE,y=n-ON;if(innen(x,y))continue;const g=new T.Group(),a=new T.Mesh(new T.CylinderGeometry(r,r+.12,.6,32,1,true),bord),b=new T.Mesh(new T.RingGeometry(r-.45,r,32).rotateX(-Math.PI/2),bord),c=new T.Mesh(new T.SphereGeometry(r-.45,32,6,0,Math.PI*2,0,Math.PI/2).scale(1,Math.min(.25,1.1/r),1),gruen);a.position.y=-.02;b.position.y=.28;c.position.y=.24;a.receiveShadow=b.receiveShadow=c.receiveShadow=true;g.add(a,b,c);g.position.set(x,z-Z0+.05,-y);sc.add(g)}}
- (async()=>{const m=[new T.MeshStandardMaterial({vertexColors:true,roughness:.85,side:T.DoubleSide}),new T.MeshStandardMaterial({vertexColors:true,roughness:.15,metalness:.3,side:T.DoubleSide}),new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.15,side:T.DoubleSide})];for(const b of WAHR){const o=await ausWerkstatt(b.nah,m);o.position.set(b.e-OE,-Z0,-(b.n-ON));sc.add(o)}})().catch(e=>console.warn('Wahrzeichen',e));
+ let gutLaden=null;
+ (async()=>{const m=[new T.MeshStandardMaterial({vertexColors:true,roughness:.85,side:T.DoubleSide}),new T.MeshStandardMaterial({vertexColors:true,roughness:.15,metalness:.3,side:T.DoubleSide}),new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.15,side:T.DoubleSide})];gutLaden=async b=>{b.o=1;const o=await ausWerkstatt(b.nah,m);o.position.set(b.e-OE,-Z0,-(b.n-ON));sc.add(o);b.o=o};for(const b of WAHR)if(!b.gut)await gutLaden(b)})().catch(e=>console.warn('Wahrzeichen',e));
  const fahrbahn=c=>c===3||c===2||c===5;
  const takt=()=>new Promise(r=>setTimeout(r,0));
  /* Flacher Stil: statt Luftbild nur gerade Farbflaechen (Wiese, Feld, Wald, Wasser) aus 16-m-Zellen */
@@ -151,6 +152,8 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.55,smoothstep(
  const abst=(k,x,y)=>Math.hypot(Math.max(0,k.ox-x,x-k.ox-1000),Math.max(0,k.oy-y,y-k.oy-1000));
  /* bx,by = Blickrichtung: vorausliegende Kacheln zuerst, im Rücken nur die nahen */
  function tick(px,py,now,bx=0,by=0){if(now-letzt<250)return;letzt=now;
+  /* Gutshäuser erst in der Nähe laden und zeigen */
+  if(gutLaden)for(const b of WAHR){if(!b.gut)continue;const d=Math.hypot(b.e-OE-px,b.n-ON-py);if(!b.o&&d<(coarse?500:900))gutLaden(b).catch(e=>console.warn('Wahrzeichen',e));else if(b.o&&b.o!==1)b.o.visible=d<(coarse?700:1200)}
   for(const k of [...K.values()]){const d=abst(k,px,py);if(d>R+700){frei(k);continue}if(k.nah){const f=d<(k.fein?(coarse?140:320):(coarse?100:260));if(f!==k.fein||k.nah[0].visible!==f){k.fein=f;for(const m of k.nah)m.visible=f;for(const m of k.weit)m.visible=!f}}}
   if(laeuft>=2)return;let best=null,bd=R;const a=Math.floor((px+OE)/1000),b=Math.floor((py+ON)/1000),w=Math.ceil(R/1000)+1;
   for(let i=a-w;i<=a+w;i++)for(let j=b-w;j<=b+w;j++){const n=rund(i,j);if(!da.has(n)||K.has(n))continue;const ox=i*1000-OE,oy=j*1000-ON;if(ox>X0&&ox+1000<X1&&oy>Y0&&oy+1000<Y1)continue;let d=abst({ox,oy},px,py);if(d>250){const u=ox+500-px,v=oy+500-py;d*=1+.8*(1-(u*bx+v*by)/(Math.hypot(u,v)||1))/2}if(d<bd){bd=d;best={n,ox,oy}}}
