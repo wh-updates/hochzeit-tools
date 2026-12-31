@@ -1,6 +1,7 @@
 /* Straßeninventar: Verkehrszeichen und Zebrastreifen nach Mapillary (umland/inventar.json),
    Leitpfosten, Leitplanken (Lage nach Regel, nicht vermessen) und Randlinien. */
 export async function baueInventar(T,sc,korn){
+const MOEB=await fetch('./umland/strassenmoebel.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>({}));
 const ZAUN=await fetch('./umland/zaun.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>({}));
 const DATEN=await fetch('./umland/inventar.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>({}));
 /* Bildtafeln: 8x8 Felder */
@@ -64,8 +65,25 @@ function zeichen(gr,liste,o){const{h,strassen,frei}=o,schild=[],ampel=[],P=[],I=
  return[...schild,...ampel]}
 function zaeune(gr,key,ox,oy,h,sperre){const L={z:[],m:[],h:[],p:[]};for(const[k,a,b,c,d]of ZAUN[key]||[]){const ax=ox+a/10,ay=oy+b/10,bx=ox+c/10,by=oy+d/10,l=Math.hypot(bx-ax,by-ay);if(l<.3)continue;const n=Math.max(1,Math.round(l/(k==='p'?4:2))),r=Math.atan2(by-ay,bx-ax),s=l/n/(k==='p'?4:2);for(let i=0;i<n;i++){const x=ax+(bx-ax)*(i+.5)/n,y=ay+(by-ay)*(i+.5)/n;if(!sperre(x,y,ax+(bx-ax)*i/n,ay+(by-ay)*i/n,ax+(bx-ax)*(i+1)/n,ay+(by-ay)*(i+1)/n))continue;L[k].push({x,y,h:h(x,y)-.05,r,s})}}
  for(const[k,geo]of[['z',G.zaun],['m',G.mauer],['h',G.hecke],['p',G.planke]]){const m=inst(gr,geo,matt,L[k]);if(m)L[k].forEach((f,i)=>{setze(m,i,f);m.getMatrixAt(i,M);M.scale(V.set(f.s,1,1));m.setMatrixAt(i,M)})}}
+Object.assign(G,{lampe:quader([[.12,4.8,.12,0,2.4,0,0x3b4246],[.08,.08,.7,0,4.8,.3,0x3b4246],[.24,.14,.42,0,4.76,.66,0x2c3134]]),glut:new T.BoxGeometry(.18,.05,.32).translate(0,4.67,.66),
+ bank:quader([[1.6,.07,.42,0,.45,0,0x7a5a3a],[1.6,.3,.06,0,.72,-.2,0x7a5a3a],[.08,.45,.4,-.66,.22,0,0x3a3d40],[.08,.45,.4,.66,.22,0,0x3a3d40]]),eimer:quader([[.36,.7,.36,0,.55,0,0x4b5054],[.42,.07,.42,0,.93,0,0x2e3336],[.08,.3,.08,0,.15,0,0x2e3336]]),
+ hydrant:quader([[.26,.7,.26,0,.35,0,0xb52a22],[.34,.14,.34,0,.72,0,0x8f1f1a],[.46,.12,.14,0,.48,0,0x8f1f1a]]),strommast:quader([[.24,9,.24,0,4.5,0,0x6b5a45],[1.5,.1,.1,0,8.6,0,0x55483a],[.06,.16,.06,-.65,8.73,0,0x9fb4b0],[.06,.16,.06,.65,8.73,0,0x9fb4b0]]),
+ kasten:quader([[.1,.8,.1,0,.4,0,0x55595c],[.44,.56,.28,0,1.08,0,0xf2c400],[.3,.04,.02,0,1.18,.15,0x222222]]),radstand:quader([-.9,-.3,.3,.9].flatMap(x=>[[.05,.7,.05,x,.35,-.3,0x7c8287],[.05,.7,.05,x,.35,.3,0x7c8287],[.05,.05,.65,x,.72,0,0x7c8287]]))});
+const glut=new T.MeshStandardMaterial({color:0xd9d4c4,roughness:.4,emissive:0xffd9a0,emissiveIntensity:0});
+/* weicher Lichtfleck am Boden, ohne harte Kante */
+const lc=document.createElement('canvas');lc.width=lc.height=128;{const k=lc.getContext('2d'),gr=k.createRadialGradient(64,64,0,64,64,64);for(let i=0;i<=8;i++){const t=i/8;gr.addColorStop(t,`rgba(255,214,150,${(.55*(1-t)*(1-t)).toFixed(3)})`)}k.fillStyle=gr;k.fillRect(0,0,128,128)}
+const fleck=new T.MeshBasicMaterial({map:new T.CanvasTexture(lc),transparent:true,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-6,opacity:0,visible:false});
+const G_fleck=new T.PlaneGeometry(13,13).rotateX(-Math.PI/2).translate(0,.2,1.2);
+function nacht(n){glut.emissiveIntensity=n*1.6;fleck.opacity=n*.7;fleck.visible=n>.04}
+function moebel(gr,key,ox,oy,{h,strassen,frei,sperre,drin}){const L={lampe:[],bank:[],eimer:[],hydrant:[],strommast:[],kasten:[],radstand:[]};
+ for(const[a,b,art]of MOEB[key]||[]){let x=ox+a/10,y=oy+b/10;if(!drin(x,y))continue;const x0=x,y0=y;if(!frei(x,y)){let ok=false;for(let d=1;d<=6&&!ok;d+=.8)for(let k=0;k<8&&!ok;k++){const px=x0+Math.cos(k*.7854)*d,py=y0+Math.sin(k*.7854)*d;if(frei(px,py)){x=px;y=py;ok=true}}if(!ok)continue}
+  /* zur Straße gedreht */
+  let bd=30,r=0;for(const s of strassen)for(let i=1;i<s.pts.length;i++){const[ax,ay]=s.pts[i-1],[bx,by]=s.pts[i],dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1))),px=ax+dx*t-x,py=ay+dy*t-y,d=Math.hypot(px,py);if(d<bd){bd=d;r=Math.atan2(px,-py)}}
+  const k=art==='mast'?'strommast':art==='rad'?'radstand':art,f={x,y,h:h(x,y)-.03,r};L[k].push(f);if(k==='strommast')sperre(x,y)}
+ const alle=[];for(const k in L){const m=inst(gr,G[k],matt,L[k],k==='strommast'?0:1);if(k!=='strommast')alle.push(...L[k]);if(k==='lampe'&&m){const g=inst(gr,G.glut,glut,L[k]),p=inst(gr,G_fleck,fleck,L[k]);L[k].forEach((f,i)=>f.aus=[[g,i],[p,i]])}}
+ return alle}
 const merke=(l)=>{for(const f of l){const k=rk(Math.floor(f.x),Math.floor(f.y));if(!RASTER.has(k))RASTER.set(k,[]);RASTER.get(k).push(f)}return l};
 const vergiss=l=>{for(const f of l){const k=rk(Math.floor(f.x),Math.floor(f.y)),a=RASTER.get(k);if(a){const i=a.indexOf(f);if(i>=0)a.splice(i,1)}}};
 /* Fahrzeug streift Pfosten oder Schild: es kippt weg */
-function ramm(x,y,ri){for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const f of RASTER.get((((Math.floor(x))>>3)+i)+'_'+(((Math.floor(y))>>3)+j))||[]){if(f.um||Math.hypot(f.x-x,f.y-y)>1.25)continue;f.um=1;for(const[m,n]of f.ms||[]){setze(m,n,f,1.45,ri);m.instanceMatrix.needsUpdate=true}}}
-return{quader,daten:DATEN,zaeune,zeichen,inst,G,matt,farbe,merke,vergiss,ramm}}
+function ramm(x,y,ri){for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const f of RASTER.get((((Math.floor(x))>>3)+i)+'_'+(((Math.floor(y))>>3)+j))||[]){if(f.um||Math.hypot(f.x-x,f.y-y)>1.25)continue;f.um=1;for(const[m,n]of f.aus||[]){m.setMatrixAt(n,new T.Matrix4().makeScale(0,0,0));m.instanceMatrix.needsUpdate=true}for(const[m,n]of f.ms||[]){setze(m,n,f,1.45,ri);m.instanceMatrix.needsUpdate=true}}}
+return{moebel,nacht,quader,daten:DATEN,zaeune,zeichen,inst,G,matt,farbe,merke,vergiss,ramm}}

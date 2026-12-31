@@ -130,7 +130,8 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.55,smoothstep(
   const frei=(x,y)=>{const j=im(x,y);return j<0||!(g[j]&16||((g[j]&7)>=2&&(g[j]&7)<=5))};
   /* Zäune, Hecken, Mauern, Leitplanken nach OSM; auf Fahrbahnen bleibt eine Lücke, sonst sind sie fest */
   INV.zaeune(gr,`${Math.round((k.ox+OE)/1000)}_${Math.round((k.oy+ON)/1000)}`,k.ox,k.oy,(x,y)=>hoeheK(k,x,y),(x,y,ax,ay,bx,by)=>{if(innen(x,y))return false;const P=[];for(let t=0;t<=1;t+=.25){const i=im(ax+(bx-ax)*t,ay+(by-ay)*t);if(i>=0){if((g[i]&7)>=2&&(g[i]&7)<=5)return false;P.push(i)}}for(const i of P)g[i]|=16;return true});
-  k.inv=INV.merke([...pfF,...INV.zeichen(gr,L,{h:(x,y)=>hoeheK(k,x,y),strassen:k.band||[],frei})])}
+  const st=INV.moebel(gr,`${Math.round((k.ox+OE)/1000)}_${Math.round((k.oy+ON)/1000)}`,k.ox,k.oy,{h:(x,y)=>hoeheK(k,x,y),strassen:k.band||[],drin:(x,y)=>!innen(x,y),frei:(x,y)=>{const j=im(x,y);return j<0||!(g[j]&16||((g[j]&7)>=2&&(g[j]&7)<=5))},sperre:(x,y)=>{const j=im(x,y);if(j>=0)g[j]|=16}});
+  k.inv=INV.merke([...st,...pfF,...INV.zeichen(gr,L,{h:(x,y)=>hoeheK(k,x,y),strassen:k.band||[],frei})])}
  /* Geschäfte und Tankstellen einer Kachel */
  function geschaefte(k,gr,g,va,nv){const L=(LAD.daten[`${Math.round((k.ox+OE)/1000)}_${Math.round((k.oy+ON)/1000)}`]||[]).map(([a,b,c,d])=>[k.ox+a/10,k.oy+b/10,c,d]).filter(([x,y])=>!innen(x,y));if(!L.length)return;
   const waende=[];for(let i=0;i+2<nv;i+=3){if(va[i*5+3]<0)continue;const p=[0,1,2].map(j=>[va[(i+j)*5]/10+k.ox,va[(i+j)*5+1]/10+k.oy]);let a=0,b=1,m=0;for(const[u,v]of[[0,1],[1,2],[0,2]]){const d=Math.hypot(p[u][0]-p[v][0],p[u][1]-p[v][1]);if(d>m){m=d;a=u;b=v}}if(m<2.2)continue;const x=(p[a][0]+p[b][0])/2,y=(p[a][1]+p[b][1])/2;if(!L.some(q=>Math.hypot(q[0]-x,q[1]-y)<22))continue;waende.push([...p[a],...p[b]])}
@@ -153,5 +154,5 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.55,smoothstep(
  const strasse=(x,y)=>{let n='',d=12;for(const w of umWege){if(!w.n||x<w.a-12||x>w.x+12||y<w.b-12||y>w.y+12)continue;for(let i=1;i<w.p.length;i++){const[ax,ay]=w.p[i-1],dx=w.p[i][0]-ax,dy=w.p[i][1]-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1))),e=Math.hypot(x-ax-t*dx,y-ay-t*dy);if(e<d){d=e;n=w.n}}}return n};
  /* Rügenbrücke auch über der Ortskarte befahrbar */
  const deck_=(x,y)=>{const b=bruecke(x,y);return b&&b.L>2000?b.z:null};
- return{tick,ortsZeichen,ramm:INV.ramm,strasse,hoehe,zelle,deck:deck_,ursprung:o,stand:()=>`${[...K.values()].filter(k=>k.gr).length} Inselkacheln`,warte:()=>laeuft}
+ return{tick,nacht:INV.nacht,ortsZeichen,ramm:INV.ramm,strasse,hoehe,zelle,deck:deck_,ursprung:o,stand:()=>`${[...K.values()].filter(k=>k.gr).length} Inselkacheln`,warte:()=>laeuft}
 }
