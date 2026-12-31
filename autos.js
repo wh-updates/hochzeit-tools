@@ -140,6 +140,8 @@ Object.assign(NEU,{'compact-car':[1,{}],'hatchback':[1,{}],'1980s-hatchback':[1,
 'suv':[4,{}],'1990s-suv':[4,{reling:0}],'1990s-off-roader':[4,{gesicht:'pickup'}],'1990s-minivan':NEU.minivan});
 const SPORT={w:.93,n:4.8,rund:8,ve:40,vr:8,blunt:.82,gesicht:'kompakt',oben:[[-2.2,.9],[-1.75,.96],[0,.9],[.9,.88],[1.7,.8],[2.2,.69]],unten:[[-2.2,.42],[-1.7,.25],[1.7,.25],[2.2,.34]],kab:[-1.6,-.72,.08,1.05],h:1.3,saeulen:[-.5],griffe:[-.2],hk:.85};
 Object.assign(NEU,{'1980s-sports-car':[null,SPORT],'1990s-sports-car':[null,{...SPORT,gesicht:'limo'}],'sports-car':[null,SPORT],'coupe':[null,{...SPORT,h:1.36,gesicht:'limo'}],'muscle-car':[null,{...SPORT,h:1.36,gesicht:'kombi'}],'lowrider':[2,{}],'rally-car':[1,{gesicht:'suv'}],'1990s-pickup-truck':[7,{}]});
+/* die vier Vinish-Typen hatten Löcher in der Haut (Dachkante, Säulen, Schweller) */
+Object.assign(NEU,{'executive-sedan':[2,{}],'hot-hatchback':[1,{gesicht:'kompakt'}],'retro-city-car':[1,{}],'electric-fastback':[2,{gesicht:'kompakt'}]});
 /* Vorlage in der Länge an das Modell anpassen */
 function streck(d,l){const f=l/(d.oben.at(-1)[0]-d.oben[0][0]),P=p=>p&&p.map(([x,y])=>[x*f,y]),Z=p=>p&&p.map(x=>x*f);return{...d,oben:P(d.oben),unten:P(d.unten),kab:Z(d.kab),saeulen:Z(d.saeulen),griffe:Z(d.griffe),blech:d.blech===undefined?undefined:d.blech*f}}
 function ersatz(T,m,fein){const[basis,extra]=NEU[m.name];if(!bau)bau=werk(T);const d=streck({...(basis===null?{}:bau.E[basis]),...extra,neu:m.name,farbe:m.farbe,dach:undefined,rx:[...m.rad.x].sort((a,b)=>a-b),r:(extra.h??(basis===null?0:bau.E[basis].h))>1.7?.355:.325,lauf:.026,blunt:.9,gesicht:'glatt'},m.laenge-.04);
