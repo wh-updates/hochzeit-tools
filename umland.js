@@ -53,6 +53,7 @@ else if(vW.x<0.){/* Dachziegelreihen */float nd=1.-smoothstep(40.,160.,length(vV
  const WAHR=await fetch('./umland/wahr.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>[]),ZONEN=WAHR.map(b=>b.zone).filter(Boolean);
  const INV=await (await import('./inventar.js')).baueInventar(T,sc,korn);
  const LAD=await (await import('./laeden.js')).baueLaeden(T,INV);
+ const UFER=await (await import('./ufer.js')).baueUfer(T,INV,korn);
  /* Überführungen: die amtlichen Daten führen sie als Gebäude, hier ohne Wände, als Betonplatte */
  const UEB=await fetch('./umland/bauwege.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>[]);
  const aufBruecke=(x,y)=>UEB.some(q=>{for(let i=0;i+3<q.length;i+=2){const ax=q[i]-OE,ay=q[i+1]-ON,dx=q[i+2]-OE-ax,dy=q[i+3]-ON-ay,l2=dx*dx+dy*dy||1,t=Math.max(-.15,Math.min(1.15,((x-ax)*dx+(y-ay)*dy)/l2));if(Math.hypot(x-ax-dx*t,y-ay-dy*t)<9)return true}return false});
@@ -107,7 +108,7 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.55,smoothstep(
   if(nt){const je=[[],[]];for(let i=0;i<nt;i++){const x=k.ox+tp[i*2]/10,y=k.oy+tp[i*2+1]/10,ci=Math.floor(tp[i*2]/10),cj=Math.floor(tp[i*2+1]/10);if(innen(x,y)||(g[cj*1000+ci]&7)>=2&&(g[cj*1000+ci]&7)<=5/* kein Baum auf Straße oder Weg */||g[cj*1000+ci]&16||(coarse&&i%3===2))continue;je[ta[i*2+1]].push([x,y,ta[i*2]/5]);g[cj*1000+ci]|=16}
    const M=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),s=new T.Vector3(),Ya=new T.Vector3(0,1,0);
    je.forEach((l,a)=>{if(!l.length)return;const meshes=[new T.InstancedMesh(kr[a],km[a],l.length),new T.InstancedMesh(stamm,sm,l.length),new T.InstancedMesh(fern[a],km[a],l.length)];(k.nah||(k.nah=[])).push(meshes[0],meshes[1]);(k.weit||(k.weit=[])).push(meshes[2]);meshes[0].visible=meshes[1].visible=false;l.forEach(([x,y,hh],i)=>{q.setFromAxisAngle(Ya,i*2.4);const br=hh*(.82+(i*37%10)/28);M.compose(v.set(x,hoeheK(k,x,y)-.15,-y),q,s.set(br,hh,br));for(const m of meshes)m.setMatrixAt(i,M);(k.baeume||(k.baeume=[])).push({i:Math.floor(x-k.ox),j:Math.floor(y-k.oy),n:i,ms:meshes})});for(const m of meshes){m.computeBoundingSphere();gr.add(m)}meshes[0].castShadow=!coarse});k.fein=false}
-  if(!k.tot){moebel(k,gr,g);geschaefte(k,gr,g,va,nv)}
+  if(!k.tot){moebel(k,gr,g);geschaefte(k,gr,g,va,nv);ufer(k,gr,g)}
   if(!k.tot){for(const n of K.values()){if(n===k||!n.g||!n.fertig)continue;for(const f of n.band||[])stempel(k,f);for(const f of k.band||[])stempel(n,f);raeume(n)}raeume(k);k.fertig=true;sc.add(gr);for(const w of k.wege||[])umWege.add(w)}
  }
  /* Randlinien, Leitpfosten, Leitplanken, Verkehrszeichen einer Kachel */
@@ -132,6 +133,9 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.55,smoothstep(
   INV.zaeune(gr,`${Math.round((k.ox+OE)/1000)}_${Math.round((k.oy+ON)/1000)}`,k.ox,k.oy,(x,y)=>hoeheK(k,x,y),(x,y,ax,ay,bx,by)=>{if(innen(x,y))return false;const P=[];for(let t=0;t<=1;t+=.25){const i=im(ax+(bx-ax)*t,ay+(by-ay)*t);if(i>=0){if((g[i]&7)>=2&&(g[i]&7)<=5)return false;P.push(i)}}for(const i of P)g[i]|=16;return true});
   const st=INV.moebel(gr,`${Math.round((k.ox+OE)/1000)}_${Math.round((k.oy+ON)/1000)}`,k.ox,k.oy,{h:(x,y)=>hoeheK(k,x,y),strassen:k.band||[],drin:(x,y)=>!innen(x,y),frei:(x,y)=>{const j=im(x,y);return j<0||!(g[j]&16||((g[j]&7)>=2&&(g[j]&7)<=5))},sperre:(x,y)=>{const j=im(x,y);if(j>=0)g[j]|=16}});
   k.inv=INV.merke([...st,...pfF,...INV.zeichen(gr,L,{h:(x,y)=>hoeheK(k,x,y),strassen:k.band||[],frei})])}
+ /* Strände, Stege, Molen, Plätze */
+ function ufer(k,gr,g){const im=(x,y)=>{const i=Math.floor(x-k.ox),j=Math.floor(y-k.oy);return i<0||j<0||i>=1000||j>=1000?-1:j*1000+i};
+  k.ufer=UFER.kachel(gr,`${Math.round((k.ox+OE)/1000)}_${Math.round((k.oy+ON)/1000)}`,k.ox,k.oy,{h:(x,y)=>hoeheK(k,x,y),meer:-Z0,gehbar:(x,y)=>{for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const i=im(x+a,y+b);if(i>=0&&(g[i]&7)===6)g[i]=4}},drin:(x,y)=>!innen(x,y),weg:(x,y)=>{const i=im(x,y);return i>=0&&(g[i]&7)>=2&&(g[i]&7)<=5},sperre:(x,y)=>{const i=im(x,y);if(i>=0&&!((g[i]&7)>=2&&(g[i]&7)<=5))g[i]|=16}})}
  /* Geschäfte und Tankstellen einer Kachel */
  function geschaefte(k,gr,g,va,nv){const L=(LAD.daten[`${Math.round((k.ox+OE)/1000)}_${Math.round((k.oy+ON)/1000)}`]||[]).map(([a,b,c,d])=>[k.ox+a/10,k.oy+b/10,c,d]).filter(([x,y])=>!innen(x,y));if(!L.length)return;
   const waende=[];for(let i=0;i+2<nv;i+=3){if(va[i*5+3]<0)continue;const p=[0,1,2].map(j=>[va[(i+j)*5]/10+k.ox,va[(i+j)*5+1]/10+k.oy]);let a=0,b=1,m=0;for(const[u,v]of[[0,1],[1,2],[0,2]]){const d=Math.hypot(p[u][0]-p[v][0],p[u][1]-p[v][1]);if(d>m){m=d;a=u;b=v}}if(m<2.2)continue;const x=(p[a][0]+p[b][0])/2,y=(p[a][1]+p[b][1])/2;if(!L.some(q=>Math.hypot(q[0]-x,q[1]-y)<22))continue;waende.push([...p[a],...p[b]])}
@@ -141,7 +145,7 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.55,smoothstep(
  function ortsZeichen(H,GR,D){const L=[],alt=D.FU.filter(f=>/^(s_|give)/.test(f[0]));for(const key in INV.daten){const[a,b]=key.split('_').map(Number),ox=a*1000-OE,oy=b*1000-ON;if(ox+1000<X0||ox>X1||oy+1000<Y0||oy>Y1)continue;for(const[u,v,c,d]of INV.daten[key]){const x=ox+u/10,y=oy+v/10;if(!innen(x,y))continue;if(c!=='streifen'&&alt.some(f=>Math.hypot(f[1]-x,f[2]-y)<22))continue;L.push([x,y,c,d])}}
   const frei=(x,y)=>{const i=Math.floor(x+1900),j=Math.floor(y+2100);if(i<0||j<0||i>=3800||j>=3600)return true;const q=GR[j*3800+i];return !(q&48||[2,3,4,5].includes(q&7))};
   const gr=new T.Group();sc.add(gr);INV.merke(INV.zeichen(gr,L,{h:H,strassen:D.W.filter(w=>!/footway|path|steps|cycle|track/.test(w[0])).map(w=>({pts:w[2],br:w[1]})),frei}))}
- function frei(k){k.tot=true;K.delete(k.n);if(k.inv)INV.vergiss(k.inv);k.schilder?.dispose();for(const w of k.wege||[])umWege.delete(w);if(k.gr){sc.remove(k.gr);k.gr.traverse(m=>{if(m.isInstancedMesh)m.dispose();else m.geometry?.dispose()});k.bm?.dispose();k.tex?.dispose()}}
+ function frei(k){k.tot=true;K.delete(k.n);if(k.inv)INV.vergiss(k.inv);k.schilder?.dispose();k.ufer?.dispose();for(const w of k.wege||[])umWege.delete(w);if(k.gr){sc.remove(k.gr);k.gr.traverse(m=>{if(m.isInstancedMesh)m.dispose();else m.geometry?.dispose()});k.bm?.dispose();k.tex?.dispose()}}
  let laeuft=0,letzt=0;
  /* Abstand des Fahrers zur Kachel */
  const abst=(k,x,y)=>Math.hypot(Math.max(0,k.ox-x,x-k.ox-1000),Math.max(0,k.oy-y,y-k.oy-1000));
@@ -153,6 +157,6 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.55,smoothstep(
   if(best){laeuft++;K.set(best.n,best);lade(best).catch(e=>{console.warn('Umland',best.n,e);best.weg=true}).finally(()=>laeuft--)}}
  const strasse=(x,y)=>{let n='',d=12;for(const w of umWege){if(!w.n||x<w.a-12||x>w.x+12||y<w.b-12||y>w.y+12)continue;for(let i=1;i<w.p.length;i++){const[ax,ay]=w.p[i-1],dx=w.p[i][0]-ax,dy=w.p[i][1]-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1))),e=Math.hypot(x-ax-t*dx,y-ay-t*dy);if(e<d){d=e;n=w.n}}}return n};
  /* Rügenbrücke auch über der Ortskarte befahrbar */
- const deck_=(x,y)=>{const b=bruecke(x,y);return b&&b.L>2000?b.z:null};
+ const deck_=(x,y)=>{const b=bruecke(x,y);return b&&b.L>2000?b.z:UFER.deck(x,y)};
  return{tick,nacht:INV.nacht,ortsZeichen,ramm:INV.ramm,strasse,hoehe,zelle,deck:deck_,ursprung:o,stand:()=>`${[...K.values()].filter(k=>k.gr).length} Inselkacheln`,warte:()=>laeuft}
 }
