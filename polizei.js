@@ -57,7 +57,7 @@ const dw=win(Math.atan2(ziel.y-w.y,ziel.x-w.x)-w.h),gier=kl(-1.15,1.15,dw*2.6)*M
 /* festgefahren oder weit weg: neu ansetzen */
 if(w.st>7&&d>45||d>(st?330:260)){w.aus=true;w.g.visible=false;return}
 /* Berührung mit dem Spieler */
-{const c=Math.cos(w.h),s=Math.sin(w.h),fx=(px-w.x)*c+(py-w.y)*s,fy=(px-w.x)*s-(py-w.y)*c,pb=o.pb||0,rl=(fuss?.3:.75)+(o.pl||0);if(Math.abs(fx)<2.1+rl&&Math.abs(fy)<.95+.35+pb){const rel=Math.hypot(c*w.v-Math.cos(hd)*v,s*w.v-Math.sin(hd)*v),se=Math.sign(fy)||1,u=1.35+pb-Math.abs(fy);stoss={rel,auto:w,polizei:true,avx:c*w.v,avy:s*w.v,x:s*se*u,y:-c*se*u};w.v*=.2}}
+{const c=Math.cos(w.h),s=Math.sin(w.h),fx=(px-w.x)*c+(py-w.y)*s,fy=(px-w.x)*s-(py-w.y)*c,pb=o.pb||0,rl=(fuss?.3:.75)+(o.pl||0);if(!o.kfz&&Math.abs(fx)<2.1+rl&&Math.abs(fy)<.95+.35+pb){const rel=Math.hypot(c*w.v-Math.cos(hd)*v,s*w.v-Math.sin(hd)*v),se=Math.sign(fy)||1,u=1.35+pb-Math.abs(fy);stoss={rel,auto:w,polizei:true,avx:c*w.v,avy:s*w.v,x:s*se*u,y:-c*se*u};w.v*=.2}}
 const h1=H(w.x+c*1.3,w.y+s*1.3),h2=H(w.x-c*1.3,w.y-s*1.3),z=(h1+h2)/2;w.z=w.z===undefined||Math.abs(w.z-z)>2?z:w.z+(z-w.z)*Math.min(1,dt*9);w.neig+=((va-w.v)/dt*.005-w.neig)*Math.min(1,dt*5);w.g.position.set(w.x,w.z,-w.y);w.g.rotation.set(gier*w.v*.004,w.h,Math.atan2(h1-h2,2.6)-w.neig*.5,'YXZ')}
 function licht(w,now){const an=w.horn||!!kon&&w===kon.w,t=now%720;for(const i of[0,1]){const b=an&&(t%360<250)&&(t<360?0:1)===i&&t%120>28;w.bl[i].color.setRGB(...(b?[.35,.95,3.2]:[.05,.17,.5]))}w.li.material.opacity=an&&t%360<200?(.16+(X.stil?.44:.2)*X.dunkel):0}
 /* ---------- Beamte zu Fuß ---------- */
@@ -105,7 +105,7 @@ beobachten(o,dt);
 if(st&&!kon){if(gesehen){zx=px;zy=py;weg=0;suchT=0;feld(knoten(px,py))}else{weg+=dt;suchT-=dt;if(suchT<0){suchT=9;if(weg<1&&!zx){zx=px;zy=py}const a=Math.random()*6.28,r=weg<6?0:RT(30,95);if(weg<1&&fang===0&&!wagen.some(w=>!w.aus)){zx=px;zy=py}feld(knoten(zx+Math.cos(a)*r,zy+Math.sin(a)*r))}
 if(!wagen.some(w=>!w.aus&&Math.hypot(w.x-px,w.y-py)<170))weg-=dt*.4;{if(weg>(7+st*5)*DAU){toast('Abgehängt! Die Polizei hat dich verloren',3600);const n=st;ruhe();gnade=10;abge+=n;X.vorfall?.('flucht')}}}
 neuT-=dt;if(neuT<0){neuT=1.2;const soll=st>1?2:1;let n=wagen.filter(w=>!w.aus).length;for(const w of wagen)if(w.aus&&n<soll){if(feldZ<0)feld(knoten(px,py));if(hinstellen(w,px,py,cam,80,170)){n++}}}}
-for(const w of wagen){if(w.aus){w.g.visible=false;continue}w.g.visible=true;if(lz&&lz.w===w){licht(w,now);continue}fahren(w,dt,now,o);if(!w.aus)licht(w,now)}
+for(const w of wagen){if(w.aus){w.g.visible=false;continue}w.g.visible=true;if(w.rm){w.v=0;w.r={};const c=Math.cos(w.h),s=Math.sin(w.h),h1=H(w.x+c*1.3,w.y+s*1.3),h2=H(w.x-c*1.3,w.y-s*1.3);w.z=(h1+h2)/2;w.g.position.set(w.x,w.z,-w.y);w.g.rotation.set(0,w.h,Math.atan2(h1-h2,2.6),'YXZ');licht(w,now);continue}if(lz&&lz.w===w){licht(w,now);continue}fahren(w,dt,now,o);if(!w.aus)licht(w,now)}
 /* Beamte steigen aus, wenn der Wagen nicht weiterkommt */
 if(st&&!kon)for(const w of wagen){if(w.aus||w.halt)continue;const d=Math.hypot(px-w.x,py-w.y);w.fest=w.sieht&&d<38&&!bahn(w.x,w.y,px,py)&&(w.ende||dist[w.zu]<14||d<20)?(w.fest||0)+dt:0;if(w.fest>.9&&w.v<9){const b=leute.find(b=>!b.an);if(b){raus(w,b);w.fest=0}}}
 let nah=1e9;for(const w of wagen)if(!w.aus)nah=Math.min(nah,Math.hypot(px-w.x,py-w.y));horn(nah,now);
