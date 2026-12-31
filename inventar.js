@@ -1,0 +1,66 @@
+/* Straßeninventar: Verkehrszeichen und Zebrastreifen nach Mapillary (umland/inventar.json),
+   Leitpfosten, Leitplanken (Lage nach Regel, nicht vermessen) und Randlinien. */
+export async function baueInventar(T,sc,korn){
+const DATEN=await fetch('./umland/inventar.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>({}));
+/* Bildtafeln: 8x8 Felder */
+const c=document.createElement('canvas');c.width=c.height=1024;const z=c.getContext('2d');
+const kr=(r,f)=>{z.fillStyle=f;z.beginPath();z.arc(0,0,r,0,7);z.fill()},poly=(p,f)=>{z.fillStyle=f;z.beginPath();p.forEach(([a,b],i)=>i?z.lineTo(a,b):z.moveTo(a,b));z.closePath();z.fill()},
+ strich=(p,w,f='#111')=>{z.strokeStyle=f;z.lineWidth=w;z.lineCap=z.lineJoin='round';z.beginPath();p.forEach(([a,b],i)=>i?z.lineTo(a,b):z.moveTo(a,b));z.stroke()},
+ wort=(t,s,f='#111',y=2)=>{z.fillStyle=f;z.font=`700 ${s}px Arial`;z.textAlign='center';z.textBaseline='middle';z.fillText(t,0,y)},
+ ring=()=>{kr(62,'#c1121c');kr(48,'#fff')},blau=()=>{kr(62,'#fff');kr(59,'#154889')},quad=()=>{poly([[-60,-60],[60,-60],[60,60],[-60,60]],'#fff');poly([[-56,-56],[56,-56],[56,56],[-56,56]],'#154889')},
+ gefahr=()=>{poly([[0,-60],[64,52],[-64,52]],'#c1121c');poly([[0,-36],[44,41],[-44,41]],'#fff')},
+ pfeil=(p,f='#fff',w=13)=>{strich(p,w,f);const[a,b]=p.at(-2),[x,y]=p.at(-1),h=Math.atan2(y-b,x-a);poly([[x+Math.cos(h)*20,y+Math.sin(h)*20],[x-Math.sin(h)*17,y+Math.cos(h)*17],[x+Math.sin(h)*17,y-Math.cos(h)*17]],f)},
+ mann=(x,y,f)=>{z.fillStyle=f;z.beginPath();z.arc(x+4,y-26,7,0,7);z.fill();strich([[x+2,y-14],[x,y+6],[x-13,y+24]],8,f);strich([[x,y+6],[x+12,y+24]],8,f);strich([[x-12,y-4],[x+1,y-13],[x+15,y-2]],7,f)};
+const MAL={give:()=>{poly([[-64,-52],[64,-52],[0,60]],'#c1121c');poly([[-44,-40],[44,-40],[0,39]],'#fff')},
+ stop:()=>{const a=r=>Array.from({length:8},(_,k)=>[Math.cos(k*.7854+.3927)*r,Math.sin(k*.7854+.3927)*r]);poly(a(64),'#c1121c');poly(a(59),'#fff');poly(a(55),'#c1121c');wort('STOP',38,'#fff')},
+ prio:()=>{const a=r=>[[0,-r],[r,0],[0,r],[-r,0]];poly(a(64),'#111');poly(a(62),'#fff');poly(a(44),'#f7ba0b')},
+ kreuz:()=>{gefahr();strich([[0,-16],[0,32]],11);strich([[-18,14],[18,14]],7)},
+ kreis:()=>{blau();for(let k=0;k<3;k++){const a=k*2.094;z.strokeStyle='#fff';z.lineWidth=10;z.beginPath();z.arc(0,0,32,a,a+1.3);z.stroke();const e=a+1.3,x=Math.cos(e)*32,y=Math.sin(e)*32;poly([[x+Math.cos(e)*13,y+Math.sin(e)*13],[x-Math.cos(e)*13,y-Math.sin(e)*13],[x-Math.sin(e)*19,y+Math.cos(e)*19]],'#fff')}},
+ einf:()=>{kr(62,'#c1121c');poly([[-42,-11],[42,-11],[42,11],[-42,11]],'#fff')},zu:ring,
+ ueber:()=>{ring();for(const[x,f]of[[-18,'#c1121c'],[18,'#111']]){poly([[x-13,-6],[x-8,-18],[x+8,-18],[x+13,-6],[x+13,14],[x-13,14]],f)}},
+ halt:()=>{kr(62,'#c1121c');kr(50,'#154889');strich([[-34,-34],[34,34]],11,'#c1121c');strich([[34,-34],[-34,34]],11,'#c1121c')},
+ park_nein:()=>{kr(62,'#c1121c');kr(50,'#154889');strich([[-34,-34],[34,34]],11,'#c1121c')},
+ park:()=>{quad();wort('P',92,'#fff',4)},zebra:()=>{quad();poly([[0,-46],[52,42],[-52,42]],'#fff');mann(0,10,'#111')},
+ spiel:()=>{quad();mann(-20,8,'#fff');mann(20,18,'#fff')},
+ kurve_l:()=>{gefahr();pfeil([[12,32],[12,8],[-6,-6]],'#111',9)},kurve_r:()=>{gefahr();pfeil([[-12,32],[-12,8],[6,-6]],'#111',9)},
+ achtung:()=>{gefahr();wort('!',56,'#111',14)},wild:()=>{gefahr();strich([[-18,22],[-8,6],[10,6],[20,-8]],9);strich([[-8,6],[-12,32]],5);strich([[10,6],[16,32]],5);strich([[20,-8],[12,-18]],4)},
+ kinder:()=>{gefahr();mann(-10,8,'#111');mann(12,14,'#111')},bau:()=>{gefahr();mann(-6,6,'#111');poly([[2,32],[18,10],[32,32]],'#111')},
+ huckel:()=>{gefahr();z.fillStyle='#111';z.beginPath();z.arc(0,30,22,Math.PI,0);z.fill()},
+ ampel_w:()=>{gefahr();for(const[y,f]of[[-6,'#c1121c'],[10,'#f7ba0b'],[26,'#00763a']]){z.save();z.translate(0,y);kr(7,f);z.restore()}},
+ rechts:()=>{blau();pfeil([[-26,26],[-26,0],[16,0]])},links:()=>{blau();pfeil([[26,26],[26,0],[-16,0]])},gerade:()=>{blau();pfeil([[0,32],[0,-22]])},vorbei:()=>{blau();pfeil([[-22,-22],[16,16]])},
+ rad:()=>{blau();z.strokeStyle='#fff';z.lineWidth=6;for(const x of[-24,24]){z.beginPath();z.arc(x,12,17,0,7);z.stroke()}strich([[-24,12],[-8,-14],[14,-14],[24,12],[0,12],[-8,-14]],5,'#fff')},
+ fussweg:()=>{blau();mann(0,6,'#fff')},wegweiser:()=>{poly([[-62,-38],[62,-38],[62,38],[-62,38]],'#111');poly([[-58,-34],[58,-34],[58,34],[-58,34]],'#ffd500');for(const y of[-16,6])strich([[-44,y],[34,y]],7);pfeil([[10,22],[40,22]],'#111',5)}};
+for(const v of[10,20,30,40,50,60,70,80,90,100,120])MAL[v]=()=>{ring();wort(v,v>99?46:56)};
+const ART=Object.keys(MAL);ART.forEach((k,i)=>{z.save();z.translate((i%8)*128+64,(i>>3)*128+64);MAL[k]();z.restore()});
+const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
+const tafel=new T.MeshStandardMaterial({map:tex,alphaTest:.5,roughness:.35,side:T.DoubleSide});
+tafel.onBeforeCompile=s=>{s.vertexShader='attribute vec2 zelle;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv=uv/8.+zelle;');s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(!gl_FrontFacing)diffuseColor.rgb=vec3(.42,.43,.45);')};
+const quader=(liste)=>{const g=[];for(const[w,h,t,x,y,zz,f]of liste){const b=new T.BoxGeometry(w,h,t).toNonIndexed().translate(x,y,zz),col=new T.Color(f),C=new Float32Array(b.attributes.position.count*3);for(let i=0;i<C.length;i+=3)col.toArray(C,i);b.setAttribute('color',new T.BufferAttribute(C,3));g.push(b)}
+ const n=g.reduce((a,b)=>a+b.attributes.position.count,0),out=new T.BufferGeometry();for(const name of['position','normal','color']){const A=new Float32Array(n*3);let p=0;for(const b of g){A.set(b.attributes[name].array,p);p+=b.attributes[name].array.length}out.setAttribute(name,new T.BufferAttribute(A,3))}return out};
+/* x = Fahrtrichtung */
+const G={pfosten:quader([[.12,1,.12,0,.5,0,0xf2f2ee],[.124,.2,.124,0,.79,0,0x17181a],[.13,.15,.05,0,.79,0,0xe8eef0],[.11,.05,.11,0,1.02,0,0xf2f2ee]]),
+ planke:quader([[4.02,.31,.05,0,.62,0,0x9aa2a8],[4.02,.05,.07,0,.69,0,0xb4bcc1],[.08,.75,.12,-1,.37,-.08,0x6f767b],[.08,.75,.12,1,.37,-.08,0x6f767b]]),
+ mast:quader([[.06,2.75,.06,0,1.37,0,0x8c9195]]),ampel:quader([[.1,3.2,.1,0,1.6,0,0x4b5054],[.3,.85,.26,0,3,.12,0x17181a],[.14,.14,.02,0,3.27,.26,0xc1121c],[.14,.14,.02,0,3,.26,0x5a4a10],[.14,.14,.02,0,2.73,.26,0x0e3a1c]])};
+const matt=new T.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.15});
+const farbe=korn(new T.MeshStandardMaterial({color:0xd9d9d4,roughness:.8,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
+const M=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),V=new T.Vector3(),S=new T.Vector3(1,1,1);
+const setze=(m,i,f,kipp=0,ri=0)=>{E.set(0,f.r,0);Q.setFromEuler(E);if(kipp){const a=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0).cross(new T.Vector3(Math.cos(ri),0,-Math.sin(ri))),kipp);/* in Fahrtrichtung */Q.premultiply(a)}M.compose(V.set(f.x,f.h,-f.y),Q,S);m.setMatrixAt(i,M)};
+const RASTER=new Map(),rk=(x,y)=>(x>>3)+'_'+(y>>3);
+const inst=(gr,geo,mat,l,weich)=>{if(!l.length)return null;const m=new T.InstancedMesh(geo,mat,l.length);l.forEach((f,i)=>setze(m,i,f));m.receiveShadow=true;gr.add(m);if(weich)l.forEach((f,i)=>{(f.ms||(f.ms=[])).push([m,i])});return m};
+/* Zeichen aus den Daten im Kasten einer Kachel bzw. Ortskarte */
+function zeichen(gr,liste,o){const{h,strassen,frei}=o,schild=[],ampel=[],P=[],I=[];
+ for(const[x0,y0,art,ri]of liste){let x=x0,y=y0;
+  if(art==='streifen'){let best=null,bd=9;for(const s of strassen)for(let i=1;i<s.pts.length;i++){const[ax,ay]=s.pts[i-1],[bx,by]=s.pts[i],dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l2)),d=Math.hypot(x-ax-dx*t,y-ay-dy*t);if(d<bd){bd=d;const l=Math.sqrt(l2);best=[ax+dx*t,ay+dy*t,dx/l,dy/l,s.br]}}
+   if(!best||best[4]<4)continue;const[mx,my,ux,uy,br]=best;for(let q=-br/2+.45;q<br/2-.3;q+=1){const n=P.length/3;for(const[a,b]of[[-1.6,q-.25],[1.6,q-.25],[1.6,q+.25],[-1.6,q+.25]]){const px=mx+ux*a-uy*b,py=my+uy*a+ux*b;P.push(px,h(px,py)+.16,-py)}I.push(n,n+1,n+2,n,n+2,n+3)}continue}
+  /* nie auf die Fahrbahn: zur Seite rücken */
+  if(!frei(x,y)){let ok=false;for(let d=1;d<=6&&!ok;d+=.8)for(let k=0;k<8&&!ok;k++){const a=k*.7854,px=x0+Math.cos(a)*d,py=y0+Math.sin(a)*d;if(frei(px,py)){x=px;y=py;ok=true}}if(!ok)continue}
+  const a=(ri??0)*Math.PI/180;(art==='ampel'?ampel:schild).push({x,y,h:h(x,y)-.02,r:Math.PI-a,art})}
+ inst(gr,G.ampel,matt,ampel,1);
+ if(schild.length){inst(gr,G.mast,matt,schild,1);const g=new T.PlaneGeometry(.66,.66).translate(0,2.45,.045),Z=new Float32Array(schild.length*2);schild.forEach((f,i)=>{const k=ART.indexOf(f.art);Z[i*2]=(k%8)/8;Z[i*2+1]=(7-(k>>3))/8});g.setAttribute('zelle',new T.InstancedBufferAttribute(Z,2));inst(gr,g,tafel,schild,1)}
+ if(I.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const nn=g.attributes.normal;for(let i=0;i<nn.count;i++)nn.setXYZ(i,0,1,0);const m=new T.Mesh(g,farbe);m.receiveShadow=true;gr.add(m)}
+ return[...schild,...ampel]}
+const merke=(l)=>{for(const f of l){const k=rk(Math.floor(f.x),Math.floor(f.y));if(!RASTER.has(k))RASTER.set(k,[]);RASTER.get(k).push(f)}return l};
+const vergiss=l=>{for(const f of l){const k=rk(Math.floor(f.x),Math.floor(f.y)),a=RASTER.get(k);if(a){const i=a.indexOf(f);if(i>=0)a.splice(i,1)}}};
+/* Fahrzeug streift Pfosten oder Schild: es kippt weg */
+function ramm(x,y,ri){for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const f of RASTER.get((((Math.floor(x))>>3)+i)+'_'+(((Math.floor(y))>>3)+j))||[]){if(f.um||Math.hypot(f.x-x,f.y-y)>1.25)continue;f.um=1;for(const[m,n]of f.ms||[]){setze(m,n,f,1.45,ri);m.instanceMatrix.needsUpdate=true}}}
+return{daten:DATEN,zeichen,inst,G,matt,farbe,merke,vergiss,ramm}}
