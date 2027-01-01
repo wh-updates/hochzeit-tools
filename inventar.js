@@ -77,6 +77,8 @@ const G_fleck=new T.PlaneGeometry(13,13).rotateX(-Math.PI/2).translate(0,.2,1.2)
 function nacht(n){glut.emissiveIntensity=n*1.6;fleck.opacity=n*.7;fleck.visible=n>.04}
 function moebel(gr,key,ox,oy,{h,strassen,frei,sperre,drin}){const L={lampe:[],bank:[],eimer:[],hydrant:[],strommast:[],kasten:[],radstand:[]};
  for(const[a,b,art]of MOEB[key]||[]){let x=ox+a/10,y=oy+b/10;if(!drin(x,y))continue;const x0=x,y0=y;if(!frei(x,y)){let ok=false;for(let d=1;d<=6&&!ok;d+=.8)for(let k=0;k<8&&!ok;k++){const px=x0+Math.cos(k*.7854)*d,py=y0+Math.sin(k*.7854)*d;if(frei(px,py)){x=px;y=py;ok=true}}if(!ok)continue}
+  /* Masten und Kästen mindestens 0,7 m neben dem Fahrbahnrand */
+  for(const s of strassen)for(let i=1;i<s.pts.length;i++){const[ax,ay]=s.pts[i-1],[bx,by]=s.pts[i],dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1))),px=x-ax-dx*t,py=y-ay-dy*t,d=Math.hypot(px,py),soll=(s.br||0)/2+.7;if(s.br>=3.5&&d<soll&&d>.05){const nx=x+px/d*(soll-d),ny=y+py/d*(soll-d);if(frei(nx,ny)){x=nx;y=ny}}}
   /* zur Straße gedreht */
   let bd=30,r=0;for(const s of strassen)for(let i=1;i<s.pts.length;i++){const[ax,ay]=s.pts[i-1],[bx,by]=s.pts[i],dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1))),px=ax+dx*t-x,py=ay+dy*t-y,d=Math.hypot(px,py);if(d<bd){bd=d;r=Math.atan2(px,-py)}}
   const k=art==='mast'?'strommast':art==='rad'?'radstand':art,f={x,y,h:h(x,y)-.03,r};L[k].push(f);if(k==='strommast')sperre(x,y)}
