@@ -41,8 +41,8 @@ tafel.onBeforeCompile=s=>{s.vertexShader='attribute vec2 zelle;\n'+s.vertexShade
 const quader=(liste)=>{const g=[];for(const[w,h,t,x,y,zz,f]of liste){const b=new T.BoxGeometry(w,h,t).toNonIndexed().translate(x,y,zz),col=new T.Color(f),C=new Float32Array(b.attributes.position.count*3);for(let i=0;i<C.length;i+=3)col.toArray(C,i);b.setAttribute('color',new T.BufferAttribute(C,3));g.push(b)}
  const n=g.reduce((a,b)=>a+b.attributes.position.count,0),out=new T.BufferGeometry();for(const name of['position','normal','color']){const A=new Float32Array(n*3);let p=0;for(const b of g){A.set(b.attributes[name].array,p);p+=b.attributes[name].array.length}out.setAttribute(name,new T.BufferAttribute(A,3))}return out};
 /* x = Fahrtrichtung */
-const G={pfosten:quader([[.12,1,.12,0,.5,0,0xf2f2ee],[.124,.2,.124,0,.79,0,0x17181a],[.13,.15,.05,0,.79,0,0xe8eef0],[.11,.05,.11,0,1.02,0,0xf2f2ee]]),
- planke:quader([[4.02,.31,.05,0,.62,0,0x9aa2a8],[4.02,.05,.07,0,.69,0,0xb4bcc1],[.08,.75,.12,-1,.37,-.08,0x6f767b],[.08,.75,.12,1,.37,-.08,0x6f767b]]),
+const G={pfosten:quader([[.09,1,.11,0,.5,0,0xf2f2ee],[.094,.18,.114,0,.8,0,0x17181a],[.096,.12,.04,0,.8,0,0xe8eef0]]),
+planke:quader([[4.02,.07,.06,0,.5,0,0x9aa2a8],[4.02,.06,.025,0,.59,-.015,0x858d93],[4.02,.07,.06,0,.68,0,0xb4bcc1],[.07,.72,.1,-1,.36,-.08,0x6f767b],[.07,.72,.1,1,.36,-.08,0x6f767b]]),
  zaun:quader([[2,.08,.05,0,.9,0,0x6b5338],[2,.08,.05,0,.45,0,0x6b5338],[.1,1.1,.1,-.95,.55,0,0x5a4630],[.1,1.1,.1,0,.55,0,0x5a4630]]),mauer:quader([[2.05,1.1,.32,0,.55,0,0x8f8578],[2.05,.09,.42,0,1.14,0,0xa39a8d]]),hecke:quader([[2.1,1.15,.7,0,.57,0,0x4a5a2c],[1.5,.3,.55,.1,1.24,0,0x56672f]]),
  mast:quader([[.06,2.75,.06,0,1.37,0,0x8c9195]]),ampel:quader([[.1,3.2,.1,0,1.6,0,0x4b5054],[.3,.85,.26,0,3,.12,0x17181a],[.14,.14,.02,0,3.27,.26,0xc1121c],[.14,.14,.02,0,3,.26,0x5a4a10],[.14,.14,.02,0,2.73,.26,0x0e3a1c]])};
 const matt=new T.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.15});
@@ -88,4 +88,15 @@ const merke=(l)=>{for(const f of l){const k=rk(Math.floor(f.x),Math.floor(f.y));
 const vergiss=l=>{for(const f of l){const k=rk(Math.floor(f.x),Math.floor(f.y)),a=RASTER.get(k);if(a){const i=a.indexOf(f);if(i>=0)a.splice(i,1)}}};
 /* Fahrzeug streift Pfosten oder Schild: es kippt weg */
 function ramm(x,y,ri){for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const f of RASTER.get((((Math.floor(x))>>3)+i)+'_'+(((Math.floor(y))>>3)+j))||[]){if(f.um||Math.hypot(f.x-x,f.y-y)>1.25)continue;f.um=1;for(const[m,n]of f.aus||[]){m.setMatrixAt(n,new T.Matrix4().makeScale(0,0,0));m.instanceMatrix.needsUpdate=true}for(const[m,n]of f.ms||[]){setze(m,n,f,1.45,ri);m.instanceMatrix.needsUpdate=true}}}
-return{moebel,nacht,quader,daten:DATEN,zaeune,zeichen,inst,G,matt,farbe,merke,vergiss,ramm}}
+/* Leitplanke am Straßenrand: durchlaufendes Wellprofil, Pfosten alle 2 m, Enden in den Boden abgesenkt */
+const plM=new T.MeshStandardMaterial({vertexColors:true,metalness:.35,roughness:.5,side:T.DoubleSide}),PROFIL=[[.0,.45],[.055,.51],[.01,.565],[.01,.605],[.055,.66],[.0,.72]],PF=[.6,.64,.68],PD=[.38,.41,.44];
+function band(gr,laeufe){const P=[],C=[],IX=[];
+ const kasten=(x,y,h,c,sn)=>{const n=P.length/3,a=.04,b=.03,E=[[-a,-b],[a,-b],[a,b],[-a,b]].map(([u,v])=>[x+c*u-sn*v,y+sn*u+c*v]);for(const z of[0,.68])for(const[X_,Y_]of E){P.push(X_,h+z,-Y_);C.push(...PD)}for(let k=0;k<4;k++){const p=n+k,q=n+(k+1)%4;IX.push(p,q,q+4,p,q+4,p+4)}IX.push(n+4,n+5,n+6,n+4,n+6,n+7)};
+ const pfosten=[];for(const L of laeufe){if(L.length<2)continue;const Q=[];for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i];for(let k=i>1?1:0;k<=2;k++){const t=k/2;Q.push([a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.h+(b.h-a.h)*t])}}
+  const n0=P.length/3,m=PROFIL.length,N=Q.length;Q.forEach(([x,y,h],i)=>{const[ax,ay]=Q[Math.max(0,i-1)],[bx,by]=Q[Math.min(N-1,i+1)],l=Math.hypot(bx-ax,by-ay)||1,c=(bx-ax)/l,sn=(by-ay)/l,v=L[0].seite,/* Welle zeigt zur Fahrbahn */nx=sn*v,ny=-c*v,ende=Math.min(i,N-1-i),tief=ende>=3?0:[.55,.3,.1][ende];
+   for(const[d,z]of PROFIL){P.push(x+nx*d,h+z-tief,-(y+ny*d));C.push(...(d>.03?PF:PD))}
+   if(i)for(let k=0;k<m-1;k++){const p=n0+(i-1)*m+k,q=n0+i*m+k;IX.push(p,q,q+1,p,q+1,p+1)}
+   if(ende>=1)pfosten.push([x-nx*.05,y-ny*.05,h-tief,c,sn])})}
+ for(const p of pfosten)kasten(...p);
+ if(!IX.length)return null;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(IX);g.computeVertexNormals();const me=new T.Mesh(g,plM);me.receiveShadow=true;me.userData.ohneAO=true;gr.add(me);return me}
+return{band,moebel,nacht,quader,daten:DATEN,zaeune,zeichen,inst,G,matt,farbe,merke,vergiss,ramm}}
