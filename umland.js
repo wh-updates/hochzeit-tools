@@ -1,4 +1,4 @@
-import {treppen} from './treppe.js';
+import{glaetten}from'./gelaende.js';import {treppen} from './treppe.js';
 import {durchgang} from './durchgang.js';
 /* Die ganze Insel rund um die Ortskarte: 1-km-Kacheln, laden beim Fahren unsichtbar nach */
 import{ausWerkstatt}from'./bauten.js';const X0=-1900,X1=1900,Y0=-2100,Y1=1500;
@@ -110,7 +110,7 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.55,smoothstep(
   const lk=new DataView(b).getUint32(0,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,lk)));let p=4+lk;
   const h=new Int16Array(b,p,(N+1)**2);p+=h.byteLength+2;const nv=J.nv,va=new Int16Array(b,p,nv*5);p+=va.byteLength+(nv*5%2?2:0);const vc=new Uint8Array(b,p,nv*4);p+=nv*4;
   const nt=J.nt,tp=new Int16Array(b.slice(p,p+nt*4));p+=nt*4;const ta=new Uint8Array(b,p,nt*2);
-  k.h=h;const g=k.g=new Uint8Array(1e6),gr=new T.Group();k.gr=gr;k.tex=bild;
+  k.h=h;glaetten(k,J.W,innen);const g=k.g=new Uint8Array(1e6),gr=new T.Group();k.gr=gr;k.tex=bild;
   /* Gelände 10 m */
   {const M=100,ge=new T.PlaneGeometry(1000,1000,M,M),pos=ge.attributes.position;for(let j=0,q=0;j<=M;j++)for(let i=0;i<=M;i++,q++){const x=k.ox+i*10,y=k.oy+1000-j*10;pos.setXYZ(q,x,hoeheK(k,x,y)-(aussen(x,y)?.04:6),-y)/* im Ortsrechteck abgesenkt: kein Durchstechen durch den Ortsboden */}ge.computeVertexNormals();ge.computeBoundingSphere();if(STIL){k.tex=flaechen(bild,k,h);bild.dispose();k.bm=flachMat(k.tex)}else k.bm=bodenMat(bild);const m=new T.Mesh(ge,k.bm);m.receiveShadow=true;gr.add(m)}
   await takt();
@@ -160,7 +160,7 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.55,smoothstep(
   const FF=[];for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const E=Math.round((k.ox+OE)/1000)+a,N_=Math.round((k.oy+ON)/1000)+b,l=PFREI[`${E}_${N_}`]||[];for(let i=0;i<l.length;i+=2)FF.push([k.ox+a*1000+l[i]/10,k.oy+b*1000+l[i+1]/10])}
   const FG=new Set(FF.map(([x,y])=>Math.floor(x/30)+'_'+Math.floor(y/30))),foto=(x,y)=>{const i=Math.floor(x/30),j=Math.floor(y/30);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(FG.has((i+a)+'_'+(j+b)))return true;return false};
   for(const s of k.band||[]){if(s.art||s.br<4.8)continue;let weg=0,nP=6,nL=2;for(let i=1;i<s.pts.length;i++){const[ax,ay,nx,ny]=s.pts[i-1],[bx,by]=s.pts[i],l=Math.hypot(bx-ax,by-ay);if(!l)continue;const c=(bx-ax)/l,sn=(by-ay)/l,r=Math.atan2(sn,c);
-    if(s.br>=6&&!innen(ax,ay))for(const v of[-1,1]){const o=s.br/2-.35,px=ax+nx*o*v,py=ay+ny*o*v,qx=bx+nx*o*v,qy=by+ny*o*v;if(quer((px+qx)/2,(py+qy)/2,s,.3)||KREISEL.some(q=>Math.hypot(px+OE-q[0],py+ON-q[1])<q[2]+s.br+2))continue;const n=P.length/3;for(const[x,y,w]of[[px,py,-.06],[qx,qy,-.06],[qx,qy,.06],[px,py,.06]]){const X_=x+nx*w,Y_=y+ny*w;P.push(X_,aufDeck(X_,Y_,hoeheK(k,X_,Y_))+.125+s.br*.004,-Y_)}I.push(n,n+1,n+2,n,n+2,n+3)}
+    /* Linien nur in der eigenen Kachel: fremde Stücke lägen auf falscher Höhe */const mx=(ax+bx)/2-k.ox,my=(ay+by)/2-k.oy,eigen=mx>=0&&mx<1000&&my>=0&&my<1000||!da.has(Math.floor((mx+k.ox+OE)/1000)+'_'+Math.floor((my+k.oy+ON)/1000));if(s.br>=6&&eigen&&!innen(ax,ay))for(const v of[-1,1]){const o=s.br/2-.35,px=ax+nx*o*v,py=ay+ny*o*v,qx=bx+nx*o*v,qy=by+ny*o*v;if(quer((px+qx)/2,(py+qy)/2,s,.3)||KREISEL.some(q=>Math.hypot(px+OE-q[0],py+ON-q[1])<q[2]+s.br+2))continue;const n=P.length/3;for(const[x,y,w]of[[px,py,-.06],[qx,qy,-.06],[qx,qy,.06],[px,py,.06]]){const X_=x+nx*w,Y_=y+ny*w;P.push(X_,aufDeck(X_,Y_,hoeheK(k,X_,Y_))+.125+s.br*.004,-Y_)}I.push(n,n+1,n+2,n,n+2,n+3)}
     for(;nP<weg+l;nP+=40){const e=nP-weg;for(const v of[-1,1]){const o=(s.br/2+.9)*v,x=ax+c*e-sn*o,y=ay+sn*e+c*o,j=im(x,y);if(j<0||innen(x,y)||g[j]&16||((g[j]&7)>=2&&(g[j]&7)<=5)||quer(x,y,s,.8)||haus(x,y,14))continue;pf.push({x,y,h:aufDeck(x,y,hoeheK(k,x,y)),r})}}
     for(;nL<weg+l;nL+=4){const e=nL-weg;for(const v of[-1,1]){const o=(s.br/2+1.3)*v,x=ax+c*e-sn*o,y=ay+sn*e+c*o,h0=hoeheK(k,ax+c*e,ay+sn*e),u=(s.br/2+8)*v,j=im(x,y);if(j<0||innen(x,y)||h0-hoeheK(k,ax+c*e-sn*u,ay+sn*e+c*u)<1.2&&!(s.br>=6&&(baum(ax+c*e-sn*(s.br/2+3)*v/Math.abs(v),ay+sn*e+c*(s.br/2+3)*v/Math.abs(v))))||foto(ax+c*e,ay+sn*e)||quer(x,y,s,1.2)||haus(x,y,6))continue;pl.push({x,y,h:aufDeck(x,y,h0),r});for(let t=-2;t<=2;t+=.5){const q=im(x+c*t,y+sn*t);if(q>=0&&!((g[q]&7)>=2&&(g[q]&7)<=5))g[q]|=16}}}
     weg+=l}}
