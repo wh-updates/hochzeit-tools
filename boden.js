@@ -2,7 +2,7 @@ import{ORT,PFAD}from'./ortk.js';
 /* Boden: Gelände, Straßen, Wege und Wasser. Kanten kommen aus Abstandskarten und bleiben dadurch in jeder Nähe scharf. */
 import {KOPF_FLACH,FARBE_FLACH} from './stil.js';
 export async function boden(X){const STIL=X.stil;
-const {T,sc,ren,cam,D,H0,H,zelle,q,Q,JZ,LI,WE,jpg,TL,coarse,sun}=X,X0=-1900,Y0=-2100;
+const {T,sc,ren,cam,D,Hgrund:H0,H,zelle,q,Q,JZ,LI,WE,jpg,TL,coarse,sun}=X,X0=-1900,Y0=-2100;
 /* Materialstapel: Farbe und Relief je Ebene */
 const namen=['asphalt','sett','paver','grass','gravel','leaves'],n=q.tex;
 async function stapel(end,srgb){const a=new Uint8Array(n*n*4*namen.length),c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d',{willReadFrequently:true});
