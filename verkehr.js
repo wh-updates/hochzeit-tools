@@ -1,5 +1,6 @@
 /* Straßenverkehr: Autos fahren rechts, kommen entgegen, halten Abstand und überholen langsame Radfahrer mit Seitenabstand */
 import {netz} from './stadt.js';
+import {umWege} from './umland.js';
 import {radfeld} from './wagenbau.js';
 import {modell,mische,alltag,innenAuto,scheibenStoff} from './autos.js';
 import {lichtKegel} from './licht.js';
@@ -8,6 +9,11 @@ export function baueVerkehr(X){
 const {T,sc,D,H,zelle,Q,LI,WE,S,mini}=X,N=mini?5:[7,10,14][Q],RT=(a,b)=>a+(b-a)*Math.random();
 const kn=[],idx=new Map(),kanten=[];const K=p=>{const k=p[0].toFixed(1)+'|'+p[1].toFixed(1);let i=idx.get(k);if(i===undefined){i=kn.length;idx.set(k,i);kn.push({x:p[0],y:p[1],n:[]})}return i};
 for(const w of D.W){if(w[4]||w[5]==='G'||w[1]<4.5)continue;const g=w[0]==='secondary'?13:w[0]==='tertiary'?12:w[5]==='S'?7:8.6;for(let i=1;i<w[2].length;i++){const a=K(w[2][i-1]),b=K(w[2][i]);if(a===b)continue;const l=Math.hypot(kn[a].x-kn[b].x,kn[a].y-kn[b].y),e={a,b,l,w:w[1],g,haupt:g>11};kn[a].n.push([b,e]);kn[b].n.push([a,e]);kanten.push(e)}}
+/* außerorts: Straßen der geladenen Umlandkacheln ins selbe Netz hängen */
+const land=[],drin_=new WeakSet(),imOrt=(x,y)=>x>-1900&&x<1900&&y>-2100&&y<1500;let nah=[],nahX=1e9,nahY=0,nahT=0;
+const umkreis=(px,py)=>{const t=performance.now();if(Math.hypot(px-nahX,py-nahY)<40&&t-nahT<2500)return nah;nahX=px;nahY=py;nahT=t;
+for(const w of umWege){if(drin_.has(w)||w.w<4.5)continue;drin_.add(w);const g=w.w>=6?19:11;for(let i=1;i<w.p.length;i++){const[x,y]=w.p[i-1],[u,v]=w.p[i];if(imOrt((x+u)/2,(y+v)/2))continue;const a=K(w.p[i-1]),b=K(w.p[i]);if(a===b||kn[a].n.some(n=>n[0]===b))continue;const l=Math.hypot(u-x,v-y),e={a,b,l,w:w.w,g,haupt:true};kn[a].n.push([b,e]);kn[b].n.push([a,e]);land.push(e)}}
+return nah=land.filter(e=>Math.hypot((kn[e.a].x+kn[e.b].x)/2-px,(kn[e.a].y+kn[e.b].y)/2-py)<230)};
 /* geparkte Autos als Hindernisse am Rand */
 const park=D.CARS;
 /* ---------- Modell ---------- */
@@ -31,7 +37,7 @@ const lage=(a,x,y,von,bis)=>{const p=a.p;let b=null,bd=1e9;for(let i=1;i<p.lengt
 /* Überschneidung eines Wagens (drei Kreise) mit anderen Wagen, Menschen und Rädern */
 const drin=(a,x,y,h,hind)=>{const c=Math.cos(h),s=Math.sin(h);let sum=0;for(const k of[-1.45,0,1.45]){const u=x+c*k,w=y+s*k;for(const q of alle()){if(q===a||q.aus||Math.hypot(q.x-u,q.y-w)>5)continue;const cq=Math.cos(q.h),sq=Math.sin(q.h);for(const j of[-1.45,0,1.45])sum+=Math.max(0,1.75-Math.hypot(q.x+cq*j-u,q.y+sq*j-w))}for(const o of hind)sum+=Math.max(0,(o.r||.35)+.85-Math.hypot(o.x-u,o.y-w))}return sum};
 const spur=w=>Math.max(1.3,Math.min(1.75,w*.25)),r1={},r2={};
-function neu(a,px,py,cam,frisch){for(let t=0;t<40;t++){const e=kanten[Math.random()*kanten.length|0];if(!e.haupt&&Math.random()<.45)continue;const mx=(kn[e.a].x+kn[e.b].x)/2,my=(kn[e.a].y+kn[e.b].y)/2,d=Math.hypot(mx-px,my-py);if(d<(frisch?45:130)||d>(frisch?220:230))continue;if(!frisch){cam.getWorldDirection(vw);if(d<200&&(mx-px)*vw.x-(my-py)*vw.z>d*.35)continue}if(autos.some(o=>!o.aus&&Math.hypot(o.x-mx,o.y-my)<26))continue;
+function neu(a,px,py,cam,frisch){const wahl=imOrt(px,py)?kanten:umkreis(px,py);if(!wahl.length)return;for(let t=0;t<40;t++){const e=wahl[Math.random()*wahl.length|0];if(!e.haupt&&Math.random()<.45)continue;const mx=(kn[e.a].x+kn[e.b].x)/2,my=(kn[e.a].y+kn[e.b].y)/2,d=Math.hypot(mx-px,my-py);if(d<(frisch?45:130)||d>(frisch?220:230))continue;if(!frisch){cam.getWorldDirection(vw);if(d<200&&(mx-px)*vw.x-(my-py)*vw.z>d*.35)continue}if(autos.some(o=>!o.aus&&Math.hypot(o.x-mx,o.y-my)<26))continue;
 const zuA=Math.hypot(kn[e.a].x-px,kn[e.a].y-py)<Math.hypot(kn[e.b].x-px,kn[e.b].y-py),zuI=Math.random()<.82?zuA:!zuA,von=zuI?e.b:e.a,zu=zuI?e.a:e.b;a.p=[{x:kn[von].x,y:kn[von].y,s:0,w:e.w,g:e.g,vk:99}];a.n=1;plus(a,von,zu,e);for(let i=0;i<8;i++)if(!weiter(a))break;a.s=e.l/2;a.off=spur(e.w);ort(a,a.s,a.off,r1);a.x=r1.x;a.y=r1.y;a.h=Math.atan2(r1.cy,r1.cx);a.v=e.g*.8;a.eile=RT(.86,1.1);a.u=0;a.st=0;a.aus=false;a.g.visible=true;return}}
 const gegen=(a,weit)=>alle().some(q=>{if(q===a||q.aus||Math.hypot(q.x-a.x,q.y-a.y)>weit+10)return false;const g=lage(a,q.x,q.y,a.s,a.s+weit);return g&&g.d<4.5&&g.s-a.s>0&&Math.cos(q.h)*g.cx+Math.sin(q.h)*g.cy<-.3&&q.v>.3});
 const vw=new T.Vector3();let ac=null,start=true;const hupe=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')return;for(const f of[392,494]){const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.value=f;g.gain.setValueAtTime(.035,ac.currentTime);g.gain.setValueAtTime(.035,ac.currentTime+.28);g.gain.linearRampToValueAtTime(0,ac.currentTime+.34);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.36)}}catch{}};
