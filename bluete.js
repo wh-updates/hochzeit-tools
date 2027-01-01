@@ -9,3 +9,7 @@ setSize(w,h){this.z.forEach((r,i)=>r.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+
 render(ren,_w,lese){const a=ren.autoClear;ren.autoClear=false;const Z=this.z,f=this.fs;f.material=this.ab;let q=lese;for(let i=0;i<5;i++){const u=this.ab.uniforms;u.t.value=q.texture;u.p.value.set(1/q.width,1/q.height);u.s.value=i?0:this.grenze??1.15;ren.setRenderTarget(Z[i]);f.render(ren);q=Z[i]}
 f.material=this.auf;const u=this.auf.uniforms;for(let i=4;i>=0;i--){u.t.value=Z[i].texture;u.p.value.set(1/Z[i].width,1/Z[i].height);u.a.value=i?.85:this.k*.3;ren.setRenderTarget(i?Z[i-1]:lese);f.render(ren)}ren.autoClear=a}
 dispose(){for(const r of this.z)r.dispose();this.ab.dispose();this.auf.dispose();this.fs.dispose()}}
+/* Glühen in der Handy-Grafik: nur nachts, ohne die teuren Effekte der PC-Grafik */
+export async function handyBluete(ren,sc,cam){const[{EffectComposer},{RenderPass},{OutputPass}]=await Promise.all(['EffectComposer','RenderPass','OutputPass'].map(n=>import('three/addons/postprocessing/'+n+'.js')));
+const c=new EffectComposer(ren,new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:2})),b=new Bluete(1.25),g=new T.Vector2();b.grenze=.72;c.addPass(new RenderPass(sc,cam));c.addPass(b);c.addPass(new OutputPass());let W=0,Hh=0;
+return()=>{ren.getSize(g);if(g.x!==W||g.y!==Hh){W=g.x;Hh=g.y;c.setPixelRatio(Math.min(1,ren.getPixelRatio()));c.setSize(W,Hh)}c.render()}}
