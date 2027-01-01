@@ -1,7 +1,7 @@
 /* Echte Hauswände aus dem Gebäudemodell: Türen stehen nur darauf, nie frei und nie zur Fahrbahn */
 export function baueWaende(D,zelle,{raus=()=>false}={}){
 const G=12,feld=()=>new Map(),SG=feld(),DA=feld(),rein=(m,x0,y0,x1,y1,o)=>{for(let i=Math.floor(x0/G);i<=Math.floor(x1/G);i++)for(let j=Math.floor(y0/G);j<=Math.floor(y1/G);j++){const k=i+'|'+j;let l=m.get(k);if(!l)m.set(k,l=[]);l.push(o)}};
-for(const bd of D.B){const a0=bd[0][1][0];if(raus(a0[0]/10,a0[1]/10))continue;
+for(const bd of D.B){if(!bd.length)continue;const a0=bd[0][1][0];if(raus(a0[0]/10,a0[1]/10))continue;
  for(const[t,R]of bd){const a=R[0],n=a.length/3;
   if(t==='R'){const p=[];for(let i=0;i<n;i++)p.push([a[i*3]/10,a[i*3+1]/10]);const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);rein(DA,Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys),p);continue}
   let lo=1e9,hi=-1e9;for(let i=0;i<n;i++){lo=Math.min(lo,a[i*3+2]);hi=Math.max(hi,a[i*3+2])}if(hi-lo<23)continue;

@@ -1,4 +1,4 @@
-import{ladeExtra}from'./extra_osm.js';import{glaetten}from'./gelaende.js';import {treppen} from './treppe.js';
+import{ladeExtra}from'./extra_osm.js';import{ladeAnlagen,baueAnlagen}from'./anlagen.js';import{glaetten}from'./gelaende.js';import {treppen} from './treppe.js';
 import {durchgang} from './durchgang.js';
 /* Die ganze Insel rund um die Ortskarte: 1-km-Kacheln, laden beim Fahren unsichtbar nach */
 import{ausWerkstatt}from'./bauten.js';const X0=-1900,X1=1900,Y0=-2100,Y1=1500;
@@ -70,7 +70,7 @@ else if(vW.x<0.){/* Dachziegelreihen */float nd=1.-smoothstep(40.,160.,length(vV
  /* im Wasser steht nichts: Fotoorte liegen teils ein paar Meter neben der Brücke */
  const nass=(x,y,g)=>g+Z0<.25&&!bruecke(x,y);
  /* Wahrzeichen der Insel aus der Blender-Werkstatt, immer sichtbar */
- const EX=await ladeExtra(T);
+ const EX=await ladeExtra(T),AN=await ladeAnlagen();
  const WAHR=await fetch('./umland/wahr.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>[]),ZONEN=WAHR.map(b=>b.zone).filter(Boolean).concat((await fetch('./umland/zonen.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>[])).filter(z=>z.ort!==(ORT||'')).map(z=>z.zone));
  const PFREI=await fetch('./umland/planken_frei.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>({}));
  const INV=await (await import('./inventar.js')).baueInventar(T,sc,korn);
@@ -122,6 +122,9 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.76,smoothstep(
   const lk=new DataView(b).getUint32(0,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,lk)));let p=4+lk;
   const h=new Int16Array(b,p,(N+1)**2);p+=h.byteLength+2;let nv=J.nv,va=new Int16Array(b,p,nv*5);p+=va.byteLength+(nv*5%2?2:0);let vc=new Uint8Array(b,p,nv*4);p+=nv*4;
   /* Strommasten und Windräder stehen in den Gebäudedaten als schmale Häuser: dort entfernen, sie werden eigens gebaut */
+  const anH=new Map(),anS=AN.A.filter(a=>Math.floor(a.x/1000)+'_'+Math.floor(a.y/1000)===k.n);
+  if(nv){const A=new Int16Array(va.length),C=new Uint8Array(vc.length),[e,no]=k.n.split('_').map(Number);let n=0;for(let i=0;i+2<nv;i+=3){const q=[],z=[];for(let j=i;j<i+3;j++){q.push(e*1000+va[j*5]/10,no*1000+va[j*5+1]/10);z.push(va[j*5+2]/10)}const a=AN.treffer(q);if(a){const h=anH.get(a)||[1e9,-1e9];anH.set(a,[Math.min(h[0],...z),Math.max(h[1],...z)]);continue}A.set(va.subarray(i*5,i*5+15),n*5);C.set(vc.subarray(i*4,i*4+12),n*4);n+=3}nv=n;va=A.subarray(0,n*5);vc=C.subarray(0,n*4)}
+  k.anS=anS;k.anH=anH;
   {const M=EX.masten(k.n);if(M.length&&nv){const A=new Int16Array(va.length),C=new Uint8Array(vc.length);let n=0;for(let i=0;i+2<nv;i+=3){const x=(va[i*5]+va[i*5+5]+va[i*5+10])/3,y=(va[i*5+1]+va[i*5+6]+va[i*5+11])/3;if(M.some(m=>Math.hypot(m[0]-x,m[1]-y)<120))continue;A.set(va.subarray(i*5,i*5+15),n*5);C.set(vc.subarray(i*4,i*4+12),n*4);n+=3}nv=n;va=A.subarray(0,n*5);vc=C.subarray(0,n*4)}}
   const nt=J.nt,tp=new Int16Array(b.slice(p,p+nt*4));p+=nt*4;const ta=new Uint8Array(b,p,nt*2);
   k.h=h;EX.teiche(k.n,h);EX.daemme(k.n,h);glaetten(k,J.W.concat(EX.gleise(k.n)),innen);const g=k.g=new Uint8Array(1e6),gr=new T.Group();k.gr=gr;k.tex=bild;
@@ -191,7 +194,9 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.76,smoothstep(
   k.inv=INV.merke([...st,...pfF,...INV.zeichen(gr,L,{h:(x,y)=>aufDeck(x,y,hoeheK(k,x,y)),strassen:k.band||[],frei})])}
  /* Gleise, Gräben, Haltestellen und weitere OSM-Objekte außerhalb der Ortskarte */
 function ergaenze(k,gr,g){const im=(x,y)=>{const i=Math.floor(x-k.ox),j=Math.floor(y-k.oy);return i<0||j<0||i>=1000||j>=1000?-1:j*1000+i},bahn=(x,y)=>{const i=im(x,y);return i>=0&&(g[i]&7)>=2&&(g[i]&7)<=5};
- const m=EX.kachel(k.n,k.ox,k.oy,{h:(x,y)=>aufDeck(x,y,hoeheK(k,x,y)),bahn,z0:Z0,zahl:window.OSMZAHL,nass:(x,y)=>{const i=im(x,y);if(i>=0)g[i]=(g[i]&~7)|6},haus:(x,y)=>{const i=im(x,y);return i>=0&&!!(g[i]&16)&&!(g[i]&128)},sperre:(x,y)=>{const i=im(x,y);if(i>=0&&!bahn(x,y))g[i]|=16},strassen:k.band||[],drin:(x,y)=>!innen(x,y)&&hoeheK(k,x,y)+Z0>.25});if(m)gr.add(m)}
+ const m=EX.kachel(k.n,k.ox,k.oy,{h:(x,y)=>aufDeck(x,y,hoeheK(k,x,y)),bahn,z0:Z0,zahl:window.OSMZAHL,ort:innen,nass:(x,y)=>{const i=im(x,y);if(i>=0)g[i]=(g[i]&~7)|6},haus:(x,y)=>{const i=im(x,y);return i>=0&&!!(g[i]&16)&&!(g[i]&128)},sperre:(x,y)=>{const i=im(x,y);if(i>=0&&!bahn(x,y))g[i]|=16},strassen:k.band||[],drin:(x,y)=>!innen(x,y)&&hoeheK(k,x,y)+Z0>.25});if(m)gr.add(m);
+ /* Silos, Tanks, Trafos außerhalb des Ortes */const L=(k.anS||[]).filter(a=>!innen(a.x-OE,a.y-ON)),M=baueAnlagen(T,L,OE,ON,(x,y)=>hoeheK(k,x,y),new Map([...(k.anH||[])].map(([a,h])=>[a,h[1]-h[0]])));if(M)gr.add(M);
+ for(const a of L){const p=a.p.map(q=>[q[0]-OE,q[1]-ON]),X=p.map(q=>q[0]),Y=p.map(q=>q[1]);for(let y=Math.floor(Math.min(...Y));y<=Math.max(...Y);y++)for(let x=Math.floor(Math.min(...X));x<=Math.max(...X);x++)if(AN.innen(x+.5,y+.5,p)){const i=im(x+.5,y+.5);if(i>=0&&!bahn(x+.5,y+.5))g[i]|=16}}}
 /* Strände, Stege, Molen, Plätze */
  const uferDa=new Set();
  function ufer(k,gr,g){const im=(x,y)=>{const i=Math.floor(x-k.ox),j=Math.floor(y-k.oy);return i<0||j<0||i>=1000||j>=1000?-1:j*1000+i};
