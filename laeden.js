@@ -43,4 +43,21 @@ function kachel(gr,liste,o){const{h,waende,strassen,haus,bahn,sperre}=o;/* vor F
   const tx=-Math.sin(s.an),ty=Math.cos(s.an),hb=s.b/2,hh=s.b/16,n=P.length/3;for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1]]){P.push(s.x+tx*hb*u,s.h+hh*v,-(s.y+ty*hb*u));U.push((px+(u+1)*256)/1024,1-(py+(v<0?zh:0))/cv.height)}Ix.push(n,n+1,n+2,n,n+2,n+3)});
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setAttribute('uv',new T.Float32BufferAttribute(U,2));geo.setIndex(Ix);geo.computeVertexNormals();
  const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;const mat=new T.MeshStandardMaterial({map:tex,roughness:.6,side:T.DoubleSide});gr.add(new T.Mesh(geo,mat));return{dispose(){tex.dispose();mat.dispose()}}}
-return{daten:DATEN,kachel}}
+/* Eine Haustür je Gebäude, an der Wand zur nächsten Straße, auf ein Fenstermaß ausgerichtet (Lage geschätzt) */
+const blatt=f=>kiste([[1.34,2.5,.05,0,1.25,.07,0xe9e5da],[1.08,2.3,.05,0,1.15,.1,f],[.86,.62,.02,0,1.82,.13,0x2a3947],[.06,.14,.05,.38,1.08,.15,0xc9ced2],[1.6,.14,.55,0,.07,.28,0x9b968c],[1.6,.09,.35,0,2.62,.2,0x7d7a73]]),
+ HT=[0x5a3a24,0x2f4a3a,0x33475e,0x6e2f28,0xb9b4a6].map(blatt);
+/* va: Ecken der Kachel (x,y,z in dm, u, v); o: {ox,oy,strassen,haus,aus(x,y)} */
+function tueren(gr,va,nv,o){const{ox,oy,strassen,haus,aus}=o,P=new Map(),par=[],id=(i)=>{const k=va[i*5]*100000+va[i*5+1];let n=P.get(k);if(n===undefined){n=par.length;P.set(k,n);par.push(n)}return n},wurzel=n=>{while(par[n]!==n)n=par[n]=par[par[n]];return n},K=[];
+ for(let i=0;i+2<nv;i+=3){const n=[id(i),id(i+1),id(i+2)];for(const m of[n[1],n[2]])par[wurzel(m)]=wurzel(n[0]);
+  if(va[i*5+3]<0)continue;for(const[a,b]of[[0,1],[1,2],[2,0]]){const A=(i+a)*5,B=(i+b)*5;if(Math.abs(va[A+2]-va[B+2])<6&&Math.hypot(va[A]-va[B],va[A+1]-va[B+1])>=18)K.push([n[a],A,B])}}
+ const H=new Map();for(const[n,A,B]of K){const w=wurzel(n),z=Math.min(va[A+2],va[B+2]);let h=H.get(w);if(!h)H.set(w,h={z,l:[]});h.z=Math.min(h.z,z);h.l.push([A,B,z])}
+ const G=new Map(),zk=(x,y)=>Math.floor(x/30)+'_'+Math.floor(y/30);for(const s of strassen)for(let i=1;i<s.pts.length;i++){const[ax,ay]=s.pts[i-1],[bx,by]=s.pts[i],k=zk((ax+bx)/2,(ay+by)/2);(G.get(k)||G.set(k,[]).get(k)).push([ax,ay,bx,by])}
+ const nah=(x,y)=>{let d=60;const i=Math.floor(x/30),j=Math.floor(y/30);for(let a=-2;a<3;a++)for(let b=-2;b<3;b++)for(const[ax,ay,bx,by]of G.get((i+a)+'_'+(j+b))||[]){const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));d=Math.min(d,Math.hypot(x-ax-dx*t,y-ay-dy*t))}return d};
+ const L=HT.map(()=>[]);let nr=0;
+ for(const h of H.values()){let best=null,bw=1e9;for(const[A,B,z]of h.l){if(z>h.z+12)continue;const ax=ox+va[A]/10,ay=oy+va[A+1]/10,bx=ox+va[B]/10,by=oy+va[B+1]/10,l=Math.hypot(bx-ax,by-ay);
+    /* Tür im Raster der Fenster (2,6 m) */
+    const u0=va[A+3]/10,u1=va[B+3]/10;if(Math.abs(u1-u0)<1.5)continue;const um=(u0+u1)/2,us=1.3+2.6*Math.round((um-1.3)/2.6),t=(us-u0)/(u1-u0),d=.75/l;if(t<d||t>1-d)continue;
+    const x=ax+(bx-ax)*t,y=ay+(by-ay)*t;for(const v of[1,-1]){const nx=-(by-ay)/l*v,ny=(bx-ax)/l*v;if(haus(x+nx*1.3,y+ny*1.3))continue;if(!haus(x-nx*1.3,y-ny*1.3))continue;const w=nah(x+nx*2,y+ny*2)-Math.min(l,14)*.2;if(w<bw){bw=w;best={x,y,nx,ny,h:Math.min(va[A+2],va[B+2])/10}}}}
+  if(!best||aus(best.x,best.y))continue;const{x,y,nx,ny}=best;L[nr++%HT.length].push({x:x+nx*.02,y:y+ny*.02,h:best.h-o.z0,r:Math.atan2(nx,-ny)})}
+ return L.map((l,i)=>I.inst(gr,HT[i],matt,l)).filter(Boolean)}
+return{daten:DATEN,kachel,tueren}}
