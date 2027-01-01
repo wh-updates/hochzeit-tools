@@ -39,8 +39,8 @@ if(a<.01)discard;gl_FragColor=vec4(c/a,a*smoothstep(.035,.16,d.y));
    /* Fahrzeugspuren */
    akk+=dt;if(z.fahrzeug&&akk>.04){akk=0;const c=Math.cos(z.h),s=Math.sin(z.h),hx=z.x-c*z.lang,hy=z.y-s*z.lang,y=H(hx,hy),v=Math.abs(z.v),trocken=(w.nass||0)<.2&&!WE;
      if(z.motor)P.neu(hx+R(.2),y+.35,-(hy+R(.2)),-c*.6+R(.2),.25,s*.6+R(.2),.22,1.4,[.62,.64,.66],v<3?.28:.16);
-     if(trocken&&v>3&&z.boden===2)for(let i=0;i<2;i++)P.neu(hx+R(1.2),y+.15,-(hy+R(1.2)),R(1),.5+R(.4),R(1),.7,1.6,[.62,.52,.38],Math.min(.35,v*.03));
-     if((w.nass||0)>.3&&v>4&&[2,3,5].includes(z.boden))for(let i=0;i<3;i++)P.neu(hx+R(1),y+.12,-(hy+R(1)),R(1.5),.9+R(.8),R(1.5),.35,.7,[.82,.86,.9],Math.min(.4,v*.025))}
+     if(z.motor&&trocken&&v>3&&z.boden===2)for(let i=0;i<2;i++)P.neu(hx+R(1.2),y+.15,-(hy+R(1.2)),R(1),.5+R(.4),R(1),.7,1.6,[.62,.52,.38],Math.min(.35,v*.03));
+     if(z.motor&&(w.nass||0)>.3&&v>4&&[2,3,5].includes(z.boden))for(let i=0;i<3;i++)P.neu(hx+R(1),y+.12,-(hy+R(1)),R(1.5),.9+R(.8),R(1.5),.35,.7,[.82,.86,.9],Math.min(.4,v*.025))}
    P.tick(dt);
    if(turm){const d=Math.hypot(z.x-turm.x,z.y-turm.y),an=n>.35&&d<3500;turm.g.visible=an;if(an){turm.g.position.set(turm.x,H(turm.x,turm.y)+34,-turm.y);turm.g.rotation.y=zeit*.5;turm.m.opacity=.16*n}}
    if(wk){const c=z.cam;wk.o.position.copy(c.position);wk.o.scale.setScalar(c.far*.8);const u=wk.m.uniforms;u.zeit.value=zeit*10;u.deck.value=.4+.28*(w.grau||0);u.sonne.value.copy(z.sd);const hl=(1-n*.93)*(1-.45*(w.grau||0));u.hell.value.copy(sun.color).lerp(u.schatten.value.clone().setRGB(1,1,1),.5).multiplyScalar(1.15*hl);u.schatten.value.setRGB(.42,.5,.66).multiplyScalar(Math.max(.06,hl))}
