@@ -1,4 +1,4 @@
-import{glaetten}from'./gelaende.js';import {treppen} from './treppe.js';
+import{ladeExtra}from'./extra_osm.js';import{glaetten}from'./gelaende.js';import {treppen} from './treppe.js';
 import {durchgang} from './durchgang.js';
 /* Die ganze Insel rund um die Ortskarte: 1-km-Kacheln, laden beim Fahren unsichtbar nach */
 import{ausWerkstatt}from'./bauten.js';const X0=-1900,X1=1900,Y0=-2100,Y1=1500;
@@ -70,6 +70,7 @@ else if(vW.x<0.){/* Dachziegelreihen */float nd=1.-smoothstep(40.,160.,length(vV
  /* im Wasser steht nichts: Fotoorte liegen teils ein paar Meter neben der Brücke */
  const nass=(x,y,g)=>g+Z0<.25&&!bruecke(x,y);
  /* Wahrzeichen der Insel aus der Blender-Werkstatt, immer sichtbar */
+ const EX=await ladeExtra(T);
  const WAHR=await fetch('./umland/wahr.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>[]),ZONEN=WAHR.map(b=>b.zone).filter(Boolean).concat((await fetch('./umland/zonen.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>[])).filter(z=>z.ort!==(ORT||'')).map(z=>z.zone));
  const PFREI=await fetch('./umland/planken_frei.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>({}));
  const INV=await (await import('./inventar.js')).baueInventar(T,sc,korn);
@@ -92,14 +93,25 @@ else if(vW.x<0.){/* Dachziegelreihen */float nd=1.-smoothstep(40.,160.,length(vV
   for(let lauf=0;lauf<2;lauf++){const q_=lauf?b.slice():a;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const z=[0,0,0,0];for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++)z[q_[Math.min(n-1,Math.max(0,j+v))*n+Math.min(n-1,Math.max(0,i+u))]]++;const m=z.indexOf(Math.max(...z));b[j*n+i]=z[m]>=13?m:0}}
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const p=((n-1-j)*n+i)*4,m=b[j*n+i];d[p]=m===1?255:0;d[p+1]=m===2?255:0;d[p+2]=m===3?255:0;d[p+3]=255}
   const t=new T.DataTexture(d,n,n);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t}
- const gras=!STIL&&jpg?{value:jpg('grass_d')}:null;
- function bodenMat(bild){const roh=new T.MeshStandardMaterial({map:bild,roughness:1,metalness:0,envMapIntensity:.6});if(!gras)return korn(roh);const m=spar(roh),alt=m.onBeforeCompile;m.customProgramCacheKey=()=>'um-boden'+JZ;
+ const gras=!STIL&&jpg?{value:jpg('grass_d')}:null,halm=gras||(jpg?{value:jpg('grass_d')}:null);
+ /* Wiese und Acker außerhalb der Orte: Halme aus der Grastextur, Furchen und Fahrspuren je Schlag (geschätzt, nicht nach Vorlage) */
+ const mitU=m=>{const alt=m.onBeforeCompile;m.onBeforeCompile=(a,r)=>{alt?.call(m,a,r);a.vertexShader='varying vec3 vU;\n'+a.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvU=(modelMatrix*vec4(transformed,1.)).xyz;');a.fragmentShader='varying vec3 vU;\n'+a.fragmentShader};return m};
+ const FELD=`uniform sampler2D tGras;uniform float z0;float ah(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float an(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ah(i),ah(i+vec2(1,0)),f.x),mix(ah(i+vec2(0,1)),ah(i+1.),f.x),f.y);}
+vec3 feld(vec3 c,float wiese,float acker,vec3 q){float na=1.-smoothstep(35.,170.,distance(cameraPosition,q));
+ if(wiese>.01){float a=dot(texture2D(tGras,q.xz/2.1).rgb,vec3(.3,.59,.11))/.255,b=dot(texture2D(tGras,q.xz/11.3).rgb,vec3(.3,.59,.11))/.255,f=an(q.xz/23.);c*=mix(1.,mix(a,b,.35),wiese*na*.85);c*=mix(vec3(1.),mix(vec3(.86,.93,.82),vec3(1.14,1.08,.92),f),wiese);}
+ acker*=smoothstep(.7,2.,q.y+z0);
+ if(acker>.01){float w=ah(floor(q.xz/260.))*3.1416;vec2 r=vec2(cos(w),sin(w));float u=dot(q.xz,r)/1.6,v=u/12.,sch=1.-smoothstep(.12,.4,fwidth(u)),spur=(1.-smoothstep(.02,.05,abs(fract(v)-.43))+1.-smoothstep(.02,.05,abs(fract(v)-.57)))*(1.-smoothstep(.15,.6,fwidth(v)));
+  c*=1.+acker*((smoothstep(.1,.4,abs(fract(u)-.5))-.6)*.28*sch+(an(q.xz*2.7)-.5)*.35*na+(an(q.xz/31.)-.5)*.22-spur*.16);}
+ return c;}
+`;
+ function bodenMat(bild){const roh=new T.MeshStandardMaterial({map:bild,roughness:1,metalness:0,envMapIntensity:.6});if(!halm)return korn(roh);if(!gras){const m=mitU(korn(roh)),alt=m.onBeforeCompile;m.customProgramCacheKey=()=>'um-boden-s';m.onBeforeCompile=(s,r)=>{alt.call(m,s,r);s.uniforms.tGras=halm;s.uniforms.z0={value:Z0};s.fragmentShader=FELD+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{float wi=smoothstep(-.02,.05,diffuseColor.g-diffuseColor.b),ac=smoothstep(-.005,.03,diffuseColor.r-diffuseColor.g)*(1.-smoothstep(.3,.45,dot(diffuseColor.rgb,vec3(.33))));diffuseColor.rgb=feld(diffuseColor.rgb,wi*(1.-ac),ac,vU);}')};return m}const m=spar(roh),alt=m.onBeforeCompile;m.customProgramCacheKey=()=>'um-boden2'+JZ;
   /* Grasstruktur wie in Putbus, im Winter bräunlich; bewusst ohne Glanz */
   const winter=JZ===0?'{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,l*vec3(1.5,1.12,.55),.55*gr);}':'';
-  m.onBeforeCompile=(s,r)=>{alt.call(m,s,r);s.uniforms.tGras=gras;s.fragmentShader='uniform sampler2D tGras;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{float na=1.-smoothstep(30.,120.,length(vViewPosition)),gr=smoothstep(-.02,.05,diffuseColor.g-diffuseColor.b);float dl=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb*=max(dl,.11)/max(dl,.002);vec3 t=mix(texture2D(tGras,vU.xz/2.3).rgb,texture2D(tGras,vU.xz/7.9).rgb,.4)/vec3(.291,.248,.119);diffuseColor.rgb*=mix(vec3(1.),t,na*(.35+.5*gr));'+winter+'}')};return m}
- function flachMat(t){const m=new T.MeshStandardMaterial({map:t,roughness:1,metalness:0});m.customProgramCacheKey=()=>'umflach';m.onBeforeCompile=s=>{s.uniforms.jz={value:JZ};s.fragmentShader='uniform float jz;\n'+s.fragmentShader.replace('#include <map_fragment>',`vec3 kw=texture2D(map,vMapUv).rgb;vec3 aw=max(fwidth(kw),vec3(.002));
+  m.onBeforeCompile=(s,r)=>{alt.call(m,s,r);s.uniforms.tGras=gras;s.uniforms.z0={value:Z0};s.fragmentShader=FELD+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{float na=1.-smoothstep(30.,120.,length(vViewPosition)),gr=smoothstep(-.02,.05,diffuseColor.g-diffuseColor.b);float dl=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb*=max(dl,.11)/max(dl,.002);vec3 t=mix(texture2D(tGras,vU.xz/2.3).rgb,texture2D(tGras,vU.xz/7.9).rgb,.4)/vec3(.291,.248,.119);diffuseColor.rgb*=mix(vec3(1.),t,na*(.35+.5*gr));'+winter+'float ac=smoothstep(-.005,.03,diffuseColor.r-diffuseColor.g)*(1.-smoothstep(.3,.45,dot(diffuseColor.rgb,vec3(.33))));diffuseColor.rgb=feld(diffuseColor.rgb,0.,ac,vU);}')};return m}
+ function flachMat(t){const m=new T.MeshStandardMaterial({map:t,roughness:1,metalness:0});m.customProgramCacheKey=()=>'umflach2';if(halm)mitU(m);const vor=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{vor?.call(m,s,r);if(halm){s.uniforms.tGras=halm;s.uniforms.z0={value:Z0};s.fragmentShader=FELD+s.fragmentShader}s.uniforms.jz={value:JZ};s.fragmentShader='uniform float jz;\n'+s.fragmentShader.replace('#include <map_fragment>',`vec3 kw=texture2D(map,vMapUv).rgb;vec3 aw=max(fwidth(kw),vec3(.002));
 vec3 cG=jz<.5?vec3(.23,.36,.11):jz<1.5?vec3(.2,.47,.07):jz<2.5?vec3(.16,.4,.06):vec3(.34,.36,.08),cF=jz<.5?vec3(.36,.27,.15):jz<1.5?vec3(.42,.46,.1):jz<2.5?vec3(.56,.43,.14):vec3(.4,.26,.12);
-vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.55,smoothstep(.5-aw.r,.5+aw.r,kw.r));cf=mix(cf,vec3(.05,.17,.3),smoothstep(.5-aw.b,.5+aw.b,kw.b));diffuseColor.rgb*=cf;`)};return m}
+vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.55,smoothstep(.5-aw.r,.5+aw.r,kw.r));cf=mix(cf,vec3(.05,.17,.3),smoothstep(.5-aw.b,.5+aw.b,kw.b));float fa=smoothstep(.5-aw.g,.5+aw.g,kw.g),rest=1.-smoothstep(.2,.8,kw.r+kw.b);${halm?'cf=feld(cf,(1.-fa)*rest,fa*rest,vU);':''}diffuseColor.rgb*=cf;`)};return m}
  /* Fahrbahn ins Raster einer Kachel: auch Stücke, die aus der Nachbarkachel herüberreichen */
  function stempel(k,f){const r=f.br/2+3;if(!k.g||f.x<k.ox-r||f.a>k.ox+1000+r||f.y<k.oy-r||f.b>k.oy+1000+r)return;const g=k.g,h2=f.br/2;for(const[x,y,nx,ny]of f.pts)for(let s=-h2;s<=h2+.01;s+=.55)for(let t=-2.6;t<=2.6;t+=.6){const i=Math.floor(x+nx*s+ny*t-k.ox),j=Math.floor(y+ny*s-nx*t-k.oy);if(i>=0&&j>=0&&i<1000&&j<1000&&!(f.w===4&&fahrbahn(g[j*1000+i]&7)))g[j*1000+i]=f.w}}/* Fußwege überschreiben keine Fahrbahn */
  /* Bäume, die durch Nachbarstraßen auf der Fahrbahn stehen, verschwinden */
@@ -110,7 +122,7 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.55,smoothstep(
   const lk=new DataView(b).getUint32(0,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,lk)));let p=4+lk;
   const h=new Int16Array(b,p,(N+1)**2);p+=h.byteLength+2;const nv=J.nv,va=new Int16Array(b,p,nv*5);p+=va.byteLength+(nv*5%2?2:0);const vc=new Uint8Array(b,p,nv*4);p+=nv*4;
   const nt=J.nt,tp=new Int16Array(b.slice(p,p+nt*4));p+=nt*4;const ta=new Uint8Array(b,p,nt*2);
-  k.h=h;glaetten(k,J.W,innen);const g=k.g=new Uint8Array(1e6),gr=new T.Group();k.gr=gr;k.tex=bild;
+  k.h=h;EX.daemme(k.n,h);glaetten(k,J.W.concat(EX.gleise(k.n)),innen);const g=k.g=new Uint8Array(1e6),gr=new T.Group();k.gr=gr;k.tex=bild;
   /* Gelände 10 m */
   {const M=100,ge=new T.PlaneGeometry(1000,1000,M,M),pos=ge.attributes.position;for(let j=0,q=0;j<=M;j++)for(let i=0;i<=M;i++,q++){const x=k.ox+i*10,y=k.oy+1000-j*10;pos.setXYZ(q,x,hoeheK(k,x,y)-(aussen(x,y)?.04:6),-y)/* im Ortsrechteck abgesenkt: kein Durchstechen durch den Ortsboden */}ge.computeVertexNormals();ge.computeBoundingSphere();if(STIL){k.tex=flaechen(bild,k,h);bild.dispose();k.bm=flachMat(k.tex)}else k.bm=bodenMat(bild);const m=new T.Mesh(ge,k.bm);m.receiveShadow=true;gr.add(m)}
   await takt();
@@ -147,7 +159,7 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.55,smoothstep(
   else if(nt){const je=[[],[]];for(let i=0;i<nt;i++){const x=k.ox+tp[i*2]/10,y=k.oy+tp[i*2+1]/10,ci=Math.floor(tp[i*2]/10),cj=Math.floor(tp[i*2+1]/10);if(innen(x,y)||hoeheK(k,x,y)+Z0<.45||(g[cj*1000+ci]&7)>=2/* auch kein Baum im Wasser *//* kein Baum auf Straße oder Weg */||g[cj*1000+ci]&16||(coarse&&i%3===2))continue;je[ta[i*2+1]].push([x,y,ta[i*2]/5]);g[cj*1000+ci]|=144/* 128: Baum, kein Haus */}
    const M=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),s=new T.Vector3(),Ya=new T.Vector3(0,1,0);
    je.forEach((l,a)=>{if(!l.length)return;const meshes=[new T.InstancedMesh(kr[a],km[a],l.length),new T.InstancedMesh(stamm,sm,l.length),new T.InstancedMesh(fern[a],km[a],l.length)];(k.nah||(k.nah=[])).push(meshes[0],meshes[1]);(k.weit||(k.weit=[])).push(meshes[2]);meshes[0].visible=meshes[1].visible=false;l.forEach(([x,y,hh],i)=>{q.setFromAxisAngle(Ya,i*2.4);const br=hh*(.82+(i*37%10)/28);M.compose(v.set(x,hoeheK(k,x,y)-.15,-y),q,s.set(br,hh,br));for(const m of meshes)m.setMatrixAt(i,M);(k.baeume||(k.baeume=[])).push({i:Math.floor(x-k.ox),j:Math.floor(y-k.oy),n:i,ms:meshes})});for(const m of meshes){m.computeBoundingSphere();gr.add(m)}meshes[0].castShadow=!coarse});k.fein=false}
-  if(!k.tot){moebel(k,gr,g);geschaefte(k,gr,g,va,nv);if(nv){const sh=k.laeden||[],tm=LAD.tueren(gr,va,nv,{ox:k.ox,oy:k.oy,z0:Z0,strassen:k.band||[],haus:(x,y)=>{const i=Math.floor(x-k.ox),j=Math.floor(y-k.oy);return i>=0&&j>=0&&i<1000&&j<1000&&(g[j*1000+i]&16)>0},aus:(x,y)=>innen(x,y)||aufBruecke(x,y)||ZONEN.some(z=>x>z[0]-OE&&x<z[2]-OE&&y>z[1]-ON&&y<z[3]-ON)||sh.some(([u,v])=>Math.hypot(u-x,v-y)<16)});if(tm.length){(k.nah||(k.nah=[])).push(...tm);k.weit||(k.weit=[]);for(const m of tm)m.visible=false;k.fein=undefined}}ufer(k,gr,g)}
+  if(!k.tot){moebel(k,gr,g);geschaefte(k,gr,g,va,nv);if(nv){const sh=k.laeden||[],tm=LAD.tueren(gr,va,nv,{ox:k.ox,oy:k.oy,z0:Z0,strassen:k.band||[],haus:(x,y)=>{const i=Math.floor(x-k.ox),j=Math.floor(y-k.oy);return i>=0&&j>=0&&i<1000&&j<1000&&(g[j*1000+i]&16)>0},aus:(x,y)=>innen(x,y)||aufBruecke(x,y)||ZONEN.some(z=>x>z[0]-OE&&x<z[2]-OE&&y>z[1]-ON&&y<z[3]-ON)||sh.some(([u,v])=>Math.hypot(u-x,v-y)<16)});if(tm.length){(k.nah||(k.nah=[])).push(...tm);k.weit||(k.weit=[]);for(const m of tm)m.visible=false;k.fein=undefined}}ufer(k,gr,g);ergaenze(k,gr,g)}
   if(!k.tot){for(const n of K.values()){if(n===k||!n.g||!n.fertig)continue;for(const f of n.band||[])stempel(k,f);for(const f of k.band||[])stempel(n,f);raeume(n)}raeume(k);k.fertig=true;sc.add(gr);for(const w of k.wege||[])umWege.add(w)}
  }
  /* Randlinien, Leitpfosten, Leitplanken, Verkehrszeichen einer Kachel */
@@ -174,7 +186,10 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.55,smoothstep(
   INV.zaeune(gr,`${Math.round((k.ox+OE)/1000)}_${Math.round((k.oy+ON)/1000)}`,k.ox,k.oy,(x,y)=>aufDeck(x,y,hoeheK(k,x,y)),(x,y,ax,ay,bx,by)=>{if(innen(x,y)||nass(x,y,hoeheK(k,x,y)))return false;const P=[];for(let t=0;t<=1;t+=.25){const i=im(ax+(bx-ax)*t,ay+(by-ay)*t);if(i>=0){if((g[i]&7)>=2&&(g[i]&7)<=5)return false;P.push(i)}}for(const i of P)g[i]|=16;return true});
   const st=INV.moebel(gr,`${Math.round((k.ox+OE)/1000)}_${Math.round((k.oy+ON)/1000)}`,k.ox,k.oy,{h:(x,y)=>aufDeck(x,y,hoeheK(k,x,y)),strassen:k.band||[],drin:(x,y)=>!innen(x,y),frei:(x,y)=>{const j=im(x,y);return j<0||!(g[j]&16||((g[j]&7)>=2&&(g[j]&7)<=5))},sperre:(x,y)=>{const j=im(x,y);if(j>=0)g[j]|=16}});
   k.inv=INV.merke([...st,...pfF,...INV.zeichen(gr,L,{h:(x,y)=>aufDeck(x,y,hoeheK(k,x,y)),strassen:k.band||[],frei})])}
- /* Strände, Stege, Molen, Plätze */
+ /* Gleise, Gräben, Haltestellen und weitere OSM-Objekte außerhalb der Ortskarte */
+function ergaenze(k,gr,g){const im=(x,y)=>{const i=Math.floor(x-k.ox),j=Math.floor(y-k.oy);return i<0||j<0||i>=1000||j>=1000?-1:j*1000+i},bahn=(x,y)=>{const i=im(x,y);return i>=0&&(g[i]&7)>=2&&(g[i]&7)<=5};
+ const m=EX.kachel(k.n,k.ox,k.oy,{h:(x,y)=>aufDeck(x,y,hoeheK(k,x,y)),bahn,haus:(x,y)=>{const i=im(x,y);return i>=0&&!!(g[i]&16)&&!(g[i]&128)},sperre:(x,y)=>{const i=im(x,y);if(i>=0&&!bahn(x,y))g[i]|=16},strassen:k.band||[],drin:(x,y)=>!innen(x,y)&&hoeheK(k,x,y)+Z0>.25});if(m)gr.add(m)}
+/* Strände, Stege, Molen, Plätze */
  const uferDa=new Set();
  function ufer(k,gr,g){const im=(x,y)=>{const i=Math.floor(x-k.ox),j=Math.floor(y-k.oy);return i<0||j<0||i>=1000||j>=1000?-1:j*1000+i};
   const E=Math.round((k.ox+OE)/1000),N_=Math.round((k.oy+ON)/1000),mit=[];
@@ -190,7 +205,9 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.55,smoothstep(
  /* Zeichen und Zebrastreifen innerhalb der Ortskarte, wo noch keines steht */
  function ortsZeichen(H0_,GR,D){const H=(x,y)=>aufDeck(x,y,H0_(x,y));const L=[],alt=D.FU.filter(f=>/^(s_|give)/.test(f[0]));for(const key in INV.daten){const[a,b]=key.split('_').map(Number),ox=a*1000-OE,oy=b*1000-ON;if(ox+1000<X0||ox>X1||oy+1000<Y0||oy>Y1)continue;for(const[u,v,c,d]of INV.daten[key]){const x=ox+u/10,y=oy+v/10;if(!innen(x,y)||nass(x,y,H0_(x,y)))continue;if(c!=='streifen'&&alt.some(f=>Math.hypot(f[1]-x,f[2]-y)<22))continue;L.push([x,y,c,d])}}
   const frei=(x,y)=>{const i=Math.floor(x+1900),j=Math.floor(y+2100);if(i<0||j<0||i>=3800||j>=3600)return true;const q=GR[j*3800+i];return !(q&48||[2,3,4,5].includes(q&7))};
-  const gr=new T.Group();sc.add(gr);for(let E=Math.floor((X0+OE)/1000);E<=Math.floor((X1+OE)/1000);E++)for(let N_=Math.floor((Y0+ON)/1000);N_<=Math.floor((Y1+ON)/1000);N_++)INV.zaeune(gr,`${E}_${N_}`,E*1000-OE,N_*1000-ON,H,(x,y,ax,ay,bx,by)=>{if(!innen(x,y)||nass(x,y,H0_(x,y)))return false;const P=[];for(let t=0;t<=1;t+=.1){const u=ax+(bx-ax)*t,v=ay+(by-ay)*t,i=Math.floor(u+1900),j=Math.floor(v+2100);if(i<0||j<0||i>=3800||j>=3600)continue;const q=GR[j*3800+i];if([2,3,4,5].includes(q&7))return false;P.push(j*3800+i)}for(const i of P)GR[i]|=16;return true},'P');
+  const gr=new T.Group();sc.add(gr);{const zl=(x,y)=>{const i=Math.floor(x+1900),j=Math.floor(y+2100);return i<0||j<0||i>=3800||j>=3600?0:GR[j*3800+i]},nur=new Set(['w','hochsitz','picknick','s']),strassen=D.W.filter(w=>!/footway|path|steps|cycle/.test(w[0])).map(w=>({pts:w[2],br:w[1]}));
+  for(let E=Math.floor((X0+OE)/1000);E<=Math.floor((X1+OE)/1000);E++)for(let N_=Math.floor((Y0+ON)/1000);N_<=Math.floor((Y1+ON)/1000);N_++){const m=EX.kachel(`${E}_${N_}`,E*1000-OE,N_*1000-ON,{h:H,nur,strassen,drin:(x,y)=>innen(x,y)&&!nass(x,y,H0_(x,y)),bahn:(x,y)=>[2,3,4,5].includes(zl(x,y)&7),haus:(x,y)=>!!(zl(x,y)&16),sperre:(x,y)=>{const i=Math.floor(x+1900),j=Math.floor(y+2100);if(i>=0&&j>=0&&i<3800&&j<3600)GR[j*3800+i]|=16}});if(m)gr.add(m)}}
+  for(let E=Math.floor((X0+OE)/1000);E<=Math.floor((X1+OE)/1000);E++)for(let N_=Math.floor((Y0+ON)/1000);N_<=Math.floor((Y1+ON)/1000);N_++)INV.zaeune(gr,`${E}_${N_}`,E*1000-OE,N_*1000-ON,H,(x,y,ax,ay,bx,by)=>{if(!innen(x,y)||nass(x,y,H0_(x,y)))return false;const P=[];for(let t=0;t<=1;t+=.1){const u=ax+(bx-ax)*t,v=ay+(by-ay)*t,i=Math.floor(u+1900),j=Math.floor(v+2100);if(i<0||j<0||i>=3800||j>=3600)continue;const q=GR[j*3800+i];if([2,3,4,5].includes(q&7))return false;P.push(j*3800+i)}for(const i of P)GR[i]|=16;return true},'P');
   INV.merke(INV.zeichen(gr,L,{h:H,strassen:D.W.filter(w=>!/footway|path|steps|cycle|track/.test(w[0])).map(w=>({pts:w[2],br:w[1]})),frei}))}
  function frei(k){k.tot=true;K.delete(k.n);if(k.inv)INV.vergiss(k.inv);k.schilder?.dispose();k.ufer?.dispose();k.nat?.weg();for(const w of k.wege||[])umWege.delete(w);if(k.gr){sc.remove(k.gr);k.gr.traverse(m=>{if(m.isInstancedMesh)m.dispose();else m.geometry?.dispose()});k.bm?.dispose();k.tex?.dispose()}}
  let laeuft=0,letzt=0;
