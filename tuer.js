@@ -27,7 +27,7 @@ return{tick(dt,px,py,hd,v,fuss){let rein=null;for(const q of liste()){const nah=
  const{f,t}=d,ax=px-f.x,ay=py-f.y,c=Math.cos(f.n),s=Math.sin(f.n),vor=ax*c+ay*s,quer=-ax*s+ay*c,offen=fuss&&!sperrt(q.k)&&Math.hypot(ax,ay)<2.8;
  t.auf(Math.max(0,Math.min(1,t.k+(offen?dt*2.6:-dt*1.8))));
  const hinein=fuss&&v>.2&&vor<.95&&vor>-.6&&Math.abs(quer)<d.b/2+.25&&Math.cos(hd-f.n)<-.35;if(hinein&&(t.k>.6||sperrt(q.k)))rein=q}return rein}}}
-export function baueTuerSzene(X){const{T,sc}=X,dunkel=new T.MeshBasicMaterial({color:0x101114}),
+export function baueTuerSzene(X){const{T,sc,H}=X,dunkel=new T.MeshBasicMaterial({color:0x101114}),
 m=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.5,...o}),holz=m(0x6d4429),rahmen=m(0xe9e4d8),griff=m(0xd8c08a,{metalness:.7,roughness:.3}),glas=m(0x8fb4c4,{transparent:true,opacity:.55,roughness:.1,metalness:.4}),metall=m(0x9aa0a6,{metalness:.6}),busblau=m(0x1c5c96),rot=m(0x8c2f26);
 const quader=(g,x,y,z,sx,sy,sz,mat)=>{const q=new T.Mesh(new T.BoxGeometry(sx,sy,sz),mat);q.position.set(x,y,z);g.add(q);return q};
 let S=null;
@@ -49,7 +49,14 @@ function los(o){if(S)ende(true);const k=o.w?.tuerAuf?{g:new T.Group(),auf:v=>o.w
  S={o,k,t:0,vor,innen,pos:o.raus?innen.slice():(o.start||vor).slice(),h:o.n+(o.raus?0:Math.PI)}}
 function ende(still){if(!S)return;const s=S;S=null;s.k.auf(0);s.k.g.removeFromParent();s.k.g.traverse(q=>q.geometry?.dispose());if(!still)s.o.fertig?.()}
 /* Zeitplan in Sekunden: hinein: hingehen .5, öffnen .45, durchgehen .8, schließen .4 */
-function tick(dt){if(!S)return null;const q=S,o=q.o;q.t+=dt;const t=q.t;let auf,a,b,u,duck=0,da=true,h;
+/* Auto und Bus mit Fahrerfigur: zur Tür, öffnen, dann in Phasen auf den Sitz und umgekehrt */
+function sitzTick(q,o,dt,t){const m=o.fig,ST=o.sturz,bus=o.art==='bus',D=bus?2.6:1.7,ab=o.raus?.5:.95,ende_=ab+D+.55;q.k.auf(weich(o.raus?t/.45:(t-.45)/.45)-weich((t-ab-D-.05)/.45));
+ const da=o.raus?t>=ab:t<ab;if(!o.raus&&t>=ab){if(!q.b){q.b=1;m.setz();ST.blende(ST.punkte(o.fussM),D,bus?ST.keys.bus:(A,Z,f)=>ST.keys.auto(A,Z,f,-m.mensch.position.y))}m.mensch.visible=true;m.setz();if(t<ab+D){ST.nach(m,dt);}}
+ else if(o.raus&&t<ab){m.mensch.visible=true;m.setz()}
+ else if(o.raus){m.mensch.visible=false;if(!q.b){q.b=1;m.setz();ST.blende(ST.punkte(m),D,bus?ST.keys.busRaus:(A,Z,f)=>ST.keys.autoRaus(A,Z,f,0))}}
+ let x=q.vor[0],y=q.vor[1],h=o.n+Math.PI,v=0;if(!o.raus){const u=kl(t/.55),a=o.start||q.vor;x=a[0]+(q.vor[0]-a[0])*u;y=a[1]+(q.vor[1]-a[1])*u;v=u<1?Math.min(1.5,Math.hypot(q.vor[0]-a[0],q.vor[1]-a[1])/.55):0;if(v>.2)h=Math.atan2(q.vor[1]-a[1],q.vor[0]-a[0])}else h=o.n;
+ const r={an:da,x,y,z:H(x,y),h,v,dt,blick:0,tuer:o,nach:o.raus?f=>{if(q.t<ab+D)ST.nach(f,q.dt)}:null};q.dt=dt;if(t>=ende_){if(!o.raus)m.mensch.visible=false;ende()}return r}
+function tick(dt){if(!S)return null;const q=S,o=q.o;q.t+=dt;const t=q.t;if(o.fig&&!q.o.alt)return sitzTick(q,o,dt,t);let auf,a,b,u,duck=0,da=true,h;
  const zu=o.ziel||q.vor;
  if(!o.raus){auf=weich((t-.45)/.45)-weich((t-1.65)/.4);
   if(t<.55){a=o.start||q.vor;b=q.vor;u=kl(t/.55)}else{a=q.vor;b=q.innen;u=kl((t-.85)/.75);if(o.art==='auto')duck=weich((t-.9)/.45);da=t<1.62}

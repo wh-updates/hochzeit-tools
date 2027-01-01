@@ -4,15 +4,10 @@ const {T,sc,H,zelle}=X,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),wg=new T.Group();wg
 const S2=['L','R'],NA=['hip','neck','kopf',...S2.flatMap(s=>['ul'+s,'ll'+s,'ft'+s,'ua'+s,'la'+s,'ha'+s])],RA={hip:.13,neck:.1,kopf:.09,ul:.13,ll:.07,ft:.085,ua:.11,la:.06,ha:.05},ra=n=>RA[n]||RA[n.slice(0,2)];
 const ko=K=>V(K.head.x+.03,K.head.y+.2,0);
 /* Gelenkpunkte einer Figur im Bezug ihres Netzes */
-const punkte=f=>{const o={};for(const n of NA)o[n]=n==='neck'?f.an('head',f.K.head):n==='kopf'?f.an('head',ko(f.K)):f.an(n,f.K[n]);return o};
+const punkte=f=>f.punkte();
 const welt=(f,P)=>{f.mensch.updateWorldMatrix(true,false);for(const n of NA)P[n].applyMatrix4(f.mensch.matrixWorld);return P};
 const inv=new T.Matrix4(),lokal=(f,P)=>{f.mensch.updateWorldMatrix(true,false);inv.copy(f.mensch.matrixWorld).invert();const o={};for(const n of NA)o[n]=P[n].clone().applyMatrix4(inv);return o};
-/* Punkte -> Knochen */
-function haut(f,P){const{K,setze_,an,dreh,glied,hand,bones,stand}=f,sd=P.ulR.clone().sub(P.ulL),up=P.neck.clone().sub(P.hip),ss=P.uaR.clone().sub(P.uaL);setze_('hip',P.hip,dreh(K.head.clone().sub(K.hip),V(0,0,1),up,sd));const c=an('hip',K.chest);setze_('chest',c,dreh(K.head.clone().sub(K.chest),V(0,0,1),P.neck.clone().sub(c),ss));setze_('head',an('chest',K.head),dreh(ko(K).sub(K.head),V(0,0,1),P.kopf.clone().sub(P.neck),ss));
-const fw=V().crossVectors(up,sd).normalize(),bf=V().crossVectors(P.neck.clone().sub(c),ss).normalize();
-for(const[s,z]of[['L',-1],['R',1]]){const lin=(a,b,c,vor)=>{const u=P[c].clone().sub(P[a]);const l=u.lengthSq()||1,q=P[b].clone().sub(P[a]);q.addScaledVector(u,-q.dot(u)/l);return q.addScaledVector(vor,.04)};
-const kp=lin('ul'+s,'ll'+s,'ft'+s,fw),e=glied('ul'+s,'ll'+s,'ft'+s,an('hip',K['ul'+s]),P['ft'+s],kp,V(1,0,0)),sb=e.clone().sub(an('ul'+s,K['ll'+s])).normalize(),vf=kp.normalize().addScaledVector(fw,.6);let zeh=P['zeh'+s];if(!zeh)zeh=vf.multiplyScalar(.95).addScaledVector(sb,.3);setze_('ft'+s,e,dreh(K['toe'+s].clone().sub(K['ft'+s]),V(0,1,0),zeh,sb.clone().negate()));
-const ep=lin('ua'+s,'la'+s,'ha'+s,bf.clone().negate()),h=glied('ua'+s,'la'+s,'ha'+s,an('chest',K['ua'+s]),P['ha'+s],ep,V(-1,-.25,z*.15)),dv=h.clone().sub(an('ua'+s,K['la'+s])).normalize();hand(s,z,h,dv,ep.negate().addScaledVector(bf,.3))}}
+const haut=(f,P)=>f.pose(P);
 /* feste Abstände */
 const regeln=K=>{const D=(a,b,k=1,min=false)=>{const p=n=>n==='neck'?K.head:n==='kopf'?ko(K):K[n];return[a,b,p(a).distanceTo(p(b)),k,min]},r=[D('hip','neck'),D('neck','kopf'),D('ulL','ulR'),D('uaL','uaR'),D('hip','ulL'),D('hip','ulR'),D('neck','uaL'),D('neck','uaR'),D('neck','ulL'),D('neck','ulR'),D('uaL','ulL',.5),D('uaR','ulR',.5),D('uaL','ulR',.4),D('uaR','ulL',.4),D('kopf','uaL',.25),D('kopf','uaR',.25)];for(const s of S2){r.push(D('ul'+s,'ll'+s),D('ll'+s,'ft'+s),D('ua'+s,'la'+s),D('la'+s,'ha'+s));r.push(['ul'+s,'ft'+s,.42,.8,true],['ua'+s,'ha'+s,.24,.8,true],['ft'+s,s==='L'?'ulR':'ulL',.4,.5,true],['ha'+s,'neck',.24,.5,true])}r.push(['llL','llR',.16,.6,true],['ftL','ftR',.14,.5,true]);return r};
 const dd=V();function halten(P,R,n){for(let i=0;i<n;i++)for(const[a,b,l,k,min]of R){dd.copy(P[b]).sub(P[a]);const d=dd.length()||1e-5;if(min&&d>l)continue;dd.multiplyScalar((d-l)/d*.5*k);P[a].add(dd);P[b].sub(dd)}}
@@ -47,6 +42,36 @@ if(Z.ph==='fertig'){const P=welt(f,punkte(f)),erg={x:Z.x,y:Z.y,h:Z.h,P,rad:!!Z.r
 f.fertig();return true}
 const mitte=()=>Z?Z.ph==='fall'?[Z.P.hip.x+wg.position.x,-(Z.P.hip.z+wg.position.z)]:Z.ph==='auf'?[Z.x,Z.y]:[Z.x,Z.y]:null;
 /* ---------- weicher Übergang: von Haltung P (Welt) in die gerade gesetzte ---------- */
-let B=null;const blende=(P,d,bein)=>B={P,d,t:0,bein};
-function nach(f,dt){if(!B)return;B.t+=dt;const t=weich(B.t/B.d);if(t>=1){B=null;return}const A=lokal(f,B.P),Z_=punkte(f),P={};for(const n of NA)P[n]=A[n].lerp(Z_[n],t);const s=Math.sin(Math.PI*t);if(B.bein){P.ftR.y+=s*.62;P.ftR.x-=s*.42;P.llR.y+=s*.4;P.llR.x-=s*.1;P.neck.x+=s*.07;P.kopf.x+=s*.08}halten(P,B.R||(B.R=regeln(f.K)),6);haut(f,P);f.fertig()}
-return{los,tick,aktiv:()=>!!Z,phase:()=>Z?.ph,rad:()=>Z?.rad||null,mitte,punkte:f=>welt(f,punkte(f)),blende,nach,blendet:()=>!!B,dann:f=>{if(Z)Z.ende=f},zurueck:f=>{if(Z)Z.zurueck=f},ab:()=>{if(!Z)return;const f=Z.f;if(Z.rad)heim.add(f.mensch);else Z.zurueck?.(f);Z=null},wg}}
+let B=null;
+/* keys(von, ziel, f) liefert Zwischenhaltungen im Bezug der Figur */
+const blende=(P,d,keys)=>B={P,d,t:0,keys};
+const cr=(a,b,c,d,t)=>{const o=V(),t2=t*t,t3=t2*t;for(const k of['x','y','z'])o[k]=.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t2+(3*b[k]-a[k]-3*c[k]+d[k])*t3);return o};
+function nach(f,dt){if(!B)return;B.t+=dt;const t=B.t/B.d;if(t>=1){B=null;return}const Z_=punkte(f);
+ if(!B.K){const A=lokal(f,B.P);B.K=[A,...(B.keys?B.keys(A,Z_,f):[])];B.R=regeln(f.K);f.pose(Z_)}
+ const L=[...B.K,Z_],n=L.length-1,x=weich(t*.5+.25*weich(t)+t*.25)*n,i=Math.min(n-1,x|0),u=x-i,P={};
+ for(const k of NA)P[k]=cr(L[Math.max(0,i-1)][k],L[i][k],L[i+1][k],L[Math.min(n,i+2)][k],u);
+ halten(P,B.R,3);haut(f,P);f.fertig()}
+/* Haltung aus Eckwerten: Hüfte, Vorneigung, Blickrichtung, Füße, Hände */
+function bau(f,{hip,vor=0,yaw=0,ftL,ftR,haL,haR}){const K=f.K,q=new T.Quaternion().setFromAxisAngle(V(0,1,0),yaw),dir=(x,y,z)=>V(x,y,z).applyQuaternion(q),o={hip:hip.clone()},up=dir(Math.sin(vor),Math.cos(vor),0),l=K.head.distanceTo(K.hip);
+ o.neck=o.hip.clone().addScaledVector(up,l);o.kopf=o.neck.clone().addScaledVector(dir(Math.sin(vor*.4),Math.cos(vor*.4),0),.2);
+ const ik=(a,c,l1,l2,pol)=>{const d=c.clone().sub(a);let L=d.length();const mx=(l1+l2)*.995;if(L>mx){d.multiplyScalar(mx/L);L=mx}const u=d.clone().normalize(),w=(l1*l1-l2*l2+L*L)/(2*L),h=Math.sqrt(Math.max(0,l1*l1-w*w)),p=pol.clone().addScaledVector(u,-pol.dot(u)).normalize();return[a.clone().addScaledVector(u,w).addScaledVector(p,h),a.clone().add(d)]};
+ for(const[s,z,ft,ha]of[['L',-1,ftL,haL],['R',1,ftR,haR]]){const u=K['ul'+s].clone().sub(K.hip);o['ul'+s]=o.hip.clone().add(dir(u.x,u.y,u.z));const a=K['ua'+s].clone().sub(K.head);o['ua'+s]=o.neck.clone().add(dir(a.x,a.y,a.z));
+  const F=ft||o['ul'+s].clone().add(V(0,-.86,0));[o['ll'+s],o['ft'+s]]=ik(o['ul'+s],F,K['ul'+s].distanceTo(K['ll'+s]),K['ll'+s].distanceTo(K['ft'+s]),dir(1,0,z*.08));
+  const H_=ha||o['ua'+s].clone().add(dir(.04,-.52,z*.07));[o['la'+s],o['ha'+s]]=ik(o['ua'+s],H_,K['ua'+s].distanceTo(K['la'+s]),K['la'+s].distanceTo(K['ha'+s]),dir(-1,-.3,z*.5))}return o}
+/* Aufsteigen: neben das Rad, rechtes Bein hinten herum, Rahmen zwischen die Beine, auf den Sattel */
+function radKeys(f,R){const h=R.hip,g=.02+f.K.ftL.y,v=(x,y,z)=>V(x,y,z),bar={haL:R.haL,haR:R.haR};
+ return[bau(f,{hip:v(h.x+.14,.95,-.4),vor:.2,ftL:v(h.x+.2,g,-.42),ftR:v(h.x+.08,g,-.28),...bar}),
+  bau(f,{hip:v(h.x+.14,.97,-.24),vor:.55,ftL:v(h.x+.24,g,-.32),ftR:v(h.x-.62,h.y+.02,-.06),...bar}),
+  bau(f,{hip:v(h.x+.1,Math.max(.9,h.y-.02),-.04),vor:.42,ftL:v(h.x+.24,g,-.3),ftR:v(h.x+.06,g+.04,.3),...bar})]}
+const auf=()=>(A,Z_,f)=>radKeys(f,Z_),ab=()=>(A,Z_,f)=>radKeys(f,A).reverse();
+/* Ins Auto: Rücken zum Sitz, Po voran, dann die Beine herein. Bezug: Fahrerfigur, Tür bei -z */
+function autoKeys(f,S,boden){const h=S.hip,g=boden+f.K.ftL.y,v=(x,y,z)=>V(x,y,z),R=Math.PI/2;
+ return[bau(f,{hip:v(h.x+.12,boden+.93,h.z-.7),yaw:Math.PI,ftL:v(h.x+.14,g,h.z-.58),ftR:v(h.x+.1,g,h.z-.84)}),
+  bau(f,{hip:v(h.x+.06,boden+.9,h.z-.55),yaw:R,ftL:v(h.x-.06,g,h.z-.62),ftR:v(h.x+.2,g,h.z-.62)}),
+  bau(f,{hip:v(h.x,h.y+.03,h.z-.24),vor:.5,yaw:R,ftL:v(h.x-.08,g,h.z-.66),ftR:v(h.x+.2,g,h.z-.66)}),
+  bau(f,{hip:v(h.x,h.y+.01,h.z-.04),vor:.25,yaw:R*.45,ftL:v(h.x+.3,h.y-.12,h.z-.34),ftR:v(h.x+.4,g+.12,h.z-.62),haL:S.haL,haR:S.haR})]}
+/* In den Bus: zwei Stufen hinauf, in den Gang, auf den Fahrersitz. Tür bei +z */
+function busKeys(f,S){const h=S.hip,y=f.K.ftL.y,v=(x,y,z)=>V(x,y,z),st=(x,b,z,yaw,a)=>bau(f,{hip:v(x,b+.93,z),yaw,vor:.08,ftL:v(x-.1*Math.sin(yaw)+(a?-.14:.1)*Math.cos(yaw),b+y+(a?0:.14),z+(a?-.16:.1)),ftR:v(x+.1*Math.sin(yaw)+(a?.1:-.14)*Math.cos(yaw),b+y+(a?.14:0),z+(a?.1:-.16))}),X0=h.x+.9,R=Math.PI/2;
+ /* Straße -.24, Stufe -.04, Wagenboden .08 unter bzw. über dem Bezug der Figur */
+ return[st(X0,-.24,2.75,R,1),st(X0,-.04,2.15,R,0),st(X0,.08,1.55,R,1),st(X0-.15,.08,.95,R,0),st(h.x+.35,.08,.55,R*1.4,1),bau(f,{hip:v(h.x+.14,.93,h.z+.14),vor:.3,ftL:v(h.x+.34,y+.08,h.z-.06),ftR:v(h.x+.34,y+.08,h.z+.22)})]}
+return{keys:{auf,ab,auto:(A,Z_,f,g)=>autoKeys(f,Z_,g),autoRaus:(A,Z_,f,g)=>autoKeys(f,A,g).reverse(),bus:(A,Z_,f)=>busKeys(f,Z_),busRaus:(A,Z_,f)=>busKeys(f,A).reverse()},nach,los,tick,aktiv:()=>!!Z,phase:()=>Z?.ph,rad:()=>Z?.rad||null,mitte,punkte:f=>welt(f,punkte(f)),blende,blendet:()=>!!B,dann:f=>{if(Z)Z.ende=f},zurueck:f=>{if(Z)Z.zurueck=f},ab:()=>{if(!Z)return;const f=Z.f;if(Z.rad)heim.add(f.mensch);else Z.zurueck?.(f);Z=null},wg}}

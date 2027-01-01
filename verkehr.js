@@ -3,7 +3,7 @@ import {netz} from './stadt.js';
 import {radfeld} from './wagenbau.js';
 import {modell,mische,alltag,innenAuto,scheibenStoff} from './autos.js';
 import {lichtKegel} from './licht.js';
-import {fahrer,sitzPlatz} from './fahrer.js';
+import {fahrer,sitzPlatz,lenkPlatz} from './fahrer.js';
 export function baueVerkehr(X){
 const {T,sc,D,H,zelle,Q,LI,WE,S,mini}=X,N=mini?5:[7,10,14][Q],RT=(a,b)=>a+(b-a)*Math.random();
 const kn=[],idx=new Map(),kanten=[];const K=p=>{const k=p[0].toFixed(1)+'|'+p[1].toFixed(1);let i=idx.get(k);if(i===undefined){i=kn.length;idx.set(k,i);kn.push({x:p[0],y:p[1],n:[]})}return i};
@@ -38,7 +38,7 @@ const vw=new T.Vector3();let ac=null,start=true;const hupe=()=>{try{ac=ac||new(w
 function tick({dt,now,px,py,hd,v,over,fuss,cam,sturz,pb=0,pl=0,kfz=false}){let stoss=null;const pvx=Math.cos(hd)*v,pvy=Math.sin(hd)*v;for(const a of autos){if(over){a.g.visible=false;continue}
 if(X.nacht&&a!==autos[0]&&(a.aus||Math.hypot(a.x-px,a.y-py)>60)){a.aus=true;a.g.visible=false;continue}
 if(a.aus){a.warte-=dt;if(a.warte<0||start){a.warte=1+Math.random()*2;neu(a,px,py,cam,start)}if(a.aus)continue}
-a.g.visible=true;const dp=Math.hypot(a.x-px,a.y-py);{const u=a.g.userData;u.innen.visible=dp<70;if(dp<70&&!u.fahrer&&X.ME){const n=autos.indexOf(a)+2;u.fahrer=fahrer(X,...sitzPlatz(u.gb),u.innen,{nr:n,bunt:1,jacke:[0x2c4a63,0x7a3b32,0x3f5a3c,0x55595f][n%4],hose:0x33363d,haar:[0x3a2a1e,0x17130f,0x8a6a3c][n%3]}).mensch}if(u.scheibe.material!==scheibenStoff(T))u.scheibe.material=scheibenStoff(T)}if(dp>270||a.st>12&&dp>28||a.st>20&&(cam.getWorldDirection(vw),(a.x-px)*vw.x-(a.y-py)*vw.z<-4)||a.st>45){a.aus=true;a.g.visible=false;a.warte=Math.random()*2;continue}
+a.g.visible=true;const dp=Math.hypot(a.x-px,a.y-py);{const u=a.g.userData;u.innen.visible=dp<70;if(dp<70&&!u.fahrer&&X.ME){const n=autos.indexOf(a)+2;u.fahrer=fahrer(X,...sitzPlatz(u.gb),u.innen,{nr:n,bunt:1,jacke:[0x2c4a63,0x7a3b32,0x3f5a3c,0x55595f][n%4],hose:0x33363d,haar:[0x3a2a1e,0x17130f,0x8a6a3c][n%3]},lenkPlatz(u.gb)).mensch}if(u.scheibe.material!==scheibenStoff(T))u.scheibe.material=scheibenStoff(T)}if(dp>270||a.st>12&&dp>28||a.st>20&&(cam.getWorldDirection(vw),(a.x-px)*vw.x-(a.y-py)*vw.z<-4)||a.st>45){a.aus=true;a.g.visible=false;a.warte=Math.random()*2;continue}
 /* gerammt: der Wagen gehorcht nur noch dem Stoß (ramm.js); danach bleibt er mit Warnblinker stehen oder fährt weiter */
 if(a.rm||a.wrack){const wb=a.wrack||a.rm&&a.rm.wrack;if(a.wrack&&(dp>85||now-a.wrack>60000&&dp>45)){a.wrack=0;a.aus=true;a.g.visible=false;a.warte=2;continue}a.v=0;a.st=0;const c=Math.cos(a.h),s=Math.sin(a.h),h1=H(a.x+c*1.3,a.y+s*1.3),h2=H(a.x-c*1.3,a.y-s*1.3);a.z=(h1+h2)/2;const q=a.rm,kipp=q?Math.max(-.09,Math.min(.09,(q.vy*c-q.vx*s)*.018)):0,nick=q?Math.max(-.05,Math.min(.05,(q.vx*c+q.vy*s)*.008)):0;a.wank=(a.wank||0)+(kipp-(a.wank||0))*Math.min(1,dt*7);if(q)a.weg+=(q.vx*c+q.vy*s)*dt*.5;a.g.position.set(a.x,a.z,-a.y);a.g.rotation.set(a.wank,a.h,Math.atan2(h1-h2,2.6)-nick,'YXZ');a.brM.color.setRGB(2,.08,.05);const an=wb&&now%820<410;for(const i of[0,1])a.blM[i].color.setRGB(...(an?[2.2,1,.1]:[.4,.2,.05]));if(!a.rm&&!a.wrack)a.s=lage(a,a.x,a.y,a.s-30,a.s+40)?.s??a.s;continue}
 while(a.p[a.p.length-1].s-a.s<90)if(!weiter(a))break;while(a.p.length>12&&a.p[2].s<a.s-25)a.p.shift();a.n=1;
