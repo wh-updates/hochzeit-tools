@@ -10,7 +10,7 @@ const sm=flach(fleck),fussG=ebene(.85,.85,0,.025),autoG_=ebene(5.2,2.5,0,.04);
 for(const p of LEB?.menschen||[])p.g.add(new T.Mesh(fussG,sm));
 for(const a of VERK?.autos||[])a.g.add(new T.Mesh(autoG_,sm));
 /* Lichtkegel der Scheinwerfer bei Dunkelheit */
-const kegel=tex(256,128,(g)=>{for(const z of[40,88]){const r=g.createRadialGradient(20,z,4,120,z,135);r.addColorStop(0,'rgba(255,240,205,.75)');r.addColorStop(.5,'rgba(255,232,190,.3)');r.addColorStop(1,'rgba(255,230,180,0)');g.fillStyle=r;g.beginPath();g.moveTo(4,z-7);g.lineTo(256,z-44);g.lineTo(256,z+44);g.lineTo(4,z+7);g.fill()}});
+const kegel=tex(256,128,(g)=>{const d=g.createImageData(256,128);for(let y=0;y<128;y++)for(let x=0;x<256;x++){const u=x/255;let s=0;for(const z of[40,88]){const v=(y-z)/(7+u*36);s+=Math.pow(Math.max(0,1-v*v),1.6)}const a=Math.min(1,s)*Math.pow(Math.min(1,u/.2),1.5)*Math.pow(1-u,1.3)*Math.min(1,y/20,(127-y)/20);d.data.set([255,236,198,Math.round(a*190)],(y*256+x)*4)}g.putImageData(d,0,0)});
 const lm=flach(kegel,{blending:T.AdditiveBlending,opacity:0}),lG=ebene(11,4.6,7.6,.07),mitLicht=new WeakSet();
 const licht=g=>{if(!g||mitLicht.has(g))return;mitLicht.add(g);const m=new T.Mesh(lG,lm);m.renderOrder=2;g.add(m)};
 

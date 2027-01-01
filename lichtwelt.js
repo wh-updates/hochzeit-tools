@@ -9,6 +9,14 @@ const UNI=`#ifndef LW_U
 uniform sampler2D lwKarte;uniform vec4 lwR,lwNebel;uniform vec2 lwH;uniform float lwAn,lwCel,lwRand,lwZeit;uniform vec3 lwSonne,lwGlut;
 #endif
 `;
+/* Schatten: breiter, weicher Saum (am Rechner) und am Rand des Schattenfelds ausblenden, damit nie eine gerade Kante steht */
+if(!(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)){
+neu('shadowmap_pars_fragment','#elif defined( SHADOWMAP_TYPE_PCF_SOFT )',`#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+{vec2 tx=vec2(1.)/shadowMapSize,g=shadowCoord.xy*shadowMapSize-.5,f=fract(g),o=(floor(g)+.5)*tx;float s=0.;
+for(int i=-2;i<=3;i++){float wx=i==-2?1.-f.x:i==3?f.x:1.;for(int j=-2;j<=3;j++){float wy=j==-2?1.-f.y:j==3?f.y:1.;s+=wx*wy*texture2DCompare(shadowMap,o+vec2(float(i),float(j))*tx,shadowCoord.z);}}
+shadow=s/25.;}
+#elif 0`);}
+neu('shadowmap_pars_fragment','return shadow;\n\t}\n','shadow=mix(shadow,1.,smoothstep(.36,.5,max(abs(shadowCoord.x-.5),abs(shadowCoord.y-.5))));\n\t\treturn shadow;\n\t}\n');
 /* Laternen und Scheinwerfer: außerhalb der Reichweite keine Stoffberechnung */
 C.lights_fragment_begin=C.lights_fragment_begin.replace(/RE_Direct\( directLight,/g,(m,i,s)=>s.lastIndexOf('getPointLightInfo',i)>s.lastIndexOf('getDirectionalLightInfo',i)?'if ( directLight.visible ) '+m:m);
 C.lights_pars_begin=UNI+C.lights_pars_begin;
