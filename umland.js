@@ -120,9 +120,11 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.76,smoothstep(
   const r=await fetch(`./umland/${k.n}.kz.txt?v=${H_[k.n]?.[0]?.slice(0,8)||''}`);if(!r.ok)throw 0;let b=await r.arrayBuffer();const z=new Uint8Array(b,0,2);if(z[0]===31&&z[1]===139)b=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const bild=await tl.loadAsync(`./umland/${k.n}.jpg?v=${H_[k.n]?.[2]?.slice(0,8)||''}`);if(k.tot){bild.dispose();return}bild.colorSpace=T.SRGBColorSpace;bild.anisotropy=8;
   const lk=new DataView(b).getUint32(0,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,lk)));let p=4+lk;
-  const h=new Int16Array(b,p,(N+1)**2);p+=h.byteLength+2;const nv=J.nv,va=new Int16Array(b,p,nv*5);p+=va.byteLength+(nv*5%2?2:0);const vc=new Uint8Array(b,p,nv*4);p+=nv*4;
+  const h=new Int16Array(b,p,(N+1)**2);p+=h.byteLength+2;let nv=J.nv,va=new Int16Array(b,p,nv*5);p+=va.byteLength+(nv*5%2?2:0);let vc=new Uint8Array(b,p,nv*4);p+=nv*4;
+  /* Strommasten und Windräder stehen in den Gebäudedaten als schmale Häuser: dort entfernen, sie werden eigens gebaut */
+  {const M=EX.masten(k.n);if(M.length&&nv){const A=new Int16Array(va.length),C=new Uint8Array(vc.length);let n=0;for(let i=0;i+2<nv;i+=3){const x=(va[i*5]+va[i*5+5]+va[i*5+10])/3,y=(va[i*5+1]+va[i*5+6]+va[i*5+11])/3;if(M.some(m=>Math.hypot(m[0]-x,m[1]-y)<120))continue;A.set(va.subarray(i*5,i*5+15),n*5);C.set(vc.subarray(i*4,i*4+12),n*4);n+=3}nv=n;va=A.subarray(0,n*5);vc=C.subarray(0,n*4)}}
   const nt=J.nt,tp=new Int16Array(b.slice(p,p+nt*4));p+=nt*4;const ta=new Uint8Array(b,p,nt*2);
-  k.h=h;EX.daemme(k.n,h);glaetten(k,J.W.concat(EX.gleise(k.n)),innen);const g=k.g=new Uint8Array(1e6),gr=new T.Group();k.gr=gr;k.tex=bild;
+  k.h=h;EX.teiche(k.n,h);EX.daemme(k.n,h);glaetten(k,J.W.concat(EX.gleise(k.n)),innen);const g=k.g=new Uint8Array(1e6),gr=new T.Group();k.gr=gr;k.tex=bild;
   /* Gelände 10 m */
   {const M=100,ge=new T.PlaneGeometry(1000,1000,M,M),pos=ge.attributes.position;for(let j=0,q=0;j<=M;j++)for(let i=0;i<=M;i++,q++){const x=k.ox+i*10,y=k.oy+1000-j*10;pos.setXYZ(q,x,hoeheK(k,x,y)-(aussen(x,y)?.04:6),-y)/* im Ortsrechteck abgesenkt: kein Durchstechen durch den Ortsboden */}ge.computeVertexNormals();ge.computeBoundingSphere();if(STIL){k.tex=flaechen(bild,k,h);bild.dispose();k.bm=flachMat(k.tex)}else k.bm=bodenMat(bild);const m=new T.Mesh(ge,k.bm);m.receiveShadow=true;gr.add(m)}
   await takt();
@@ -189,7 +191,7 @@ vec3 cf=mix(cG,cF,smoothstep(.5-aw.g,.5+aw.g,kw.g));cf=mix(cf,cG*.76,smoothstep(
   k.inv=INV.merke([...st,...pfF,...INV.zeichen(gr,L,{h:(x,y)=>aufDeck(x,y,hoeheK(k,x,y)),strassen:k.band||[],frei})])}
  /* Gleise, Gräben, Haltestellen und weitere OSM-Objekte außerhalb der Ortskarte */
 function ergaenze(k,gr,g){const im=(x,y)=>{const i=Math.floor(x-k.ox),j=Math.floor(y-k.oy);return i<0||j<0||i>=1000||j>=1000?-1:j*1000+i},bahn=(x,y)=>{const i=im(x,y);return i>=0&&(g[i]&7)>=2&&(g[i]&7)<=5};
- const m=EX.kachel(k.n,k.ox,k.oy,{h:(x,y)=>aufDeck(x,y,hoeheK(k,x,y)),bahn,haus:(x,y)=>{const i=im(x,y);return i>=0&&!!(g[i]&16)&&!(g[i]&128)},sperre:(x,y)=>{const i=im(x,y);if(i>=0&&!bahn(x,y))g[i]|=16},strassen:k.band||[],drin:(x,y)=>!innen(x,y)&&hoeheK(k,x,y)+Z0>.25});if(m)gr.add(m)}
+ const m=EX.kachel(k.n,k.ox,k.oy,{h:(x,y)=>aufDeck(x,y,hoeheK(k,x,y)),bahn,z0:Z0,zahl:window.OSMZAHL,nass:(x,y)=>{const i=im(x,y);if(i>=0)g[i]=(g[i]&~7)|6},haus:(x,y)=>{const i=im(x,y);return i>=0&&!!(g[i]&16)&&!(g[i]&128)},sperre:(x,y)=>{const i=im(x,y);if(i>=0&&!bahn(x,y))g[i]|=16},strassen:k.band||[],drin:(x,y)=>!innen(x,y)&&hoeheK(k,x,y)+Z0>.25});if(m)gr.add(m)}
 /* Strände, Stege, Molen, Plätze */
  const uferDa=new Set();
  function ufer(k,gr,g){const im=(x,y)=>{const i=Math.floor(x-k.ox),j=Math.floor(y-k.oy);return i<0||j<0||i>=1000||j>=1000?-1:j*1000+i};
