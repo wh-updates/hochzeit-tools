@@ -60,8 +60,19 @@ else if(vW.x<0.){/* Dachziegelreihen */float nd=1.-smoothstep(40.,160.,length(vV
  {const N_=[[],[]],GR_=[[],[]],col=new T.Color();let P=N_[0],C=N_[1];const quad=(a,b,c,d,f)=>{col.set(f);for(const v of[a,b,c,c,b,d]){P.push(...v);C.push(col.r,col.g,col.b)}};
   for(const[w,L,q]of BR||[]){/* die Rügenbrücke bleibt auch im Ortsgebiet sichtbar */[P,C]=L>2000?GR_:N_;let weg=0;for(let i=0;i+5<q.length;i+=3){const ax=q[i]-OE,ay=q[i+1]-ON,az=q[i+2]-Z0,bx=q[i+3]-OE,by=q[i+4]-ON,bz=q[i+5]-Z0,l=Math.hypot(bx-ax,by-ay);if(!l)continue;const nx=-(by-ay)/l*w/2,ny=(bx-ax)/l*w/2,v=(x,y,z,s,h=0)=>[x+nx*s,z+h,-(y+ny*s)];if(!i){ges=0;s0=0;for(let j=0;j+5<q.length;j+=3)ges+=Math.hypot(q[j+3]-q[j],q[j+4]-q[j+1])}
     quad(v(ax,ay,az,1,.14),v(ax,ay,az,-1,.14),v(bx,by,bz,1,.14),v(bx,by,bz,-1,.14),0x55575b);
-    for(const s of[1.08,-1.08]){quad(v(ax,ay,az,s,.2),v(ax,ay,az,s,-1),v(bx,by,bz,s,.2),v(bx,by,bz,s,-1),0x9a9b98);quad(v(ax,ay,az,s,1.2),v(ax,ay,az,s,1.05),v(bx,by,bz,s,1.2),v(bx,by,bz,s,1.05),0x6f7a82)}
-    /* Pfeiler im wahren Abstand, dicht gesetzt wirken sie als Wand */weg+=l;const st=L>1000?weg>=55:weg>=18;if(st)weg=0;if(L>150&&az+Z0>5&&st)for(const s of[.35,-.35])quad(v(ax,ay,az,s,-1),v(ax,ay,-Z0-1,s),v(ax+(bx-ax)/l*3,ay+(by-ay)/l*3,az,s,-1),v(ax+(bx-ax)/l*3,ay+(by-ay)/l*3,-Z0-1,s),0xb4b2aa);
+    {const hoch=L>150&&az+Z0>5,d=hoch?(L>1000?3.4:2.2):.9;
+     for(const s of[1.08,-1.08]){quad(v(ax,ay,az,s,.28),v(ax,ay,az,s,-.45),v(bx,by,bz,s,.28),v(bx,by,bz,s,-.45),0xc2c0b8);/* Gesims */
+      quad(v(ax,ay,az,s*.92,-.45),v(ax,ay,az,s*.55,-d),v(bx,by,bz,s*.92,-.45),v(bx,by,bz,s*.55,-d),hoch?0x8f9698:0x9a9b98);/* schräger Steg des Hohlkastens */
+      quad(v(ax,ay,az,s,-.45),v(ax,ay,az,s*.92,-.45),v(bx,by,bz,s,-.45),v(bx,by,bz,s*.92,-.45),0x80827f);
+      quad(v(ax,ay,az,s,1.25),v(ax,ay,az,s,1.1),v(bx,by,bz,s,1.25),v(bx,by,bz,s,1.1),0x6f7a82);quad(v(ax,ay,az,s,.8),v(ax,ay,az,s,.72),v(bx,by,bz,s,.8),v(bx,by,bz,s,.72),0x7c868d);
+      for(let t=(2.5-weg%2.5)%2.5/l;t<1;t+=2.5/l){const e=Math.min(1,t+.12/l),m=(u,h)=>v(ax+(bx-ax)*u,ay+(by-ay)*u,az+(bz-az)*u,s,h);quad(m(t,.25),m(e,.25),m(t,1.2),m(e,1.2),0x6f7a82)}
+      if(w>=6){const k=s>0?1:-1;quad(v(ax,ay,az,k*.9,.16),v(ax,ay,az,k*.86,.16),v(bx,by,bz,k*.9,.16),v(bx,by,bz,k*.86,.16),0xd9d9d4)}}
+     quad(v(ax,ay,az,.55,-d),v(ax,ay,az,-.55,-d),v(bx,by,bz,.55,-d),v(bx,by,bz,-.55,-d),0x787f82);
+     if(w>=6){const m=(u,o)=>v(ax+(bx-ax)*u,ay+(by-ay)*u,az+(bz-az)*u,o,.16);for(let t=(9-s0%9)%9/l;t<1;t+=9/l){const e=Math.min(1,t+3/l);quad(m(t,.012),m(t,-.012),m(e,.012),m(e,-.012),0xd9d9d4)}}
+     /* Pfeiler im wahren Abstand: verjüngte Stützen mit Kopfbalken */weg+=l;const st=L>1000?weg>=55:weg>=18;if(st)weg=0;
+     if(hoch&&st){const ux=(bx-ax)/l,uy=(by-ay)/l,px=-uy,py=ux,zk=az-d,gross=L>1000,rund_=(qa,qb,z1,z2,la1,qu1,la2,qu2,f_)=>{const e=(z,la,qu)=>[[1,.5],[.5,1],[-.5,1],[-1,.5],[-1,-.5],[-.5,-1],[.5,-1],[1,-.5]].map(([i,j])=>[qa+ux*i*la+px*j*qu,z,-(qb+uy*i*la+py*j*qu)]),u_=e(z1,la1,qu1),o_=e(z2,la2,qu2);for(let i=0;i<8;i++){const j=(i+1)%8;quad(u_[i],u_[j],o_[i],o_[j],f_)}for(let i=1;i<7;i+=2){quad(o_[0],o_[i],o_[i+1],o_[(i+2)%8],f_)}},fuss=-Z0-1;
+      rund_(ax,ay,fuss,zk-1.4,gross?1.7:.8,gross?2.6:1.2,gross?1.15:.6,gross?1.9:.9,0xbdbbb2);rund_(ax,ay,zk-1.4,zk+.05,gross?1.3:.7,gross?2.1:1,gross?1.6:.8,w*.33,0xb2b0a8);
+      if(gross)rund_(ax,ay,fuss,-Z0+1.6,2.6,4.2,2.6,4.2,0x8d8b84)}}
     const s_=[ax,ay,az,bx,by,bz,w/2+.6,L,s0,ges];s0+=l;for(let gx=Math.floor((Math.min(ax,bx)-w)/50);gx<=Math.floor((Math.max(ax,bx)+w)/50);gx++)for(let gy=Math.floor((Math.min(ay,by)-w)/50);gy<=Math.floor((Math.max(ay,by)+w)/50);gy++){const n=gx+'_'+gy;(BH.get(n)||BH.set(n,[]).get(n)).push(s_)}}}
   for(const[[p,c],grenze]of[[N_,true],[GR_,false]])if(p.length){const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(p,3));ge.setAttribute('color',new T.Float32BufferAttribute(c,3));ge.computeVertexNormals();let mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:0,side:T.DoubleSide});if(grenze)mat=deck=spar(mat);const m=new T.Mesh(ge,mat);m.frustumCulled=false;sc.add(m)}}
  /* k: Gewicht 0..1, läuft an den Rändern und Enden aus, damit niemand über eine Kante springt */
