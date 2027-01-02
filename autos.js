@@ -162,7 +162,7 @@ if(d.schild){const x=(d.kab[1]+d.kab[2])/2;zu.geo(new T.BoxGeometry(.24,.15,.56)
 const ohne=vereine(T,[F.rest,zu.bau()],['position','normal','color','uv']),rest=vereine(T,[ohne,F.gl],['position','normal','color','uv']);
 return{gl:F.gl,ohne,gb,kar,rest,st:F.st,br:F.br,bl:F.bl,rad:F.rad,laenge:F.laenge,kz:F.kz,farbe:m.farbe,name:m.name,offen:false}}
 export function modell(T,i,fein=1){const L=fein>=1?0:fein===0?1:2,key=i+'/'+L;if(mc.has(key))return mc.get(key);const m=MD[i],d=m.lods[L];
-if(NEU[m.name]){const o=ersatz(T,m,fein>=1?1:fein===0?0:-1);mc.set(key,o);return o}
+if(NEU[m.name]&&!m.gen){const o=ersatz(T,m,fein>=1?1:fein===0?0:-1);mc.set(key,o);return o}
 const v=b64(d.v,Int16Array),no=b64(d.n,Int8Array),ix=b64(d.i,Uint16Array),gr=b64(d.g,Uint8Array),ci=b64(d.c,Uint8Array);
 const teile=[0,1,2,3,4,5].map(()=>({p:[],n:[],c:[]})),fest={0:[255,255,255],2:[204,213,216],3:[65,2,2],4:[82,26,2],5:[82,26,2]};
 for(let t=0;t<gr.length;t++){const g=gr[t],q=teile[g],f=fest[g]||m.pal.slice(ci[t]*3,ci[t]*3+3);for(let e=0;e<3;e++){const a=ix[t*3+e]*3;q.p.push(v[a]/1000,v[a+1]/1000,v[a+2]/1000);q.n.push(no[a],no[a+1],no[a+2]);q.c.push(f[0],f[1],f[2])}}
