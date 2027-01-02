@@ -47,7 +47,7 @@ let B=null;
 const blende=(P,d,keys)=>B={P,d,t:0,keys};
 const cr=(a,b,c,d,t)=>{const o=V(),t2=t*t,t3=t2*t;for(const k of['x','y','z'])o[k]=.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t2+(3*b[k]-a[k]-3*c[k]+d[k])*t3);return o};
 function nach(f,dt){if(!B)return;B.t+=dt;const t=B.t/B.d;if(t>=1){B=null;return}const Z_=punkte(f);
- if(!B.K){const A=lokal(f,B.P);B.K=[A,...(B.keys?B.keys(A,Z_,f):[])];B.R=regeln(f.K);f.pose(Z_)}
+ if(!B.K){const A=lokal(f,B.P);B.K=[A,...(typeof B.keys==='function'?B.keys(A,Z_,f):[])];B.R=regeln(f.K);f.pose(Z_)}
  const L=[...B.K,Z_],n=L.length-1,x=weich(t*.5+.25*weich(t)+t*.25)*n,i=Math.min(n-1,x|0),u=x-i,P={};
  for(const k of NA)P[k]=cr(L[Math.max(0,i-1)][k],L[i][k],L[i+1][k],L[Math.min(n,i+2)][k],u);
  halten(P,B.R,3);haut(f,P);f.fertig()}
