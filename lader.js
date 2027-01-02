@@ -26,6 +26,7 @@ async function nachladen(){const c=await caches.open(C),a=await c.match('./__lis
 async function vorbereiten(){
  navigator.storage?.persist?.().catch(()=>{});
  text('Suche nach Neuerungen …');const hilf=helfer().catch(()=>false);let fertig=false;const nach=fetch('./update.php?auto=1',{cache:'no-store'}).then(r=>r.json()).catch(()=>null).finally(()=>fertig=true);
+ /* Inselkacheln liegen nicht im Update-Paket: nach jeder Neuerung häppchenweise nachholen, läuft nebenher */nach.then(async()=>{for(let i=0;i<80;i++){const r=await fetch('./update.php?insel=1',{cache:'no-store'}).then(r=>r.json()).catch(()=>null);if(!r||r.aus||r.rest===0)return;await warte(r.laeuft?45000:r.fehler?20000:1500)}});
  setTimeout(()=>fertig||text('Eine neue Fassung wird eingespielt …'),2500);await Promise.race([nach,warte(8000)]);fertig=true;
  if(!await hilf)return;const c=await caches.open(C),ar=await c.match('./__liste'),alt=ar?await ar.json():null;
  for(let v=0;v<3;v++){let neu;try{neu=await(await fetch('./dateien.json?frisch='+Date.now(),{cache:'no-store'})).json()}catch{return}if(!neu?.d)return;

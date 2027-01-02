@@ -7,7 +7,10 @@ export const umWege=new Set();
 export const aussen=(x,y)=>x<X0+1||x>X1-1||y<Y0+1||y>Y1-1;
 export async function baueUmland({T,sc,ORT,Z0,Q,coarse,JZ,STIL,jpg}){let NAT=null;
  let O,IDX,BR;try{[O,IDX,BR]=await Promise.all(['orte','index','bruecken'].map(n=>fetch(`./umland/${n}.json`,{cache:'no-cache'}).then(r=>r.json())))}catch{return null}
- const o=O[ORT||''];if(!o||!self.DecompressionStream)return null;const H_=IDX.h||{},[OE,ON]=o,da=new Set(IDX.kacheln),K=new Map(),R=coarse?600:Q>1?2100:1500,N=200,S=5;
+ const o=O[ORT||''];if(!o||!self.DecompressionStream)return null;
+ /* grobe Höhen der ganzen Insel (50 m): Grundlage, solange eine Kachel fehlt – dadurch fällt nirgends mehr jemand ins Leere */
+ const GH=new Map();try{const J=await(await fetch('./umland/grob.json',{cache:'no-cache'})).json(),z=Uint8Array.from(atob(J.d),c=>c.charCodeAt(0)),d=new Int16Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());J.n.forEach((n,i)=>GH.set(n,d.subarray(i*441,i*441+441)))}catch(e){console.warn('grobe Höhen',e)}
+const H_=IDX.h||{},[OE,ON]=o,da=new Set(IDX.kacheln),K=new Map(),R=coarse?600:Q>1?2100:1500,N=200,S=5;
  const tl=new T.TextureLoader(),rund=(a,b)=>`${a}_${b}`;
  const innen=(x,y)=>x>X0&&x<X1&&y>Y0&&y<Y1;
  /* was die Ortskarte schon zeigt, wird hier ausgespart */
@@ -49,8 +52,9 @@ else if(vW.x<0.){/* Dachziegelreihen */float nd=1.-smoothstep(40.,160.,length(vV
  /* Höhe genau auf den Dreiecken des 10-m-Gitters, damit Wege nie im Boden verschwinden */
  const hoeheK=(k,x,y)=>{const u=Math.max(0,Math.min(99.999,(x-k.ox)/10)),v=Math.max(0,Math.min(99.999,(y-k.oy)/10)),i=u|0,j=v|0,a=u-i,b=v-j,h=k.h,p=j*2*(N+1)+i*2,sw=h[p],se=h[p+2],nw=h[p+2*(N+1)],ne=h[p+2*(N+1)+2];return(b>a?sw+b*(nw-sw)+a*(ne-nw):sw+a*(se-sw)+b*(ne-se))/10-Z0};
  const kachelAn=(x,y)=>K.get(rund(Math.floor((x+OE)/1000),Math.floor((y+ON)/1000)));
- /* lädt die Kachel noch, bleibt die letzte Höhe: sonst fiele man auf Meeresspiegel und führe „auf dem Wasser“ */let hAlt=.5-Z0,randH=null;const fehlt=(x,y,k)=>!k?.h&&da.has(rund(Math.floor((x+OE)/1000),Math.floor((y+ON)/1000)));
- const hoehe=(x,y)=>{const k=kachelAn(x,y),g=k?.h?(g_=>(hAlt=Math.max(g_,.5-Z0),g_))(hoeheK(k,x,y)):fehlt(x,y,k)?(randH?.(x,y)??hAlt):-Z0,b=bruecke(x,y);if(!b)return g;if(g+Z0<.3)return b.z;const d=b.z-g;/* Rampen und niedrige Stege: weich auf- und abgehen; hoch darüber nur, wer von oben kommt */if(d>-1.5&&d<2.5||d>0&&(oben||b.L>500&&!unten))return g+d*b.k;return g};
+ /* lädt die Kachel noch, bleibt die letzte Höhe: sonst fiele man auf Meeresspiegel und führe „auf dem Wasser“ */let hAlt=.5-Z0,randH=null;
+ const grobH=(x,y)=>{const i=Math.floor((x+OE)/1000),j=Math.floor((y+ON)/1000),a=GH.get(rund(i,j));if(!a)return null;const u=Math.max(0,Math.min(19.999,(x+OE-i*1000)/50)),v=Math.max(0,Math.min(19.999,(y+ON-j*1000)/50)),c=u|0,r=v|0,s=u-c,t=v-r,p=r*21+c;return((a[p]*(1-s)+a[p+1]*s)*(1-t)+(a[p+21]*(1-s)+a[p+22]*s)*t)/10-Z0};const fehlt=(x,y,k)=>!k?.h&&da.has(rund(Math.floor((x+OE)/1000),Math.floor((y+ON)/1000)));
+ const hoehe=(x,y)=>{const k=kachelAn(x,y),g=k?.h?(g_=>(hAlt=Math.max(g_,.5-Z0),g_))(hoeheK(k,x,y)):fehlt(x,y,k)?(grobH(x,y)??randH?.(x,y)??hAlt):-Z0,b=bruecke(x,y);if(!b)return g;if(g+Z0<.3)return b.z;const d=b.z-g;/* Rampen und niedrige Stege: weich auf- und abgehen; hoch darüber nur, wer von oben kommt */if(d>-1.5&&d<2.5||d>0&&(oben||b.L>500&&!unten))return g+d*b.k;return g};
  /* Auf kurzen Brücken bleibt oben, wer über das Brückenende kam; wer unten quert, bleibt unten */
  let oben=false,drin=false,unten=false;const lage=(x,y)=>{const b=bruecke(x,y);if(!b){oben=drin=unten=false;return}const k=kachelAn(x,y);if(!k?.h)return;const g=hoeheK(k,x,y),d=b.z-g;if(Math.abs(d)<2.2)oben=true;/* wer an der Stirnseite aufläuft, geht hinauf */if(!drin&&b.e&&d>0&&d<6)oben=true;/* wer von der Seite unter eine hohe, lange Brücke läuft, bleibt unten */if(!drin){drin=true;unten=b.L>500&&d>=3&&g+Z0>=.3}};
  const zelle=(x,y)=>{if(bruecke(x,y))return 3;const k=kachelAn(x,y);if(!k?.g)return 0;const i=Math.floor(x-k.ox),j=Math.floor(y-k.oy);return i<0||j<0||i>999||j>999?0:k.g[j*1000+i]};
@@ -241,7 +245,7 @@ function ergaenze(k,gr,g){const im=(x,y)=>{const i=Math.floor(x-k.ox),j=Math.flo
  /* ein Netzfehler darf kein bleibendes Loch lassen: nach 8 s neu laden */const fehlschlag=k=>{k.weg=true;setTimeout(()=>{if(K.get(k.n)===k)frei(k)},8000)};
  const not_=new T.Mesh(new T.PlaneGeometry(1000,1000).rotateX(-Math.PI/2),new T.MeshLambertMaterial({color:0x6f7a4c}));not_.visible=false;sc.add(not_);
  function tick(px,py,now,bx=0,by=0){if(now-letzt<250)return;letzt=now;
-  {const i=Math.floor((px+OE)/1000),j=Math.floor((py+ON)/1000),n=rund(i,j),ox=i*1000-OE,oy=j*1000-ON,k=K.get(n),offen=da.has(n)&&!(ox>X0&&ox+1000<X1&&oy>Y0&&oy+1000<Y1)&&!k?.fertig;not_.visible=offen;if(offen){not_.position.set(ox+500,Math.max(hAlt,.5-Z0)-.15,-(oy+500));/* die eigene Kachel hat immer Vorrang */if(!k){const e={n,ox,oy};laeuft++;K.set(n,e);lade(e).catch(w=>{console.warn('Umland',n,w);fehlschlag(e)}).finally(()=>laeuft--)}}}
+  {const i=Math.floor((px+OE)/1000),j=Math.floor((py+ON)/1000),n=rund(i,j),ox=i*1000-OE,oy=j*1000-ON,k=K.get(n),offen=da.has(n)&&!(ox>X0&&ox+1000<X1&&oy>Y0&&oy+1000<Y1)&&!k?.fertig;not_.visible=offen;if(offen){not_.position.set(ox+500,Math.max(grobH(px,py)??hAlt,.5-Z0)-.15,-(oy+500));/* die eigene Kachel hat immer Vorrang */if(!k){const e={n,ox,oy};laeuft++;K.set(n,e);lade(e).catch(w=>{console.warn('Umland',n,w);fehlschlag(e)}).finally(()=>laeuft--)}}}
   /* Gutshäuser erst in der Nähe laden und zeigen */
   if(gutLaden)for(const b of WAHR){if(!b.gut)continue;const d=Math.hypot(b.e-OE-px,b.n-ON-py);if(!b.o&&d<(coarse?500:900))gutLaden(b).catch(e=>console.warn('Wahrzeichen',e));else if(b.o&&b.o!==1)b.o.visible=d<(coarse?700:1200)}
   for(const k of [...K.values()]){const d=abst(k,px,py);if(d>R+700){frei(k);continue}if(k.nah){const f=d<(k.fein?(coarse?140:320):(coarse?100:260));if(f!==k.fein||k.nah[0].visible!==f){k.fein=f;for(const m of k.nah)m.visible=f;for(const m of k.weit)m.visible=!f}}}
