@@ -96,7 +96,7 @@ const tueren=[];for(const[a,b]of TUEREN){const m=(a+b)/2;for(const[c,d,ri]of[[a+
 /* Schwung in Blau am Heck, Klappen, Fugen */
 for(const s of S2)flaeche(T,n,reihe(0,1,48),[0,1],(u,v)=>{const x=-5.17+3.4*u;let y0=.68;for(const r of BUSX)if(Math.abs(x-r)<A+.04)y0=Math.max(y0,R+Math.sqrt(Math.max(0,(A+.04)**2-(x-r)**2)));const h=Math.max(y0,.68+.62*Math.pow(1-u,1.6));return[x,v?h:y0,s*(B+.006)]},bl,s);/* Schwung endet am Radlauf */for(const s of S2)for(const x of[-4.4,-3.55,-1.6,1.2,1.9])if(!(s>0&&Math.abs(x)<1.3))n.box(x,.74,s*(B+.003),.012,.86,.01,0x9ba0a3);
 /* Radläufe, Unterboden */
-for(const r of BUSX)for(const s of S2){flaeche(T,n,reihe(0,Math.PI,14),[0,1],(a,v)=>[r+Math.cos(a)*A,R+Math.sin(a)*A,s*mix(B,.8,v)],0x0b0c0e,s);n.box(r,.6,s*.79,A*2,1.05,.02,0x0a0b0d);flaeche(T,n,reihe(0,Math.PI,16),[0,1],(a,v)=>[r+Math.cos(a)*(A+.03*v),R+Math.sin(a)*(A+.03*v),s*(B+.008)],0x1c1f22,s)}n.box(0,.33,0,10.2,.06,2.3,0x0d0e10);
+for(const r of BUSX)for(const s of S2){flaeche(T,n,reihe(0,Math.PI,14),[0,1],(a,v)=>[r+Math.cos(a)*A,R+Math.sin(a)*A,s*mix(B,.8,v)],0x0b0c0e,s);n.box(r,.6,s*.79,A*2,1.05,.02,0x0a0b0d);flaeche(T,n,reihe(0,Math.PI,16),[0,1],(a,v)=>[r+Math.cos(a)*(A+.03*v),R+Math.sin(a)*(A+.03*v),s*(B+.008)],0x1c1f22,s)}n.box(0,.3,0,10.2,.06,2.3,0x0d0e10);
 /* Dachaufbauten */
 const huckel=(x0,x1,b,h)=>flaeche(T,n,reihe(x0,x1,8),reihe(-1,1,8),(x,p)=>{const e=Math.min(1,Math.min(x-x0,x1-x)/.25);return[x,2.96+h*Math.sqrt(Math.max(0,e))*(1-Math.pow(Math.abs(p),5)),p*b]},0xe2e3e0,-1);huckel(.6,3.3,.85,.27);huckel(-4.6,-2.6,.8,.2);n.box(-.9,3.0,0,.8,.05,.7,0xc7cac9);for(let i=0;i<5;i++)n.box(1.2+i*.35,3.232,0,.05,.012,.9,0x585d61);
 /* Leuchten, Spiegel, Wischer, Schilder */

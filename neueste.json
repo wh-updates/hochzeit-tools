@@ -1,6 +1,6 @@
 {
 "programm": "putbus3d",
-"version": "2.67.0",
+"version": "2.68.0",
 "dateien": {
 "alltag.js": "d01cf4d059f6ff30345264e3deacc2d2ac7e5ca174c2e828ac8cd8e5146a42b6",
 "anlagen.js": "738f0b52b63c52c2aef6a92d604765bf55ce830a8de8ecf975131331906f5f33",
@@ -18,7 +18,7 @@
 "bluete.js": "f64a4d8a448b5ab9a015a4b33fcc738faeb9966c72aa1d48d8879750e70b5c95",
 "boden.js": "8913d795f1ce42a43466a3f2320047b0c4c1c7c67e8ffba8a833ba204dea558e",
 "dach.js": "6140cd7cf8e9ec0a90292b0f13ffcbaf7395796cf7fc10799951d155fe3db73f",
-"dateien.json": "fec14ea8aef98d3184cada9e0449931bb7be4dcd839c9cdedcd068b3c6e2df67",
+"dateien.json": "ca92e897e52d131bedae1ec5a9eef7ea42ea5cad4b16d1199ce3c879dedd4b1f",
 "debug.js": "48ec64ab8a90dfa85be8d41b1a9a983d3656217e18e430b6d749ba6b7ef9409a",
 "durchgang.js": "a3617934d36e33c2905c3bcd050d65b0b6de2a92833da89bb8817c17a2884ebb",
 "effekte.js": "b252656dea8ecf357780fed8783002fc42ab40ad7de90f13da9ea1a83c809871",
@@ -4013,8 +4013,8 @@
 "umland/zonen.json": "49ec53bfed490763dfd3e991f4d794e3140e03e6c691826904454be601ecad1b",
 "update.php": "b51c0736fb2d26f1eb0867f06e5bca5ab6969476baf965ef8883905986e06609",
 "verkehr.js": "663f33b4a3395880c1f04dbcce6e591fc5f9ef97492ef9980128622b9c53b116",
-"version.json": "703d95f37885146ef489c9cdca50925006e815154f1f6c40d84b690c53d0c50f",
-"wagenbau.js": "a46a62ef57c3a85da0bf70c6c8e64a47ca8009dc2f9e11e1a3511f4f9ed65b72",
+"version.json": "bea96a47ccc496bd6cbd457cc9c0bf715c8a41b6305a755d1cf340b33f0a12ab",
+"wagenbau.js": "25c0ddb66462f09a3ee84f17397f83ab9564a5fb012465e1ce8dabb36ccef1c2",
 "wahrzeichen.js": "aba7f1a483bfd7052c3c706b0e2d55a926083417dd0346ac2895eeff6ed5d601",
 "wand.js": "3e35e8a1d71582a06e67e19799fb7ba390392e68ebc445716342771d716cef95",
 "wandlage.js": "b7873ba3eb1b1ddf1d4711eb958b44efbb94707160aa0c81adb002db0f265e4c",
