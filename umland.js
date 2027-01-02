@@ -49,7 +49,8 @@ else if(vW.x<0.){/* Dachziegelreihen */float nd=1.-smoothstep(40.,160.,length(vV
  /* Höhe genau auf den Dreiecken des 10-m-Gitters, damit Wege nie im Boden verschwinden */
  const hoeheK=(k,x,y)=>{const u=Math.max(0,Math.min(99.999,(x-k.ox)/10)),v=Math.max(0,Math.min(99.999,(y-k.oy)/10)),i=u|0,j=v|0,a=u-i,b=v-j,h=k.h,p=j*2*(N+1)+i*2,sw=h[p],se=h[p+2],nw=h[p+2*(N+1)],ne=h[p+2*(N+1)+2];return(b>a?sw+b*(nw-sw)+a*(ne-nw):sw+a*(se-sw)+b*(ne-se))/10-Z0};
  const kachelAn=(x,y)=>K.get(rund(Math.floor((x+OE)/1000),Math.floor((y+ON)/1000)));
- const hoehe=(x,y)=>{const k=kachelAn(x,y),g=k?.h?hoeheK(k,x,y):-Z0,b=bruecke(x,y);if(!b)return g;if(g+Z0<.3)return b.z;const d=b.z-g;/* Rampen und niedrige Stege: weich auf- und abgehen; hoch darüber nur, wer von oben kommt */if(d>-1.5&&d<2.5||d>0&&(oben||b.L>500&&!unten))return g+d*b.k;return g};
+ /* lädt die Kachel noch, bleibt die letzte Höhe: sonst fiele man auf Meeresspiegel und führe „auf dem Wasser“ */let hAlt=.5-Z0;const fehlt=(x,y,k)=>!k?.h&&da.has(rund(Math.floor((x+OE)/1000),Math.floor((y+ON)/1000)));
+ const hoehe=(x,y)=>{const k=kachelAn(x,y),g=k?.h?(g_=>(hAlt=Math.max(g_,.5-Z0),g_))(hoeheK(k,x,y)):fehlt(x,y,k)?hAlt:-Z0,b=bruecke(x,y);if(!b)return g;if(g+Z0<.3)return b.z;const d=b.z-g;/* Rampen und niedrige Stege: weich auf- und abgehen; hoch darüber nur, wer von oben kommt */if(d>-1.5&&d<2.5||d>0&&(oben||b.L>500&&!unten))return g+d*b.k;return g};
  /* Auf kurzen Brücken bleibt oben, wer über das Brückenende kam; wer unten quert, bleibt unten */
  let oben=false,drin=false,unten=false;const lage=(x,y)=>{const b=bruecke(x,y);if(!b){oben=drin=unten=false;return}const k=kachelAn(x,y);if(!k?.h)return;const g=hoeheK(k,x,y),d=b.z-g;if(Math.abs(d)<2.2)oben=true;/* wer an der Stirnseite aufläuft, geht hinauf */if(!drin&&b.e&&d>0&&d<6)oben=true;/* wer von der Seite unter eine hohe, lange Brücke läuft, bleibt unten */if(!drin){drin=true;unten=b.L>500&&d>=3&&g+Z0>=.3}};
  const zelle=(x,y)=>{if(bruecke(x,y))return 3;const k=kachelAn(x,y);if(!k?.g)return 0;const i=Math.floor(x-k.ox),j=Math.floor(y-k.oy);return i<0||j<0||i>999||j>999?0:k.g[j*1000+i]};
@@ -225,13 +226,17 @@ function ergaenze(k,gr,g){const im=(x,y)=>{const i=Math.floor(x-k.ox),j=Math.flo
  /* Abstand des Fahrers zur Kachel */
  const abst=(k,x,y)=>Math.hypot(Math.max(0,k.ox-x,x-k.ox-1000),Math.max(0,k.oy-y,y-k.oy-1000));
  /* bx,by = Blickrichtung: vorausliegende Kacheln zuerst, im Rücken nur die nahen */
+ /* Notboden unter den Füßen, solange die Kachel noch unterwegs ist */
+ /* ein Netzfehler darf kein bleibendes Loch lassen: nach 8 s neu laden */const fehlschlag=k=>{k.weg=true;setTimeout(()=>{if(K.get(k.n)===k)frei(k)},8000)};
+ const not_=new T.Mesh(new T.PlaneGeometry(1000,1000).rotateX(-Math.PI/2),new T.MeshLambertMaterial({color:0x6f7a4c}));not_.visible=false;sc.add(not_);
  function tick(px,py,now,bx=0,by=0){if(now-letzt<250)return;letzt=now;
+  {const i=Math.floor((px+OE)/1000),j=Math.floor((py+ON)/1000),n=rund(i,j),ox=i*1000-OE,oy=j*1000-ON,k=K.get(n),offen=da.has(n)&&!(ox>X0&&ox+1000<X1&&oy>Y0&&oy+1000<Y1)&&!k?.fertig;not_.visible=offen;if(offen){not_.position.set(ox+500,Math.max(hAlt,.5-Z0)-.15,-(oy+500));/* die eigene Kachel hat immer Vorrang */if(!k){const e={n,ox,oy};laeuft++;K.set(n,e);lade(e).catch(w=>{console.warn('Umland',n,w);fehlschlag(e)}).finally(()=>laeuft--)}}}
   /* Gutshäuser erst in der Nähe laden und zeigen */
   if(gutLaden)for(const b of WAHR){if(!b.gut)continue;const d=Math.hypot(b.e-OE-px,b.n-ON-py);if(!b.o&&d<(coarse?500:900))gutLaden(b).catch(e=>console.warn('Wahrzeichen',e));else if(b.o&&b.o!==1)b.o.visible=d<(coarse?700:1200)}
   for(const k of [...K.values()]){const d=abst(k,px,py);if(d>R+700){frei(k);continue}if(k.nah){const f=d<(k.fein?(coarse?140:320):(coarse?100:260));if(f!==k.fein||k.nah[0].visible!==f){k.fein=f;for(const m of k.nah)m.visible=f;for(const m of k.weit)m.visible=!f}}}
   if(laeuft>=2)return;let best=null,bd=R;const a=Math.floor((px+OE)/1000),b=Math.floor((py+ON)/1000),w=Math.ceil(R/1000)+1;
   for(let i=a-w;i<=a+w;i++)for(let j=b-w;j<=b+w;j++){const n=rund(i,j);if(!da.has(n)||K.has(n))continue;const ox=i*1000-OE,oy=j*1000-ON;if(ox>X0&&ox+1000<X1&&oy>Y0&&oy+1000<Y1)continue;let d=abst({ox,oy},px,py);if(d>250){const u=ox+500-px,v=oy+500-py;d*=1+.8*(1-(u*bx+v*by)/(Math.hypot(u,v)||1))/2}if(d<bd){bd=d;best={n,ox,oy}}}
-  if(best){laeuft++;K.set(best.n,best);lade(best).catch(e=>{console.warn('Umland',best.n,e);best.weg=true}).finally(()=>laeuft--)}}
+  if(best){laeuft++;K.set(best.n,best);lade(best).catch(e=>{console.warn('Umland',best.n,e);fehlschlag(best)}).finally(()=>laeuft--)}}
  const strasse=(x,y)=>{let n='',d=12;for(const w of umWege){if(!w.n||x<w.a-12||x>w.x+12||y<w.b-12||y>w.y+12)continue;for(let i=1;i<w.p.length;i++){const[ax,ay]=w.p[i-1],dx=w.p[i][0]-ax,dy=w.p[i][1]-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1))),e=Math.hypot(x-ax-t*dx,y-ay-t*dy);if(e<d){d=e;n=w.n}}}return n};
  /* Rügenbrücke auch über der Ortskarte befahrbar */
  const deck_=(x,y)=>{const b=bruecke(x,y);return b&&b.L>2000?b.z:UFER.deck(x,y)};
